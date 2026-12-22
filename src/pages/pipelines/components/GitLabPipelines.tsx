@@ -17,7 +17,7 @@ import { updateGitLabPreferences, useGitLabPreferences } from "@/core/gitlab/git
 import { gitHubError, type GitHubRemote } from "../utils/github";
 import { updateGitHubPreferences, useGitHubPreferences } from "../utils/github-preferences";
 import { setPreferredPipelineSettingsProvider } from "./PipelineSettings";
-import { ProviderBadge, type PipelineProvider, type UnifiedRemote } from "./PipelineShared";
+import { ProviderBadge, ProviderLink, Status, pipelineFilters, pipelineRefs, useWindowFocus, type PipelineFilter, type PipelineProvider, type UnifiedRemote } from "./PipelineShared";
 import { isPipelineWatched, requestNotificationPermission, syncObservedPipelineDetail, syncObservedPipelineList, toggleWatchPipeline, unwatchPipeline, usePipelineWatches, watchPipeline, type WatchedPipeline } from "../services/gitlab-notifications";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./GitLab.css";
@@ -25,7 +25,6 @@ import type { GitRef } from "@/core/types/git.types";
 import { readSavedSelection, saveSelection } from "../utils/pipeline-selection";
 import { NewPipeline } from "./GitLabNewPipeline";
 import { PipelineStagesDag, type StageEntry } from "./GitLabStages";
-import { pipelineFilters, pipelineRefs, ProviderLink, Status, useWindowFocus, type PipelineFilter } from "./PipelineShared";
 import { setBoundedDetails, setBoundedLogs, touchLru } from "../utils/finished-cache";
 
 type Loaded = { list: { key: string; page: PipelinePage; updated: Date }; detail: { key: string; value: PipelineDetail } | null; log: { key: string; value: JobLog | null; error: GitLabError | null } | null };

@@ -1,5 +1,4 @@
-import { invoke } from "@/libs/tauri/tauri-core";
-import type { Channel } from "@/libs/tauri/tauri-core";
+import { invoke, type Channel } from "@/libs/tauri/tauri-core";
 import type { Candidate, DestinationCheck, GroupStatus } from "../types/repositories.types";
 import type { CloneProgressEvent } from "../utils/clone-helpers";
 import type { Repository } from "../utils/repository-session";

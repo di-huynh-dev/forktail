@@ -8,8 +8,7 @@ import { gitPreferences } from "@/core/preferences/git-preferences";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./PushButton.css";
 import type { PushInfo } from "../types/branches.types";
-import { ForcePushDialog, PushRejectedDialog, type ForcePush, type RejectedPush } from "./PushDialogs";
-import { integrationMode } from "./PushDialogs";
+import { ForcePushDialog, PushRejectedDialog, integrationMode, type ForcePush, type RejectedPush } from "./PushDialogs";
 
 const targetFor = (info: PushInfo, remote: string) => info.upstreamRemote === remote ? info.upstreamBranch ?? info.branch : info.branch;
 

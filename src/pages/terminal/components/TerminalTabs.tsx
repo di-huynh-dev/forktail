@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import type { KeyboardEvent, MouseEvent } from "react";
 
 export type TerminalTab = { key: number; state: "starting" | "running" | "exited" | "error"; name?: string };
 

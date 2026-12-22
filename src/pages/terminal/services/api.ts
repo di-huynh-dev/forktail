@@ -1,5 +1,4 @@
-import { invoke } from "@/libs/tauri/tauri-core";
-import type { Channel } from "@/libs/tauri/tauri-core";
+import { invoke, type Channel } from "@/libs/tauri/tauri-core";
 import type { Activity, Output } from "../types/terminal.types";
 
 const terminalApi = {
