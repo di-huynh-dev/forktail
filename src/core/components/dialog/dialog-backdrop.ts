@@ -6,9 +6,13 @@ const outside = (dialog: HTMLDialogElement, event: MouseEvent) => {
 };
 
 let pressed: HTMLDialogElement | null = null;
-document.addEventListener("mousedown", (event) => {
-  pressed = event.target instanceof HTMLDialogElement && outside(event.target, event) ? event.target : null;
-}, true);
+document.addEventListener(
+  "mousedown",
+  (event) => {
+    pressed = event.target instanceof HTMLDialogElement && outside(event.target, event) ? event.target : null;
+  },
+  true,
+);
 document.addEventListener("click", (event) => {
   const dialog = event.target;
   if (!(dialog instanceof HTMLDialogElement) || !dialog.open || pressed !== dialog || !outside(dialog, event)) return;

@@ -43,7 +43,15 @@ const PHASE_ORDER: Record<string, number> = {
 };
 
 export function cloneName(url: string): string {
-  return url.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").split(/[/:]/).pop()?.replace(/\.git$/, "") ?? "";
+  return (
+    url
+      .trim()
+      .replace(/[?#].*$/, "")
+      .replace(/\/+$/, "")
+      .split(/[/:]/)
+      .pop()
+      ?.replace(/\.git$/, "") ?? ""
+  );
 }
 
 export function parseCloneUrlBadge(raw: string): CloneProtocolBadge | null {
@@ -112,16 +120,12 @@ export function applyCloneProgress(job: ActiveCloneJob, event: CloneProgressEven
   const order = PHASE_ORDER[event.phase];
   const nextOrder = order !== undefined ? Math.max(job.reachedPhaseOrder, order) : job.reachedPhaseOrder;
   const phase = event.phase === "output" ? job.phase : event.phase;
-  const percent = event.phase === "output"
-    ? job.percent
-    : event.phase !== job.phase
-      ? event.percent
-      : event.percent ?? job.percent;
-  const received = event.received ?? (event.phase === "receiving" ? job.received : event.phase === "output" ? job.received : null);
+  const percent =
+    event.phase === "output" ? job.percent : event.phase !== job.phase ? event.percent : (event.percent ?? job.percent);
+  const received =
+    event.received ?? (event.phase === "receiving" ? job.received : event.phase === "output" ? job.received : null);
   const speed = event.speed ?? (event.phase === "receiving" ? job.speed : event.phase === "output" ? job.speed : null);
-  const logs = event.line
-    ? [...job.logs.slice(-79), event.line]
-    : job.logs;
+  const logs = event.line ? [...job.logs.slice(-79), event.line] : job.logs;
   return {
     ...job,
     phase,

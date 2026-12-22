@@ -19,11 +19,12 @@ export function summarizePipelineAlert(
     ...triggers.map((job) => job.downstream_pipeline?.status ?? job.status),
   ];
   const passedJobs = allStatuses.filter((status) => status === "success").length;
-  const failedJob = outcome === "failed"
-    ? (jobs.find((job) => job.status === "failed" && !job.allow_failure)
-      ?? jobs.find((job) => job.status === "failed")
-      ?? null)
-    : null;
+  const failedJob =
+    outcome === "failed"
+      ? (jobs.find((job) => job.status === "failed" && !job.allow_failure) ??
+        jobs.find((job) => job.status === "failed") ??
+        null)
+      : null;
   return {
     id: `${watch.repositoryPath}|${watch.pipelineId}|${now}`,
     repositoryPath: watch.repositoryPath,

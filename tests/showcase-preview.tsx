@@ -30,13 +30,7 @@ const authors = [
   { name: "Tomasz Nowak", email: "tomasz@acme.example" },
 ];
 
-const mkCommit = (
-  idNum: number,
-  parents: number[],
-  subject: string,
-  authorIdx: number,
-  hoursAgo: number,
-): Commit => ({
+const mkCommit = (idNum: number, parents: number[], subject: string, authorIdx: number, hoursAgo: number): Commit => ({
   id: sha(idNum),
   parents: parents.map(sha),
   subject,
@@ -416,12 +410,66 @@ const pipelineDetailMap: Record<number, PipelineDetail> = {
     stages: ["build", "test", "security", "deploy"],
     triggers: [],
     jobs: [
-      { id: 901, name: "typecheck", stage: "build", status: "success", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/901", duration: 24, allow_failure: false, downstream_pipeline: null },
-      { id: 902, name: "bundle-assets", stage: "build", status: "success", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/902", duration: 31, allow_failure: false, downstream_pipeline: null },
-      { id: 903, name: "unit-tests", stage: "test", status: "success", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/903", duration: 48, allow_failure: false, downstream_pipeline: null },
-      { id: 904, name: "integration-tests", stage: "test", status: "failed", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/904", duration: 63, allow_failure: false, downstream_pipeline: null },
-      { id: 905, name: "dependency-audit", stage: "security", status: "success", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/905", duration: 19, allow_failure: true, downstream_pipeline: null },
-      { id: 906, name: "deploy-staging", stage: "deploy", status: "manual", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/906", duration: null, allow_failure: false, downstream_pipeline: null },
+      {
+        id: 901,
+        name: "typecheck",
+        stage: "build",
+        status: "success",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/901",
+        duration: 24,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
+      {
+        id: 902,
+        name: "bundle-assets",
+        stage: "build",
+        status: "success",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/902",
+        duration: 31,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
+      {
+        id: 903,
+        name: "unit-tests",
+        stage: "test",
+        status: "success",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/903",
+        duration: 48,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
+      {
+        id: 904,
+        name: "integration-tests",
+        stage: "test",
+        status: "failed",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/904",
+        duration: 63,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
+      {
+        id: 905,
+        name: "dependency-audit",
+        stage: "security",
+        status: "success",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/905",
+        duration: 19,
+        allow_failure: true,
+        downstream_pipeline: null,
+      },
+      {
+        id: 906,
+        name: "deploy-staging",
+        stage: "deploy",
+        status: "manual",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/906",
+        duration: null,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
     ],
   },
   48215: {
@@ -429,9 +477,36 @@ const pipelineDetailMap: Record<number, PipelineDetail> = {
     stages: ["build", "test", "deploy"],
     triggers: [],
     jobs: [
-      { id: 911, name: "typecheck", stage: "build", status: "success", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/911", duration: 22, allow_failure: false, downstream_pipeline: null },
-      { id: 912, name: "unit-tests", stage: "test", status: "running", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/912", duration: 41, allow_failure: false, downstream_pipeline: null },
-      { id: 913, name: "deploy-prod", stage: "deploy", status: "created", web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/913", duration: null, allow_failure: false, downstream_pipeline: null },
+      {
+        id: 911,
+        name: "typecheck",
+        stage: "build",
+        status: "success",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/911",
+        duration: 22,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
+      {
+        id: 912,
+        name: "unit-tests",
+        stage: "test",
+        status: "running",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/912",
+        duration: 41,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
+      {
+        id: 913,
+        name: "deploy-prod",
+        stage: "deploy",
+        status: "created",
+        web_url: "https://gitlab.example/acme/acme-commerce/-/jobs/913",
+        duration: null,
+        allow_failure: false,
+        downstream_pipeline: null,
+      },
     ],
   },
 };
@@ -486,7 +561,13 @@ mockIPC(
         hasMore: false,
         refs: [
           { name: "main", kind: "local", target: sha(18), current: true, upstream: "origin/main" },
-          { name: "feat/checkout-tax", kind: "local", target: sha(20), current: false, upstream: "origin/feat/checkout-tax" },
+          {
+            name: "feat/checkout-tax",
+            kind: "local",
+            target: sha(20),
+            current: false,
+            upstream: "origin/feat/checkout-tax",
+          },
           { name: "fix/webhook-retry", kind: "local", target: sha(15), current: false },
           { name: "release/2.4", kind: "local", target: sha(8), current: false, upstream: "origin/release/2.4" },
           { name: "origin/main", kind: "remote", target: sha(17), current: false },
@@ -521,21 +602,37 @@ mockIPC(
     }
 
     if (command === "repository_remotes") {
-      return [
-        { name: "origin", fetchUrl: "https://gitlab.example/acme/acme-commerce.git", pushUrl: null },
-      ];
+      return [{ name: "origin", fetchUrl: "https://gitlab.example/acme/acme-commerce.git", pushUrl: null }];
     }
 
     if (command === "repository_stashes") {
-      return [
-        { id: sha(501), message: "WIP on feat/checkout-tax: draft Swiss VAT table", selector: "stash@{0}" },
-      ];
+      return [{ id: sha(501), message: "WIP on feat/checkout-tax: draft Swiss VAT table", selector: "stash@{0}" }];
     }
 
     if (command === "repository_worktrees") {
       return [
-        { path: REPO_MAIN, head: sha(18), branch: "main", main: true, current: true, bare: false, locked: null, prunable: false, changes: 5 },
-        { path: `${REPO_MAIN}.worktrees/release-2.4`, head: sha(8), branch: "release/2.4", main: false, current: false, bare: false, locked: null, prunable: false, changes: 0 },
+        {
+          path: REPO_MAIN,
+          head: sha(18),
+          branch: "main",
+          main: true,
+          current: true,
+          bare: false,
+          locked: null,
+          prunable: false,
+          changes: 5,
+        },
+        {
+          path: `${REPO_MAIN}.worktrees/release-2.4`,
+          head: sha(8),
+          branch: "release/2.4",
+          main: false,
+          current: false,
+          bare: false,
+          locked: null,
+          prunable: false,
+          changes: 0,
+        },
       ];
     }
 
@@ -620,8 +717,30 @@ mockIPC(
 
     if (command === "repository_activity") {
       return [
-        { id: 2, operation: "git fetch origin --prune", startedAt: Date.now() - 45_000, durationMs: 312, status: "success", exitCode: 0, output: "", hooksAvailable: false, truncated: false, hooks: [] },
-        { id: 1, operation: "git merge --no-ff fix/webhook-retry", startedAt: Date.now() - 180_000, durationMs: 94, status: "success", exitCode: 0, output: "", hooksAvailable: true, truncated: false, hooks: [{ name: "post-merge", exitCode: 0, durationMs: 28 }] },
+        {
+          id: 2,
+          operation: "git fetch origin --prune",
+          startedAt: Date.now() - 45_000,
+          durationMs: 312,
+          status: "success",
+          exitCode: 0,
+          output: "",
+          hooksAvailable: false,
+          truncated: false,
+          hooks: [],
+        },
+        {
+          id: 1,
+          operation: "git merge --no-ff fix/webhook-retry",
+          startedAt: Date.now() - 180_000,
+          durationMs: 94,
+          status: "success",
+          exitCode: 0,
+          output: "",
+          hooksAvailable: true,
+          truncated: false,
+          hooks: [{ name: "post-merge", exitCode: 0, durationMs: 28 }],
+        },
       ];
     }
 
@@ -631,10 +750,17 @@ mockIPC(
     if (command === "workflows_clear_run") return null;
 
     if (command === "gitlab_remotes") {
-      return [{ name: "origin", host: "gitlab.example", project: "acme/acme-commerce", instance: "https://gitlab.example/" }];
+      return [
+        { name: "origin", host: "gitlab.example", project: "acme/acme-commerce", instance: "https://gitlab.example/" },
+      ];
     }
     if (command === "gitlab_project") {
-      return { id: 101, name: "acme-commerce", path_with_namespace: "acme/acme-commerce", web_url: "https://gitlab.example/acme/acme-commerce" };
+      return {
+        id: 101,
+        name: "acme-commerce",
+        path_with_namespace: "acme/acme-commerce",
+        web_url: "https://gitlab.example/acme/acme-commerce",
+      };
     }
     if (command === "gitlab_pipelines") {
       return { items: pipelines, nextPage: null };
@@ -729,14 +855,14 @@ function ShowcaseHarness() {
         await sleep(300);
       } else if (scene === "conflict") {
         // If the merge banner has a "Show changes" button, click it so the Changes panel shows conflicted files
-        const showChangesBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
-          (b) => /Show changes/i.test(b.textContent?.trim() ?? ""),
+        const showChangesBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+          /Show changes/i.test(b.textContent?.trim() ?? ""),
         );
         showChangesBtn?.click();
         await sleep(200);
         // Click pricing.ts in Conflicts section
-        const conflictBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
-          (b) => b.textContent?.includes("pricing.ts"),
+        const conflictBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+          b.textContent?.includes("pricing.ts"),
         );
         conflictBtn?.click();
         await waitFor(".conflict-resolution, .conflict-editor, .conflict-panel, .conflict-workspace", 3000);
@@ -748,12 +874,18 @@ function ShowcaseHarness() {
         pickButtons[0]?.click();
         await sleep(200);
       } else if (scene === "gitlab") {
-        const glBtn = document.querySelector<HTMLButtonElement>('nav.navigation-rail button[aria-label*="GitLab"], nav.navigation-rail button[aria-label*="Pipeline"]');
+        const glBtn = document.querySelector<HTMLButtonElement>(
+          'nav.navigation-rail button[aria-label*="GitLab"], nav.navigation-rail button[aria-label*="Pipeline"]',
+        );
         glBtn?.click();
         await waitFor(".gitlab-pipelines, .pipeline-stage, .pipeline-job, .gitlab-stage-column", 3000);
         await sleep(350);
         // Arm the notification bell on the running pipeline (#913)
-        const bellButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label*="Notify"], button[aria-label*="Watch"], button[aria-label*="Alert"], button[title*="Notify"], button[title*="Watch"]'));
+        const bellButtons = Array.from(
+          document.querySelectorAll<HTMLButtonElement>(
+            'button[aria-label*="Notify"], button[aria-label*="Watch"], button[aria-label*="Alert"], button[title*="Notify"], button[title*="Watch"]',
+          ),
+        );
         bellButtons[0]?.click();
         await sleep(150);
         // Open the failed integration-tests job log

@@ -4,7 +4,16 @@ import type { WorkflowRunSnapshot } from "../utils/workflows";
 import type { Dispatch, SetStateAction } from "react";
 import type { PanelMode } from "../types/workflows.types";
 
-export function WorkflowRunView({ runSnapshot, onOpenConflicts, runBusy, resumePaused, abortActive, retryFailed, setMode, onClose }: {
+export function WorkflowRunView({
+  runSnapshot,
+  onOpenConflicts,
+  runBusy,
+  resumePaused,
+  abortActive,
+  retryFailed,
+  setMode,
+  onClose,
+}: {
   runSnapshot: WorkflowRunSnapshot;
   onOpenConflicts: () => void;
   runBusy: boolean;
@@ -42,9 +51,7 @@ export function WorkflowRunView({ runSnapshot, onOpenConflicts, runBusy, resumeP
                 </div>
               </div>
               {step.durationMs !== null && (
-                <span className="workflow-scope-badge">
-                  {(step.durationMs / 1000).toFixed(1)}s
-                </span>
+                <span className="workflow-scope-badge">{(step.durationMs / 1000).toFixed(1)}s</span>
               )}
             </div>
             {step.output && <pre className="runner-step-output">{step.output}</pre>}
@@ -54,9 +61,7 @@ export function WorkflowRunView({ runSnapshot, onOpenConflicts, runBusy, resumeP
 
       {runSnapshot.status === "pausedConflict" && (
         <div className="runner-conflict-box">
-          <strong>
-            {t("workflows.conflictTitle", { count: runSnapshot.conflictFiles.length })}
-          </strong>
+          <strong>{t("workflows.conflictTitle", { count: runSnapshot.conflictFiles.length })}</strong>
           <div className="runner-conflict-files">
             {runSnapshot.conflictFiles.map((file) => (
               <code key={file}>{file}</code>
@@ -116,15 +121,9 @@ export function WorkflowRunView({ runSnapshot, onOpenConflicts, runBusy, resumeP
 
       {(runSnapshot.status === "completed" || runSnapshot.status === "aborted") && (
         <div className="runner-footer">
-          <span className="workflow-hint">
-            {t(`workflows.status.${runSnapshot.status}`)}
-          </span>
+          <span className="workflow-hint">{t(`workflows.status.${runSnapshot.status}`)}</span>
           <div className="workflows-active-actions">
-            <button
-              type="button"
-              className="workflows-btn"
-              onClick={() => setMode("list")}
-            >
+            <button type="button" className="workflows-btn" onClick={() => setMode("list")}>
               {t("workflows.backToList")}
             </button>
             <button type="button" className="workflows-btn primary" onClick={onClose}>

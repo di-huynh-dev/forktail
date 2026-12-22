@@ -42,7 +42,9 @@ export function RunWorkflowDialog({
   });
   const activeWorkflow = available.find((w) => w.id === workflowId) ?? available[0] ?? null;
 
-  const [selected, setSelected] = useState(() => (refs.some((ref) => !ref.tag && ref.name === branch) ? `branch:${branch}` : ""));
+  const [selected, setSelected] = useState(() =>
+    refs.some((ref) => !ref.tag && ref.name === branch) ? `branch:${branch}` : "",
+  );
   const [filter, setFilter] = useState("");
   const picked = useRef(false);
   const reference = selected.slice(selected.indexOf(":") + 1);
@@ -59,7 +61,8 @@ export function RunWorkflowDialog({
 
   useEffect(() => {
     let current = true;
-    gitApi.pullInfo({ path: repositoryPath })
+    gitApi
+      .pullInfo({ path: repositoryPath })
       .then((info) => {
         const upstream = info.upstreamRemote === remote ? info.upstreamBranch : null;
         if (current && !picked.current && upstream && refs.some((ref) => !ref.tag && ref.name === upstream)) {
@@ -67,7 +70,9 @@ export function RunWorkflowDialog({
         }
       })
       .catch(() => undefined);
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Seed default input values when switching workflow.
@@ -91,7 +96,10 @@ export function RunWorkflowDialog({
   useEffect(() => {
     if (selectedIndex >= 0) document.getElementById(`${listId}-${selectedIndex}`)?.scrollIntoView({ block: "nearest" });
   }, [selectedIndex, listId]);
-  const pick = (key: string) => { picked.current = true; setSelected(key); };
+  const pick = (key: string) => {
+    picked.current = true;
+    setSelected(key);
+  };
 
   const missingRequired = (activeWorkflow?.inputs ?? []).some(
     (input) => input.required && !(inputValues[input.name] ?? "").trim(),
@@ -122,7 +130,9 @@ export function RunWorkflowDialog({
         }}
       >
         <header className="dialog-header">
-          <span className="dialog-glyph"><Icon name="workflow" /></span>
+          <span className="dialog-glyph">
+            <Icon name="workflow" />
+          </span>
           <h2 id="run-workflow-title">{t("github.runWorkflow")}</h2>
         </header>
         <p>{t("github.runsRemoteCodeHint")}</p>
@@ -141,10 +151,7 @@ export function RunWorkflowDialog({
         <fieldset disabled={busy || !available.length}>
           <label className="dialog-field">
             {t("github.workflow")}
-            <select
-              value={activeWorkflow?.id ?? ""}
-              onChange={(event) => setWorkflowId(Number(event.target.value))}
-            >
+            <select value={activeWorkflow?.id ?? ""} onChange={(event) => setWorkflowId(Number(event.target.value))}>
               {available.map((wf) => (
                 <option key={wf.id} value={wf.id}>
                   {wf.name} ({wf.path})
@@ -184,8 +191,14 @@ export function RunWorkflowDialog({
               {[false, true].map(
                 (tag) =>
                   options.some((ref) => ref.tag === tag) && (
-                    <div role="group" aria-label={t(tag ? "pipelines.refGroup.tags" : "pipelines.refGroup.branches")} key={String(tag)}>
-                      <div className="ref-group" aria-hidden="true">{t(tag ? "pipelines.refGroup.tags" : "pipelines.refGroup.branches")}</div>
+                    <div
+                      role="group"
+                      aria-label={t(tag ? "pipelines.refGroup.tags" : "pipelines.refGroup.branches")}
+                      key={String(tag)}
+                    >
+                      <div className="ref-group" aria-hidden="true">
+                        {t(tag ? "pipelines.refGroup.tags" : "pipelines.refGroup.branches")}
+                      </div>
                       {options.map(
                         (ref, index) =>
                           ref.tag === tag && (
@@ -195,7 +208,9 @@ export function RunWorkflowDialog({
                               className="ref-option"
                               role="option"
                               aria-selected={pipelineRefKey(ref) === selected}
-                              onClick={() => { if (!busy) pick(pipelineRefKey(ref)); }}
+                              onClick={() => {
+                                if (!busy) pick(pipelineRefKey(ref));
+                              }}
                               onDoubleClick={(event) => {
                                 if (!busy) {
                                   pick(pipelineRefKey(ref));
@@ -203,7 +218,14 @@ export function RunWorkflowDialog({
                                 }
                               }}
                             >
-                              {tag ? <Icon name="tag" size={12} /> : <span className="ref-dot" style={{ "--lane": `var(--lane-${branchColorIndex(ref.name)})` } as CSSProperties} />}
+                              {tag ? (
+                                <Icon name="tag" size={12} />
+                              ) : (
+                                <span
+                                  className="ref-dot"
+                                  style={{ "--lane": `var(--lane-${branchColorIndex(ref.name)})` } as CSSProperties}
+                                />
+                              )}
                               <span className="ref-name">
                                 {[...ref.name].map((char, position) =>
                                   ref.match.marks.includes(position) ? <mark key={position}>{char}</mark> : char,
@@ -254,7 +276,9 @@ export function RunWorkflowDialog({
                       </span>
                       <select value={value} onChange={(event) => setVal(event.target.value)}>
                         {input.options.map((opt) => (
-                          <option key={opt} value={opt}>{opt}</option>
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
                         ))}
                       </select>
                     </label>
@@ -283,7 +307,9 @@ export function RunWorkflowDialog({
           )}
         </fieldset>
         <footer>
-          <button type="button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
+          <button type="button" disabled={busy} onClick={onClose}>
+            {t("common.cancel")}
+          </button>
           <button className="primary" type="submit" disabled={busy || !activeWorkflow || !reference || missingRequired}>
             {t(busy ? "pipelines.starting" : "github.runWorkflow")}
           </button>

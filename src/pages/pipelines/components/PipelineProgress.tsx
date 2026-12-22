@@ -17,17 +17,31 @@ export function PipelineProgress({ statuses, duration }: { statuses: string[]; d
     ["pending", pending],
     ["skipped", Math.max(0, total - success - failed - running - pending)],
   ];
-  const text = failed > 0
-    ? t("pipelines.progressFailed", { count: failed, done: success, total })
-    : running > 0 || pending > 0
-      ? t("pipelines.progressRunning", { running, pending })
-      : t("pipelines.progressCompleted", { done: success, total });
+  const text =
+    failed > 0
+      ? t("pipelines.progressFailed", { count: failed, done: success, total })
+      : running > 0 || pending > 0
+        ? t("pipelines.progressRunning", { running, pending })
+        : t("pipelines.progressCompleted", { done: success, total });
   return (
     <div className="pipeline-progress">
       <div className="pipeline-progress-track" aria-hidden="true">
-        {segments.map(([status, count]) => count > 0 && <span key={status} className="pipeline-progress-seg" data-status={status} style={{ width: `${(count / total) * 100}%` }} />)}
+        {segments.map(
+          ([status, count]) =>
+            count > 0 && (
+              <span
+                key={status}
+                className="pipeline-progress-seg"
+                data-status={status}
+                style={{ width: `${(count / total) * 100}%` }}
+              />
+            ),
+        )}
       </div>
-      <span className="pipeline-progress-label">{text}{duration !== null ? ` · ${duration}` : ""}</span>
+      <span className="pipeline-progress-label">
+        {text}
+        {duration !== null ? ` · ${duration}` : ""}
+      </span>
     </div>
   );
 }

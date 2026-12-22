@@ -32,11 +32,13 @@ export function requestNotificationPermission() {
 function sendOsNotification(title: string, body: string, critical: boolean) {
   if (typeof window === "undefined") return;
   if (isTauri()) {
-    void pipelinesApi.sendDesktopNotification({
-      title,
-      body,
-      urgency: critical ? "critical" : "normal",
-    }).catch(reportNotificationError);
+    void pipelinesApi
+      .sendDesktopNotification({
+        title,
+        body,
+        urgency: critical ? "critical" : "normal",
+      })
+      .catch(reportNotificationError);
     return;
   }
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
@@ -51,10 +53,7 @@ function sendOsNotification(title: string, body: string, critical: boolean) {
 export function deliverNotification(alert: PipelineAlert) {
   const id = alert.iid ?? alert.pipelineId;
   const isFailed = alert.outcome === "failed";
-  const toastTitle = translator(
-    isFailed ? "pipelines.notify.failedTitle" : "pipelines.notify.passedTitle",
-    { id },
-  );
+  const toastTitle = translator(isFailed ? "pipelines.notify.failedTitle" : "pipelines.notify.passedTitle", { id });
   const parts: string[] = [];
   if (alert.projectLabel) parts.push(alert.projectLabel);
   if (alert.ref) parts.push(alert.ref);

@@ -1,6 +1,15 @@
 import { useSyncExternalStore } from "react";
 import pipelinesApi from "./api";
-import { activeStatus, gitLabError, gitlabNotificationPreferences, pollDelay, shouldNotifyPipelineStatus, type GitLabTarget, type Pipeline, type PipelineDetail } from "@/core/gitlab/gitlab";
+import {
+  activeStatus,
+  gitLabError,
+  gitlabNotificationPreferences,
+  pollDelay,
+  shouldNotifyPipelineStatus,
+  type GitLabTarget,
+  type Pipeline,
+  type PipelineDetail,
+} from "@/core/gitlab/gitlab";
 import { getGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import type { WatchedPipeline, PipelineWatchInput, PipelineWatchSnapshot } from "../types/pipeline-watch.types";
 import { pipelineWatchKey, summarizePipelineAlert } from "../utils/pipeline-alerts";
@@ -62,12 +71,22 @@ export function watchDiscovered(target: GitLabTarget, projectLabel: string, item
   for (const item of items) {
     // Pipeline IDs are unique across projects on the same GitLab instance.
     const key = pipelineWatchKey(target.instance, item.id);
-    if (recentlyStopped.has(key) || snapshot.watched.some((entry) =>
-      entry.target.instance === target.instance && entry.pipelineId === item.id)) continue;
+    if (
+      recentlyStopped.has(key) ||
+      snapshot.watched.some((entry) => entry.target.instance === target.instance && entry.pipelineId === item.id)
+    )
+      continue;
     if (!activeStatus(item.status) && !shouldNotifyPipelineStatus(item.status, mode)) continue;
     registerWatch({
-      targetKey, target, repositoryPath: target.path, projectLabel,
-      pipelineId: item.id, iid: item.iid, ref: item.ref, title: item.title ?? null, status: item.status,
+      targetKey,
+      target,
+      repositoryPath: target.path,
+      projectLabel,
+      pipelineId: item.id,
+      iid: item.iid,
+      ref: item.ref,
+      title: item.title ?? null,
+      status: item.status,
     });
     if (!activeStatus(item.status)) finished.push(item);
   }
@@ -144,8 +163,9 @@ function finalizeWatch(entry: WatchedPipeline, status: string, detail: PipelineD
     return;
   }
   const alert = summarizePipelineAlert(entry, detail, outcome);
-  const shouldMarkUnread = !visibleRepos.has(entry.repositoryPath)
-    || (typeof document !== "undefined" && (document.visibilityState === "hidden" || !document.hasFocus()));
+  const shouldMarkUnread =
+    !visibleRepos.has(entry.repositoryPath) ||
+    (typeof document !== "undefined" && (document.visibilityState === "hidden" || !document.hasFocus()));
   const unreadByRepo = shouldMarkUnread
     ? {
         ...snapshot.unreadByRepo,
@@ -198,10 +218,11 @@ export function syncObservedPipelineList(targetKey: string, items: Pipeline[], p
     const outcome = shouldNotifyPipelineStatus(item.status, prefs.mode);
     if (outcome) {
       // Fetch detail once so the notification includes job counts / failed job name.
-      void pipelinesApi.gitlabPipelineDetail({
-        target: entry.target,
-        pipelineId: entry.pipelineId,
-      })
+      void pipelinesApi
+        .gitlabPipelineDetail({
+          target: entry.target,
+          pipelineId: entry.pipelineId,
+        })
         .then((detail) => finalizeWatch(mergedEntry, detail.pipeline.status, detail))
         .catch(() => finalizeWatch(mergedEntry, item.status, null));
     } else {

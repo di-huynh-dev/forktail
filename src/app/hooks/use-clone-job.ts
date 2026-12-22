@@ -1,13 +1,34 @@
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import type { CloneDraft, StartCloneParams } from "@/pages/repositories/types/repositories.types";
-import { applyCloneProgress, type ActiveCloneJob, type CloneProgressEvent } from "@/pages/repositories/utils/clone-helpers";
+import {
+  applyCloneProgress,
+  type ActiveCloneJob,
+  type CloneProgressEvent,
+} from "@/pages/repositories/utils/clone-helpers";
 import { Channel } from "@/libs/tauri/tauri-core";
 import repositoriesApi from "@/pages/repositories/services/api";
-import { activateRepositoryTab, rememberRepository, type RecentRepository, type Repository, type RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
+import {
+  activateRepositoryTab,
+  rememberRepository,
+  type RecentRepository,
+  type Repository,
+  type RepositoryTabsState,
+} from "@/pages/repositories/utils/repository-session";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { useI18n } from "@/core/i18n/i18n";
 
-export function useCloneJob({ showOpen, openMode, session, desktop, acceptRepository, setSession, setRecent, setShowOpen, setPath, setOpenMode }: {
+export function useCloneJob({
+  showOpen,
+  openMode,
+  session,
+  desktop,
+  acceptRepository,
+  setSession,
+  setRecent,
+  setShowOpen,
+  setPath,
+  setOpenMode,
+}: {
   showOpen: boolean;
   openMode: "open" | "clone" | "init";
   session: RepositoryTabsState;
@@ -42,10 +63,15 @@ export function useCloneJob({ showOpen, openMode, session, desktop, acceptReposi
 
   async function startClone(params: StartCloneParams) {
     if (activeCloneRef.current || !desktop) return;
-    try { localStorage.setItem("forktail.lastCloneParent", params.parent); } catch { /* ignore */ }
-    const id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `clone-${Date.now()}`;
+    try {
+      localStorage.setItem("forktail.lastCloneParent", params.parent);
+    } catch {
+      /* ignore */
+    }
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `clone-${Date.now()}`;
     const destination = `${params.parent.replace(/[\\/]+$/, "")}/${params.name}`;
     const initialJob: ActiveCloneJob = {
       id,
@@ -67,7 +93,7 @@ export function useCloneJob({ showOpen, openMode, session, desktop, acceptReposi
     setActiveClone(initialJob);
     const onProgress = new Channel<CloneProgressEvent>();
     onProgress.onmessage = (event) => {
-      setActiveClone((current) => current && current.id === id ? applyCloneProgress(current, event) : current);
+      setActiveClone((current) => (current && current.id === id ? applyCloneProgress(current, event) : current));
     };
     try {
       const result = await repositoriesApi.clone({
@@ -88,9 +114,11 @@ export function useCloneJob({ showOpen, openMode, session, desktop, acceptReposi
       if (watchingClone) {
         acceptRepository(result);
       } else {
-        setSession((current) => current.tabs.some((tab) => tab.repository.path === result.path)
-          ? current
-          : { ...current, tabs: [...current.tabs, { repository: result, revision: 0 }] });
+        setSession((current) =>
+          current.tabs.some((tab) => tab.repository.path === result.path)
+            ? current
+            : { ...current, tabs: [...current.tabs, { repository: result, revision: 0 }] },
+        );
         setRecent((current) => rememberRepository(current, result));
         showToast({
           text: t("clone.completed", { name: result.name }),
@@ -119,7 +147,10 @@ export function useCloneJob({ showOpen, openMode, session, desktop, acceptReposi
           text: message(text),
           action: {
             label: "clone.viewDetails",
-            run: () => { setOpenMode("clone"); setShowOpen(true); },
+            run: () => {
+              setOpenMode("clone");
+              setShowOpen(true);
+            },
           },
         });
       }
@@ -129,8 +160,17 @@ export function useCloneJob({ showOpen, openMode, session, desktop, acceptReposi
   function cancelActiveClone() {
     const job = activeCloneRef.current;
     if (!job || job.cancelling) return;
-    setActiveClone((current) => current && current.id === job.id ? { ...current, cancelling: true } : current);
+    setActiveClone((current) => (current && current.id === job.id ? { ...current, cancelling: true } : current));
     void repositoriesApi.cancelClone({ cloneId: job.id }).catch(() => {});
   }
-  return { cloneDraft, setCloneDraft, activeClone, cloneError, setCloneError, activeCloneRef, startClone, cancelActiveClone };
+  return {
+    cloneDraft,
+    setCloneDraft,
+    activeClone,
+    cloneError,
+    setCloneError,
+    activeCloneRef,
+    startClone,
+    cancelActiveClone,
+  };
 }

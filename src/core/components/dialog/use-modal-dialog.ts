@@ -8,7 +8,10 @@ export function useModalDialog() {
     element.showModal();
     // showModal moves focus itself; destructive dialogs mark Cancel so it reliably gets it.
     element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => { element.close(); if (previous?.isConnected) previous.focus(); };
+    return () => {
+      element.close();
+      if (previous?.isConnected) previous.focus();
+    };
   }, []);
   return dialog;
 }

@@ -15,12 +15,57 @@ import markdown from "highlight.js/lib/languages/markdown";
 import sql from "highlight.js/lib/languages/sql";
 import type { DiffHunk } from "./diff";
 
-for (const [name, grammar] of Object.entries({ javascript, typescript, xml, css, json, rust, python, bash, java, cpp, go, yaml, markdown, sql })) hljs.registerLanguage(name, grammar);
+for (const [name, grammar] of Object.entries({
+  javascript,
+  typescript,
+  xml,
+  css,
+  json,
+  rust,
+  python,
+  bash,
+  java,
+  cpp,
+  go,
+  yaml,
+  markdown,
+  sql,
+}))
+  hljs.registerLanguage(name, grammar);
 
 const extensions: Record<string, string> = {
-  js: "javascript", jsx: "javascript", mjs: "javascript", cjs: "javascript", ts: "typescript", tsx: "typescript", mts: "typescript", cts: "typescript",
-  html: "xml", htm: "xml", xml: "xml", svg: "xml", vue: "xml", css: "css", json: "json", rs: "rust", py: "python", sh: "bash", bash: "bash", zsh: "bash",
-  java: "java", c: "cpp", h: "cpp", cc: "cpp", cpp: "cpp", hpp: "cpp", go: "go", yaml: "yaml", yml: "yaml", md: "markdown", markdown: "markdown", sql: "sql",
+  js: "javascript",
+  jsx: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  ts: "typescript",
+  tsx: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  html: "xml",
+  htm: "xml",
+  xml: "xml",
+  svg: "xml",
+  vue: "xml",
+  css: "css",
+  json: "json",
+  rs: "rust",
+  py: "python",
+  sh: "bash",
+  bash: "bash",
+  zsh: "bash",
+  java: "java",
+  c: "cpp",
+  h: "cpp",
+  cc: "cpp",
+  cpp: "cpp",
+  hpp: "cpp",
+  go: "go",
+  yaml: "yaml",
+  yml: "yaml",
+  md: "markdown",
+  markdown: "markdown",
+  sql: "sql",
 };
 
 export function languageForPath(path: string): string | null {
@@ -49,14 +94,19 @@ export function highlightDiff(hunks: DiffHunk[], path: string, originalPath?: st
   const result: HighlightedDiff = { old: new Map(), new: new Map() };
   for (const hunk of hunks) {
     for (const side of ["old", "new"] as const) {
-      const language = languageForPath(side === "old" ? originalPath ?? path : path);
+      const language = languageForPath(side === "old" ? (originalPath ?? path) : path);
       if (!language) continue;
-      const lines = hunk.lines.filter((line) => line.kind === "context" || line.kind === (side === "old" ? "removed" : "added"));
+      const lines = hunk.lines.filter(
+        (line) => line.kind === "context" || line.kind === (side === "old" ? "removed" : "added"),
+      );
       const source = lines.map((line) => line.text).join("\n");
       // shortcut: very large blocks keep plain text; use a worker if larger syntax previews become necessary.
       if (source.length > 100_000 || lines.some((line) => line.text.length > 10_000)) continue;
       const highlighted = highlightedLines(source, language);
-      lines.forEach((line, index) => { const number = side === "old" ? line.oldLine : line.newLine; if (number !== null) result[side].set(number, highlighted[index]); });
+      lines.forEach((line, index) => {
+        const number = side === "old" ? line.oldLine : line.newLine;
+        if (number !== null) result[side].set(number, highlighted[index]);
+      });
     }
   }
   return result;

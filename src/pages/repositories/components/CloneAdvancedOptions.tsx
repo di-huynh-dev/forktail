@@ -2,7 +2,10 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import type { CloneDraft } from "../types/repositories.types";
 
-export function CloneAdvancedOptions({ draft, onDraftChange }: {
+export function CloneAdvancedOptions({
+  draft,
+  onDraftChange,
+}: {
   draft: CloneDraft;
   onDraftChange: (updater: (current: CloneDraft) => CloneDraft) => void;
 }) {

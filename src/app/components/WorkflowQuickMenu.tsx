@@ -3,7 +3,13 @@ import { useI18n } from "@/core/i18n/i18n";
 import type { RefObject } from "react";
 import type { WorkflowDefinition, WorkflowRunSnapshot } from "@/pages/workflows/utils/workflows";
 
-export function WorkflowQuickMenu({ quickRunMenu, activeWorkflowRun, showWorkflows, workflowList, openWorkflowRun }: {
+export function WorkflowQuickMenu({
+  quickRunMenu,
+  activeWorkflowRun,
+  showWorkflows,
+  workflowList,
+  openWorkflowRun,
+}: {
   quickRunMenu: RefObject<HTMLDetailsElement | null>;
   activeWorkflowRun: WorkflowRunSnapshot | null;
   showWorkflows: () => void;

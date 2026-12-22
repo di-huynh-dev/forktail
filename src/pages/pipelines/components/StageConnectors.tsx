@@ -1,6 +1,12 @@
 import type { StageConnector } from "../hooks/use-stage-connectors";
 
-export function StageConnectors({ connectors, size }: { connectors: StageConnector[]; size: { w: number; h: number } }) {
+export function StageConnectors({
+  connectors,
+  size,
+}: {
+  connectors: StageConnector[];
+  size: { w: number; h: number };
+}) {
   if (!connectors.length) return null;
   return (
     <svg className="pipeline-dag-svg" width={size.w} height={size.h} aria-hidden="true">

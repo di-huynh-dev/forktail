@@ -1,4 +1,21 @@
-.undo-toolbar { display: flex; align-items: center; gap: 2px; }
-.undo-trigger { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; }
-.undo-trigger .icon { color: var(--muted); }
-.undo-redo .icon { transform: scaleX(-1); }
+.undo-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.undo-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.undo-trigger .icon {
+  color: var(--muted);
+}
+.undo-redo .icon {
+  transform: scaleX(-1);
+}

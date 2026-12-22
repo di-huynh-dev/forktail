@@ -10,17 +10,46 @@ import "./PushButton.css";
 import type { PushInfo } from "../types/branches.types";
 import { ForcePushDialog, PushRejectedDialog, integrationMode, type ForcePush, type RejectedPush } from "./PushDialogs";
 
-const targetFor = (info: PushInfo, remote: string) => info.upstreamRemote === remote ? info.upstreamBranch ?? info.branch : info.branch;
+const targetFor = (info: PushInfo, remote: string) =>
+  info.upstreamRemote === remote ? (info.upstreamBranch ?? info.branch) : info.branch;
 
 export function configuredDestination(info: PushInfo) {
-  return info.defaultRemote && info.defaultRemote === info.upstreamRemote && info.upstreamBranch && info.remotes.includes(info.defaultRemote)
-    ? { remote: info.defaultRemote, branch: info.upstreamBranch } : null;
+  return info.defaultRemote &&
+    info.defaultRemote === info.upstreamRemote &&
+    info.upstreamBranch &&
+    info.remotes.includes(info.defaultRemote)
+    ? { remote: info.defaultRemote, branch: info.upstreamBranch }
+    : null;
 }
 
 // Porcelain status flags are not translated, so a rejected update is recognisable in any locale.
 const rejectedByRemoteWork = /\[rejected\] \((non-fast-forward|fetch first)\)/;
 
-export default function PushButton({ count, published, repositoryPath, refreshRevision, onRefresh, onConflicts, setupOpen, onSetupChange, operation, busy, onBusyChange }: { count?: number; published?: number; repositoryPath: string; refreshRevision: number; onRefresh: () => void; onConflicts?: () => void; setupOpen: boolean; onSetupChange: (open: boolean) => void; operation: { current: boolean }; busy: boolean; onBusyChange: (busy: boolean) => void }) {
+export default function PushButton({
+  count,
+  published,
+  repositoryPath,
+  refreshRevision,
+  onRefresh,
+  onConflicts,
+  setupOpen,
+  onSetupChange,
+  operation,
+  busy,
+  onBusyChange,
+}: {
+  count?: number;
+  published?: number;
+  repositoryPath: string;
+  refreshRevision: number;
+  onRefresh: () => void;
+  onConflicts?: () => void;
+  setupOpen: boolean;
+  onSetupChange: (open: boolean) => void;
+  operation: { current: boolean };
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+}) {
   const { t } = useI18n();
   const { runPull, pullDialog } = usePull(repositoryPath);
   const pushId = useId();
@@ -39,79 +68,172 @@ export default function PushButton({ count, published, repositoryPath, refreshRe
   const [forcePush, setForcePush] = useState<ForcePush | null>(null);
   const [rejected, setRejected] = useState<RejectedPush | null>(null);
   const destination = info && configuredDestination(info);
-  const destinationTitle = destination ? t("push.toRemoteBranch", { remote: destination.remote, branch: destination.branch }) : t("push.chooseDestination");
+  const destinationTitle = destination
+    ? t("push.toRemoteBranch", { remote: destination.remote, branch: destination.branch })
+    : t("push.chooseDestination");
   // Merging an already pushed branch inflates the count; say how many commits the remote already has.
-  const pushTitle = count && published ? `${destinationTitle}\n${t("push.commitsToPush", { count })}, ${t("push.alreadyOnRemote", { count: published })}` : destinationTitle;
+  const pushTitle =
+    count && published
+      ? `${destinationTitle}\n${t("push.commitsToPush", { count })}, ${t("push.alreadyOnRemote", { count: published })}`
+      : destinationTitle;
 
   useEffect(() => {
     if (operation.current) return;
     let active = true;
     setLoading(true);
-    branchesApi.pushInfo({ path: repositoryPath })
-      .then((result) => { if (active && !operation.current) setInfo(result); })
-      .catch(() => { if (active && !operation.current) setInfo(null); })
-      .finally(() => { if (active && !operation.current) setLoading(false); });
-    return () => { active = false; };
+    branchesApi
+      .pushInfo({ path: repositoryPath })
+      .then((result) => {
+        if (active && !operation.current) setInfo(result);
+      })
+      .catch(() => {
+        if (active && !operation.current) setInfo(null);
+      })
+      .finally(() => {
+        if (active && !operation.current) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [repositoryPath, refreshRevision]);
-  useEffect(() => () => { ++request.current; }, []);
+  useEffect(
+    () => () => {
+      ++request.current;
+    },
+    [],
+  );
   useEffect(() => {
     if (!message) return;
     const timeout = window.setTimeout(() => setMessage(""), 6000);
     return () => window.clearTimeout(timeout);
   }, [message]);
-  useEffect(() => { if (setupOpen) (remoteSelect.current ?? setup.current)?.focus(); }, [setupOpen]);
+  useEffect(() => {
+    if (setupOpen) (remoteSelect.current ?? setup.current)?.focus();
+  }, [setupOpen]);
 
   function closeSetup() {
     onSetupChange(false);
     requestAnimationFrame(() => trigger.current?.focus());
   }
 
-  useEffect(() => { if (message) { showToast({ text: message }); setMessage(""); } }, [message]);
-  useEffect(() => { if (error) { showToast({ error: true, title: t("push.failed"), text: error }); setError(""); } }, [error, t]);
+  useEffect(() => {
+    if (message) {
+      showToast({ text: message });
+      setMessage("");
+    }
+  }, [message]);
+  useEffect(() => {
+    if (error) {
+      showToast({ error: true, title: t("push.failed"), text: error });
+      setError("");
+    }
+  }, [error, t]);
   async function send(source: PushInfo, selectedRemote: string, target: string, upstream: boolean) {
-    setPending(true); setError(""); setMessage("");
+    setPending(true);
+    setError("");
+    setMessage("");
     try {
-      await branchesApi.push({ path: repositoryPath, branch: source.branch, remote: selectedRemote, targetBranch: target, setUpstream: upstream, skipHooks: gitPreferences().skipHooks });
+      await branchesApi.push({
+        path: repositoryPath,
+        branch: source.branch,
+        remote: selectedRemote,
+        targetBranch: target,
+        setUpstream: upstream,
+        skipHooks: gitPreferences().skipHooks,
+      });
       setMessage(t("push.completed", { branch: source.branch, remote: selectedRemote, target }));
       closeSetup();
     } catch (cause) {
       const text = String(cause);
       // The remote has work this branch lacks: show whose, fetched now, instead of git's hints.
-      const rejection = rejectedByRemoteWork.test(text) ? await branchesApi.pushRejection({ path: repositoryPath, remote: selectedRemote, targetBranch: target, refresh: true }).catch(() => null) : null;
-      if (rejection?.expected && rejection.incoming > 0) setRejected({ source, remote: selectedRemote, target, upstream, ...rejection, expected: rejection.expected, detail: text });
+      const rejection = rejectedByRemoteWork.test(text)
+        ? await branchesApi
+            .pushRejection({ path: repositoryPath, remote: selectedRemote, targetBranch: target, refresh: true })
+            .catch(() => null)
+        : null;
+      if (rejection?.expected && rejection.incoming > 0)
+        setRejected({
+          source,
+          remote: selectedRemote,
+          target,
+          upstream,
+          ...rejection,
+          expected: rejection.expected,
+          detail: text,
+        });
       else setError(text);
+    } finally {
+      setPending(false);
     }
-    finally { setPending(false); }
   }
 
   async function integrateAndPush(request: RejectedPush) {
     if (operation.current) return;
     operation.current = true;
-    onBusyChange(true); setPending(true);
+    onBusyChange(true);
+    setPending(true);
     let integrated = false;
     try {
-      const result = await runPull({ branch: request.source.branch, remote: request.remote, targetBranch: request.target, mode: integrationMode() });
+      const result = await runPull({
+        branch: request.source.branch,
+        remote: request.remote,
+        targetBranch: request.target,
+        mode: integrationMode(),
+      });
       if (result) setRejected(null);
       if (result?.status === "conflicts") {
-        showToast({ error: true, title: t("pull.stoppedByConflicts"), text: result.message, action: onConflicts && { label: "pull.showConflictedFiles", run: onConflicts } });
+        showToast({
+          error: true,
+          title: t("pull.stoppedByConflicts"),
+          text: result.message,
+          action: onConflicts && { label: "pull.showConflictedFiles", run: onConflicts },
+        });
         onConflicts?.();
       } else integrated = result?.status === "completed";
-    } catch (cause) { setRejected(null); setError(String(cause)); }
-    finally { setPending(false); }
-    try { if (integrated) await send(request.source, request.remote, request.target, request.upstream); }
-    finally { operation.current = false; onBusyChange(false); onRefresh(); }
+    } catch (cause) {
+      setRejected(null);
+      setError(String(cause));
+    } finally {
+      setPending(false);
+    }
+    try {
+      if (integrated) await send(request.source, request.remote, request.target, request.upstream);
+    } finally {
+      operation.current = false;
+      onBusyChange(false);
+      onRefresh();
+    }
   }
 
   async function confirmForcePush(request: ForcePush) {
     if (operation.current) return;
     operation.current = true;
-    onBusyChange(true); setPending(true);
+    onBusyChange(true);
+    setPending(true);
     try {
-      await branchesApi.forcePush({ path: repositoryPath, branch: request.source.branch, remote: request.remote, targetBranch: request.target, setUpstream: request.upstream, expected: request.expected, confirmed: true, skipHooks: gitPreferences().skipHooks });
-      setMessage(t("push.force.completed", { branch: request.source.branch, remote: request.remote, target: request.target }));
+      await branchesApi.forcePush({
+        path: repositoryPath,
+        branch: request.source.branch,
+        remote: request.remote,
+        targetBranch: request.target,
+        setUpstream: request.upstream,
+        expected: request.expected,
+        confirmed: true,
+        skipHooks: gitPreferences().skipHooks,
+      });
+      setMessage(
+        t("push.force.completed", { branch: request.source.branch, remote: request.remote, target: request.target }),
+      );
       closeSetup();
-    } catch (cause) { setError(String(cause)); }
-    finally { setForcePush(null); setPending(false); operation.current = false; onBusyChange(false); onRefresh(); }
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setForcePush(null);
+      setPending(false);
+      operation.current = false;
+      onBusyChange(false);
+      onRefresh();
+    }
   }
 
   async function start(chooseDestination: boolean) {
@@ -119,53 +241,195 @@ export default function PushButton({ count, published, repositoryPath, refreshRe
     operation.current = true;
     onBusyChange(true);
     const id = ++request.current;
-    setError(""); setMessage(""); setLoading(true);
+    setError("");
+    setMessage("");
+    setLoading(true);
     try {
       const result = await branchesApi.pushInfo({ path: repositoryPath });
       if (id !== request.current) return;
       setInfo(result);
       const current = configuredDestination(result);
       // If the branch or destination changed, make it visible before pushing.
-      if (!chooseDestination && current && info?.branch === result.branch && destination?.remote === current.remote && destination.branch === current.branch) {
+      if (
+        !chooseDestination &&
+        current &&
+        info?.branch === result.branch &&
+        destination?.remote === current.remote &&
+        destination.branch === current.branch
+      ) {
         await send(result, current.remote, current.branch, false);
       } else {
         const selected = result.defaultRemote ?? "";
-        setRemote(selected); setTargetBranch(targetFor(result, selected)); setSetUpstream(!result.upstreamRemote);
+        setRemote(selected);
+        setTargetBranch(targetFor(result, selected));
+        setSetUpstream(!result.upstreamRemote);
         onSetupChange(true);
       }
-    } catch (cause) { if (id === request.current) setError(String(cause)); }
-    finally { operation.current = false; onBusyChange(false); if (id === request.current) { setLoading(false); onRefresh(); } }
+    } catch (cause) {
+      if (id === request.current) setError(String(cause));
+    } finally {
+      operation.current = false;
+      onBusyChange(false);
+      if (id === request.current) {
+        setLoading(false);
+        onRefresh();
+      }
+    }
   }
 
-  return <div className={`push-control${info && !info.upstreamRemote ? " push-publish" : ""}`}>
-    {!setupOpen && <>
-      <button ref={trigger} type="button" className={`push-trigger${pending ? " push-pending" : ""}`} aria-label={count ? `${t("push.title")} · ${t("push.commitsToPush", { count })}` : t("push.title")} aria-busy={pending} title={pushTitle} disabled={loading || pending || busy} onClick={() => void start(false)}><span className="sync-glyph"><Icon name={pending ? "refresh-cw" : "arrow-up-from-line"} />{!pending && !!count && <span className="sync-count">{count > 99 ? "99+" : count}</span>}</span><span className="control-label">{pending ? "Push…" : info && !info.upstreamRemote ? t("push.publishBranch") : "Push"}</span></button>
-      <button type="button" className="icon-button push-options" aria-label={t("push.destination")} title={t("push.chooseRemoteAndBranch")} disabled={loading || pending || busy} aria-expanded={setupOpen} aria-controls={`${pushId}-setup`} onClick={() => void start(true)}><Icon name="chevron-down" size={12} /></button>
-    </>}
-    {pending && <span className="sr-only" role="status">{t("push.pushing")}</span>}
-    {setupOpen && info && <form ref={setup} id={`${pushId}-setup`} className="push-setup" aria-label={t("push.destination")} aria-busy={pending} tabIndex={-1} onKeyDown={(event) => {
-      event.stopPropagation();
-      if (event.key === "Escape" && !operation.current) { event.preventDefault(); closeSetup(); }
-    }} onSubmit={async (event) => {
-      event.preventDefault();
-      if (!remote || !targetBranch.trim() || loading || operation.current) return;
-      operation.current = true;
-      onBusyChange(true);
-      try { await send(info, remote, targetBranch.trim(), setUpstream); }
-      finally { operation.current = false; onBusyChange(false); onRefresh(); }
-    }}>
-      <span className="push-question">{t("push.whereTo")}{" "}<code>{info.branch}</code>?</span>
-      {!info.remotes.length ? <span className="push-empty">{t("push.error.noRemotes")}</span> : <fieldset disabled={pending || busy}>
-        <select ref={remoteSelect} id={`${pushId}-remote`} aria-label="Remote" value={remote} onChange={(event) => { setRemote(event.target.value); setTargetBranch(targetFor(info, event.target.value)); }}>{info.remotes.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-        <span aria-hidden="true">/</span>
-        <input id={`${pushId}-branch`} aria-label={t("push.targetBranch")} value={targetBranch} autoComplete="off" spellCheck={false} onChange={(event) => setTargetBranch(event.target.value)} />
-        <label className="push-upstream" title={t("push.rememberDestination")}><input type="checkbox" checked={setUpstream} onChange={(event) => setSetUpstream(event.target.checked)} />{t("push.setUpstream")}</label>
-      </fieldset>}
-      <button className="primary" type="submit" disabled={pending || loading || busy || !remote || !targetBranch.trim()}>{pending ? t("push.pushing") : t("push.pushCommits")}</button>
-      <button type="button" disabled={pending} onClick={closeSetup}>{t("common.cancel")}</button>
-    </form>}
-    {pullDialog}
-    {rejected && <PushRejectedDialog request={rejected} busy={pending} onClose={() => setRejected(null)} onIntegrate={() => void integrateAndPush(rejected)} onForce={() => { setRejected(null); setForcePush({ source: rejected.source, remote: rejected.remote, target: rejected.target, upstream: rejected.upstream, expected: rejected.expected, lost: rejected.incoming, commits: rejected.commits }); }} />}
-    {forcePush && <ForcePushDialog request={forcePush} busy={pending} onClose={() => setForcePush(null)} onConfirm={() => void confirmForcePush(forcePush)} />}
-  </div>;
+  return (
+    <div className={`push-control${info && !info.upstreamRemote ? " push-publish" : ""}`}>
+      {!setupOpen && (
+        <>
+          <button
+            ref={trigger}
+            type="button"
+            className={`push-trigger${pending ? " push-pending" : ""}`}
+            aria-label={count ? `${t("push.title")} · ${t("push.commitsToPush", { count })}` : t("push.title")}
+            aria-busy={pending}
+            title={pushTitle}
+            disabled={loading || pending || busy}
+            onClick={() => void start(false)}
+          >
+            <span className="sync-glyph">
+              <Icon name={pending ? "refresh-cw" : "arrow-up-from-line"} />
+              {!pending && !!count && <span className="sync-count">{count > 99 ? "99+" : count}</span>}
+            </span>
+            <span className="control-label">
+              {pending ? "Push…" : info && !info.upstreamRemote ? t("push.publishBranch") : "Push"}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="icon-button push-options"
+            aria-label={t("push.destination")}
+            title={t("push.chooseRemoteAndBranch")}
+            disabled={loading || pending || busy}
+            aria-expanded={setupOpen}
+            aria-controls={`${pushId}-setup`}
+            onClick={() => void start(true)}
+          >
+            <Icon name="chevron-down" size={12} />
+          </button>
+        </>
+      )}
+      {pending && (
+        <span className="sr-only" role="status">
+          {t("push.pushing")}
+        </span>
+      )}
+      {setupOpen && info && (
+        <form
+          ref={setup}
+          id={`${pushId}-setup`}
+          className="push-setup"
+          aria-label={t("push.destination")}
+          aria-busy={pending}
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Escape" && !operation.current) {
+              event.preventDefault();
+              closeSetup();
+            }
+          }}
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!remote || !targetBranch.trim() || loading || operation.current) return;
+            operation.current = true;
+            onBusyChange(true);
+            try {
+              await send(info, remote, targetBranch.trim(), setUpstream);
+            } finally {
+              operation.current = false;
+              onBusyChange(false);
+              onRefresh();
+            }
+          }}
+        >
+          <span className="push-question">
+            {t("push.whereTo")} <code>{info.branch}</code>?
+          </span>
+          {!info.remotes.length ? (
+            <span className="push-empty">{t("push.error.noRemotes")}</span>
+          ) : (
+            <fieldset disabled={pending || busy}>
+              <select
+                ref={remoteSelect}
+                id={`${pushId}-remote`}
+                aria-label="Remote"
+                value={remote}
+                onChange={(event) => {
+                  setRemote(event.target.value);
+                  setTargetBranch(targetFor(info, event.target.value));
+                }}
+              >
+                {info.remotes.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <span aria-hidden="true">/</span>
+              <input
+                id={`${pushId}-branch`}
+                aria-label={t("push.targetBranch")}
+                value={targetBranch}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => setTargetBranch(event.target.value)}
+              />
+              <label className="push-upstream" title={t("push.rememberDestination")}>
+                <input
+                  type="checkbox"
+                  checked={setUpstream}
+                  onChange={(event) => setSetUpstream(event.target.checked)}
+                />
+                {t("push.setUpstream")}
+              </label>
+            </fieldset>
+          )}
+          <button
+            className="primary"
+            type="submit"
+            disabled={pending || loading || busy || !remote || !targetBranch.trim()}
+          >
+            {pending ? t("push.pushing") : t("push.pushCommits")}
+          </button>
+          <button type="button" disabled={pending} onClick={closeSetup}>
+            {t("common.cancel")}
+          </button>
+        </form>
+      )}
+      {pullDialog}
+      {rejected && (
+        <PushRejectedDialog
+          request={rejected}
+          busy={pending}
+          onClose={() => setRejected(null)}
+          onIntegrate={() => void integrateAndPush(rejected)}
+          onForce={() => {
+            setRejected(null);
+            setForcePush({
+              source: rejected.source,
+              remote: rejected.remote,
+              target: rejected.target,
+              upstream: rejected.upstream,
+              expected: rejected.expected,
+              lost: rejected.incoming,
+              commits: rejected.commits,
+            });
+          }}
+        />
+      )}
+      {forcePush && (
+        <ForcePushDialog
+          request={forcePush}
+          busy={pending}
+          onClose={() => setForcePush(null)}
+          onConfirm={() => void confirmForcePush(forcePush)}
+        />
+      )}
+    </div>
+  );
 }

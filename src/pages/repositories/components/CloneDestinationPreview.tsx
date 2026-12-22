@@ -3,7 +3,13 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import type { CloneDraft, DestinationCheck } from "../types/repositories.types";
 
-export function CloneDestinationPreview({ destClass, normalizedParent, draft, mode, destCheck }: {
+export function CloneDestinationPreview({
+  destClass,
+  normalizedParent,
+  draft,
+  mode,
+  destCheck,
+}: {
   destClass: " is-error" | " is-warning" | "";
   normalizedParent: string;
   draft: CloneDraft;
@@ -24,10 +30,7 @@ export function CloneDestinationPreview({ destClass, normalizedParent, draft, mo
       </span>
       {destCheck && (
         <span className={`clone-dest-status ${destCheck.status}`}>
-          <Icon
-            name={destCheck.status === "available" ? "check" : "triangle-alert"}
-            size={12}
-          />
+          <Icon name={destCheck.status === "available" ? "check" : "triangle-alert"} size={12} />
           {t(
             destCheck.status === "available"
               ? "clone.destinationAvailable"

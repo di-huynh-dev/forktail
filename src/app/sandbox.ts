@@ -7,16 +7,24 @@ export function enterSandbox(list: string) {
       const key = localStorage.key(index);
       if (key !== null) values.set(key, localStorage.getItem(key) ?? "");
     }
-  } catch { /* Start from defaults. */ }
+  } catch {
+    /* Start from defaults. */
+  }
   values.set("forktail.repositorySession", JSON.stringify({ paths, activePath: paths[0] }));
   values.set("forktail.recentRepositories", "[]");
   values.set("forktail.lastRepositoryPath", paths[0]);
   const storage: Storage = {
-    get length() { return values.size; },
+    get length() {
+      return values.size;
+    },
     key: (index) => [...values.keys()][index] ?? null,
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => { values.set(key, String(value)); },
-    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => {
+      values.set(key, String(value));
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
     clear: () => values.clear(),
   };
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true });

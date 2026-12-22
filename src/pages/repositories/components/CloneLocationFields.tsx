@@ -3,7 +3,17 @@ import { folderBasename } from "../utils/clone-helpers";
 import { useI18n } from "@/core/i18n/i18n";
 import type { CloneDraft } from "../types/repositories.types";
 
-export function CloneLocationFields({ draft, clearError, onDraftChange, browsing, desktop, browse, parentSuggestions, normalizedParent, mode }: {
+export function CloneLocationFields({
+  draft,
+  clearError,
+  onDraftChange,
+  browsing,
+  desktop,
+  browse,
+  parentSuggestions,
+  normalizedParent,
+  mode,
+}: {
   draft: CloneDraft;
   clearError: () => void;
   onDraftChange: (updater: (current: CloneDraft) => CloneDraft) => void;

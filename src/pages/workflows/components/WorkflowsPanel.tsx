@@ -40,14 +40,56 @@ export default function WorkflowsPanel({
   const { t } = useI18n();
   const branchListId = useId();
 
-  const { mode, setMode, workflows, loading, draft, setDraft, draftError, saving, setSelectedWorkflowId, preflight, preflightLoading, preflightError, tagInput, setTagInput, commandsApproved, setCommandsApproved, runSnapshot, runBusy, branchNames, openPreflight, openNewWorkflow, openEditWorkflow, saveDraft, toggleFavorite, removeWorkflow, startExecution, resumePaused, retryFailed, abortActive, updateStep, addStep, removeStep, showingLiveRun, canLaunch } = useWorkflowsPanel({ refs, repositoryPath, onWorkflowsChange, onRunStateChange, visible, onRefresh, onClose, launchWorkflowId, onLaunchHandled, branch });
+  const {
+    mode,
+    setMode,
+    workflows,
+    loading,
+    draft,
+    setDraft,
+    draftError,
+    saving,
+    setSelectedWorkflowId,
+    preflight,
+    preflightLoading,
+    preflightError,
+    tagInput,
+    setTagInput,
+    commandsApproved,
+    setCommandsApproved,
+    runSnapshot,
+    runBusy,
+    branchNames,
+    openPreflight,
+    openNewWorkflow,
+    openEditWorkflow,
+    saveDraft,
+    toggleFavorite,
+    removeWorkflow,
+    startExecution,
+    resumePaused,
+    retryFailed,
+    abortActive,
+    updateStep,
+    addStep,
+    removeStep,
+    showingLiveRun,
+    canLaunch,
+  } = useWorkflowsPanel({
+    refs,
+    repositoryPath,
+    onWorkflowsChange,
+    onRunStateChange,
+    visible,
+    onRefresh,
+    onClose,
+    launchWorkflowId,
+    onLaunchHandled,
+    branch,
+  });
 
   return (
-    <section
-      className="workflows-view"
-      hidden={!visible}
-      aria-label={t("workflows.title")}
-    >
+    <section className="workflows-view" hidden={!visible} aria-label={t("workflows.title")}>
       <datalist id={branchListId}>
         {branchNames.map((name) => (
           <option key={name} value={name} />
@@ -74,7 +116,7 @@ export default function WorkflowsPanel({
                 {mode === "builder"
                   ? t("workflows.editorTitle")
                   : mode === "runner"
-                    ? preflight?.workflowName ?? runSnapshot?.workflowName ?? t("workflows.title")
+                    ? (preflight?.workflowName ?? runSnapshot?.workflowName ?? t("workflows.title"))
                     : t("workflows.title")}
               </span>
             </h2>
@@ -101,12 +143,7 @@ export default function WorkflowsPanel({
               <button type="button" className="workflows-btn" onClick={() => setMode("list")}>
                 {t("common.cancel")}
               </button>
-              <button
-                type="button"
-                className="workflows-btn"
-                disabled={saving}
-                onClick={() => void saveDraft(false)}
-              >
+              <button type="button" className="workflows-btn" disabled={saving} onClick={() => void saveDraft(false)}>
                 {t("common.save")}
               </button>
               <button
@@ -127,22 +164,65 @@ export default function WorkflowsPanel({
         <div className="workflows-container">
           {/* LIST MODE */}
           {mode === "list" && (
-            <WorkflowList runSnapshot={runSnapshot} onOpenConflicts={onOpenConflicts} runBusy={runBusy} setSelectedWorkflowId={setSelectedWorkflowId} setMode={setMode} resumePaused={resumePaused} abortActive={abortActive} loading={loading} workflows={workflows} openNewWorkflow={openNewWorkflow} toggleFavorite={toggleFavorite} openEditWorkflow={openEditWorkflow} removeWorkflow={removeWorkflow} openPreflight={openPreflight} />
+            <WorkflowList
+              runSnapshot={runSnapshot}
+              onOpenConflicts={onOpenConflicts}
+              runBusy={runBusy}
+              setSelectedWorkflowId={setSelectedWorkflowId}
+              setMode={setMode}
+              resumePaused={resumePaused}
+              abortActive={abortActive}
+              loading={loading}
+              workflows={workflows}
+              openNewWorkflow={openNewWorkflow}
+              toggleFavorite={toggleFavorite}
+              openEditWorkflow={openEditWorkflow}
+              removeWorkflow={removeWorkflow}
+              openPreflight={openPreflight}
+            />
           )}
 
           {/* BUILDER MODE */}
           {mode === "builder" && draft && (
-            <WorkflowBuilder draftError={draftError} draft={draft} setDraft={setDraft} removeStep={removeStep} updateStep={updateStep} branchListId={branchListId} addStep={addStep} />
+            <WorkflowBuilder
+              draftError={draftError}
+              draft={draft}
+              setDraft={setDraft}
+              removeStep={removeStep}
+              updateStep={updateStep}
+              branchListId={branchListId}
+              addStep={addStep}
+            />
           )}
 
           {/* PRE-FLIGHT & RUNNER MODE */}
           {mode === "runner" && !showingLiveRun && (
-            <WorkflowPreflight preflightLoading={preflightLoading} preflightError={preflightError} preflight={preflight} tagInput={tagInput} setTagInput={setTagInput} commandsApproved={commandsApproved} setCommandsApproved={setCommandsApproved} setMode={setMode} canLaunch={canLaunch} startExecution={startExecution} />
+            <WorkflowPreflight
+              preflightLoading={preflightLoading}
+              preflightError={preflightError}
+              preflight={preflight}
+              tagInput={tagInput}
+              setTagInput={setTagInput}
+              commandsApproved={commandsApproved}
+              setCommandsApproved={setCommandsApproved}
+              setMode={setMode}
+              canLaunch={canLaunch}
+              startExecution={startExecution}
+            />
           )}
 
           {/* LIVE EXECUTION / PAUSED / COMPLETED VIEW */}
           {showingLiveRun && runSnapshot && (
-            <WorkflowRunView runSnapshot={runSnapshot} onOpenConflicts={onOpenConflicts} runBusy={runBusy} resumePaused={resumePaused} abortActive={abortActive} retryFailed={retryFailed} setMode={setMode} onClose={onClose} />
+            <WorkflowRunView
+              runSnapshot={runSnapshot}
+              onOpenConflicts={onOpenConflicts}
+              runBusy={runBusy}
+              resumePaused={resumePaused}
+              abortActive={abortActive}
+              retryFailed={retryFailed}
+              setMode={setMode}
+              onClose={onClose}
+            />
           )}
         </div>
       </div>

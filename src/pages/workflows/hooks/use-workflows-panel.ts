@@ -1,13 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PanelMode } from "../types/workflows.types";
-import { buildWorkflowTemplate, createEmptyStep, type PreflightReport, type WorkflowDefinition, type WorkflowRunSnapshot, type WorkflowScope, type WorkflowStep, type WorkflowStepType, type WorkflowTemplateKey, validateWorkflowDraft } from "../utils/workflows";
+import {
+  buildWorkflowTemplate,
+  createEmptyStep,
+  type PreflightReport,
+  type WorkflowDefinition,
+  type WorkflowRunSnapshot,
+  type WorkflowScope,
+  type WorkflowStep,
+  type WorkflowStepType,
+  type WorkflowTemplateKey,
+  validateWorkflowDraft,
+} from "../utils/workflows";
 import workflowsApi from "../services/api";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { listen } from "@tauri-apps/api/event";
 import { useI18n } from "@/core/i18n/i18n";
 import type { GitRef } from "@/core/types/git.types";
 
-export function useWorkflowsPanel({ refs, repositoryPath, onWorkflowsChange, onRunStateChange, visible, onRefresh, onClose, launchWorkflowId, onLaunchHandled, branch }: {
+export function useWorkflowsPanel({
+  refs,
+  repositoryPath,
+  onWorkflowsChange,
+  onRunStateChange,
+  visible,
+  onRefresh,
+  onClose,
+  launchWorkflowId,
+  onLaunchHandled,
+  branch,
+}: {
   refs: GitRef[];
   repositoryPath: string;
   onWorkflowsChange: ((workflows: WorkflowDefinition[]) => void) | undefined;
@@ -124,9 +146,7 @@ export function useWorkflowsPanel({ refs, repositoryPath, onWorkflowsChange, onR
       // Clear any previous finished run so we enter pre-flight cleanly
       if (
         runSnapshot &&
-        (runSnapshot.status === "completed" ||
-          runSnapshot.status === "aborted" ||
-          runSnapshot.status === "failed")
+        (runSnapshot.status === "completed" || runSnapshot.status === "aborted" || runSnapshot.status === "failed")
       ) {
         await workflowsApi.clearRun({ path: repositoryPath }).catch(() => {});
         setRunSnapshot(null);
@@ -247,12 +267,14 @@ export function useWorkflowsPanel({ refs, repositoryPath, onWorkflowsChange, onR
 
   async function startExecution() {
     if (!selectedWorkflowId) return;
-    await applyRun(() => workflowsApi.run({
-      path: repositoryPath,
-      workflowId: selectedWorkflowId,
-      tagOverride: preflight?.needsTagInput ? tagInput.trim() || null : null,
-      trustCommands: commandsApproved,
-    }));
+    await applyRun(() =>
+      workflowsApi.run({
+        path: repositoryPath,
+        workflowId: selectedWorkflowId,
+        tagOverride: preflight?.needsTagInput ? tagInput.trim() || null : null,
+        trustCommands: commandsApproved,
+      }),
+    );
   }
 
   const resumePaused = () => applyRun(() => workflowsApi.resume({ path: repositoryPath }));
@@ -287,5 +309,40 @@ export function useWorkflowsPanel({ refs, repositoryPath, onWorkflowsChange, onR
     !runBusy &&
     preflight !== null &&
     (preflight.untrustedCommands.length === 0 || commandsApproved);
-  return { mode, setMode, workflows, loading, draft, setDraft, draftError, saving, setSelectedWorkflowId, preflight, preflightLoading, preflightError, tagInput, setTagInput, commandsApproved, setCommandsApproved, runSnapshot, runBusy, branchNames, openPreflight, openNewWorkflow, openEditWorkflow, saveDraft, toggleFavorite, removeWorkflow, startExecution, resumePaused, retryFailed, abortActive, updateStep, addStep, removeStep, showingLiveRun, canLaunch };
+  return {
+    mode,
+    setMode,
+    workflows,
+    loading,
+    draft,
+    setDraft,
+    draftError,
+    saving,
+    setSelectedWorkflowId,
+    preflight,
+    preflightLoading,
+    preflightError,
+    tagInput,
+    setTagInput,
+    commandsApproved,
+    setCommandsApproved,
+    runSnapshot,
+    runBusy,
+    branchNames,
+    openPreflight,
+    openNewWorkflow,
+    openEditWorkflow,
+    saveDraft,
+    toggleFavorite,
+    removeWorkflow,
+    startExecution,
+    resumePaused,
+    retryFailed,
+    abortActive,
+    updateStep,
+    addStep,
+    removeStep,
+    showingLiveRun,
+    canLaunch,
+  };
 }

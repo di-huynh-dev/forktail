@@ -7,7 +7,14 @@ import gitApi from "@/core/services/git.api";
 import pipelinesApi from "../services/api";
 import type { PipelineJumpTarget } from "../types/pipelines.types";
 
-export function usePipelineRemotes({ preferences, repositoryPath, ghPreferences, visible, refreshRevision, jumpTarget }: {
+export function usePipelineRemotes({
+  preferences,
+  repositoryPath,
+  ghPreferences,
+  visible,
+  refreshRevision,
+  jumpTarget,
+}: {
   preferences: GitLabPreferences;
   repositoryPath: string;
   ghPreferences: GitHubPreferences;
@@ -17,7 +24,9 @@ export function usePipelineRemotes({ preferences, repositoryPath, ghPreferences,
 }) {
   const saved = preferences.repositories[repositoryPath];
   const savedGh = ghPreferences.repositories[repositoryPath];
-  const [pickedRemote, setPickedRemote] = useState<{ provider: PipelineProvider; remote: string } | null>(() => readSavedSelection(repositoryPath));
+  const [pickedRemote, setPickedRemote] = useState<{ provider: PipelineProvider; remote: string } | null>(() =>
+    readSavedSelection(repositoryPath),
+  );
   const [remotes, setRemotes] = useState<GitLabRemote[] | null>(null);
   const [ghRemotes, setGhRemotes] = useState<GitHubRemote[] | null>(null);
   const [discoveryError, setDiscoveryError] = useState<GitLabError | null>(null);
@@ -44,14 +53,17 @@ export function usePipelineRemotes({ preferences, repositoryPath, ghPreferences,
         if (ghRes.status === "rejected") setGhRemotes([]);
       }
     });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [repositoryPath, visible, instancesKey, ghInstancesKey, refreshRevision]);
 
   const remotesLoaded = remotes !== null && ghRemotes !== null;
   const unifiedRemotes: UnifiedRemote[] = [];
   for (const r of ghRemotes ?? []) {
     const inst = savedGh?.bindings[r.name] ?? r.instance;
-    if (inst) unifiedRemotes.push({ provider: "github", name: r.name, host: r.host, project: r.project, instance: inst });
+    if (inst)
+      unifiedRemotes.push({ provider: "github", name: r.name, host: r.host, project: r.project, instance: inst });
   }
   for (const r of remotes ?? []) {
     const inst = saved?.bindings[r.name] ?? r.instance;
@@ -62,14 +74,16 @@ export function usePipelineRemotes({ preferences, repositoryPath, ghPreferences,
   const allRawRemotes = (() => {
     const map = new Map<string, { name: string; host: string; project: string }>();
     for (const r of remotes ?? []) map.set(r.name, { name: r.name, host: r.host, project: r.project });
-    for (const r of ghRemotes ?? []) if (!map.has(r.name)) map.set(r.name, { name: r.name, host: r.host, project: r.project });
+    for (const r of ghRemotes ?? [])
+      if (!map.has(r.name)) map.set(r.name, { name: r.name, host: r.host, project: r.project });
     return [...map.values()];
   })();
 
   const activeRemote: UnifiedRemote | undefined = (() => {
     if (jumpTarget) {
-      const glOrigin = unifiedRemotes.find((u) => u.provider === "gitlab" && u.name === (saved?.remote ?? "origin"))
-        ?? unifiedRemotes.find((u) => u.provider === "gitlab");
+      const glOrigin =
+        unifiedRemotes.find((u) => u.provider === "gitlab" && u.name === (saved?.remote ?? "origin")) ??
+        unifiedRemotes.find((u) => u.provider === "gitlab");
       if (glOrigin) return glOrigin;
     }
     if (pickedRemote) {
@@ -98,5 +112,28 @@ export function usePipelineRemotes({ preferences, repositoryPath, ghPreferences,
   const targetKey = remote && instance ? JSON.stringify({ path: repositoryPath, remote: remote.name, instance }) : "";
   const primaryRawRemote = allRawRemotes.find((r) => r.name === "origin") ?? allRawRemotes[0] ?? null;
   const detectedProvider = activeRemote?.provider ?? null;
-  return { saved, savedGh, setPickedRemote, discoveryError, mappingOpen, setMappingOpen, mappingRemote, setMappingRemote, mappingTarget, setMappingTarget, remotesLoaded, unifiedRemotes, allRawRemotes, activeRemote, isGitHubActive, remote, instance, connected, ghConnected, targetKey, primaryRawRemote, detectedProvider };
+  return {
+    saved,
+    savedGh,
+    setPickedRemote,
+    discoveryError,
+    mappingOpen,
+    setMappingOpen,
+    mappingRemote,
+    setMappingRemote,
+    mappingTarget,
+    setMappingTarget,
+    remotesLoaded,
+    unifiedRemotes,
+    allRawRemotes,
+    activeRemote,
+    isGitHubActive,
+    remote,
+    instance,
+    connected,
+    ghConnected,
+    targetKey,
+    primaryRawRemote,
+    detectedProvider,
+  };
 }

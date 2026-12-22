@@ -6,8 +6,8 @@ import type { Update } from "@tauri-apps/plugin-updater";
 
 import config from "../../../src-tauri/tauri.conf.json" with { type: "json" };
 
-export const UPDATES_ENABLED = "plugins" in config && !!config.plugins &&
-  typeof config.plugins === "object" && "updater" in config.plugins;
+export const UPDATES_ENABLED =
+  "plugins" in config && !!config.plugins && typeof config.plugins === "object" && "updater" in config.plugins;
 export const REPO_URL = "https://github.com/di-huynh-dev/forktail";
 export const CHANGELOG_URL = `${REPO_URL}/blob/main/CHANGELOG.md`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
@@ -42,11 +42,16 @@ export function parseUpdateCheckInterval(raw: string | null | undefined): Update
 
 export function updateIntervalMs(interval: UpdateCheckInterval): number | null {
   switch (interval) {
-    case "15m": return 15 * 60 * 1000;
-    case "30m": return 30 * 60 * 1000;
-    case "1h": return 60 * 60 * 1000;
-    case "6h": return 6 * 60 * 60 * 1000;
-    case "manual": return null;
+    case "15m":
+      return 15 * 60 * 1000;
+    case "30m":
+      return 30 * 60 * 1000;
+    case "1h":
+      return 60 * 60 * 1000;
+    case "6h":
+      return 6 * 60 * 60 * 1000;
+    case "manual":
+      return null;
   }
 }
 
@@ -116,7 +121,11 @@ export function computeDownloadPercent(downloaded: number, total: number | null 
 }
 
 /** Returns true when enough time has elapsed since the previous automatic check. */
-export function shouldAutoCheck(lastCheckedAt: number | null, now: number, intervalMs = AUTO_CHECK_INTERVAL_MS): boolean {
+export function shouldAutoCheck(
+  lastCheckedAt: number | null,
+  now: number,
+  intervalMs = AUTO_CHECK_INTERVAL_MS,
+): boolean {
   if (lastCheckedAt === null) return true;
   return now - lastCheckedAt >= intervalMs;
 }

@@ -3,7 +3,13 @@ import branchesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import { gitLabError, selectGitLabRemote, type GitLabError, type GitLabRemote, type GitLabTarget } from "@/core/gitlab/gitlab";
+import {
+  gitLabError,
+  selectGitLabRemote,
+  type GitLabError,
+  type GitLabRemote,
+  type GitLabTarget,
+} from "@/core/gitlab/gitlab";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import { invalidRemoteName } from "./RemoteDialog";
 import { gitPreferences } from "@/core/preferences/git-preferences";
@@ -20,37 +26,82 @@ function useGitLabTarget(repositoryPath: string) {
   const instancesKey = JSON.stringify(preferences.connections.map((connection) => connection.instance));
   useEffect(() => {
     let current = true;
-    gitApi.gitlabRemotes({ path: repositoryPath, instances: JSON.parse(instancesKey) })
-      .then((value) => { if (current) setRemotes(value); })
-      .catch((cause) => { if (current) setError(gitLabError(cause)); });
-    return () => { current = false; };
+    gitApi
+      .gitlabRemotes({ path: repositoryPath, instances: JSON.parse(instancesKey) })
+      .then((value) => {
+        if (current) setRemotes(value);
+      })
+      .catch((cause) => {
+        if (current) setError(gitLabError(cause));
+      });
+    return () => {
+      current = false;
+    };
   }, [repositoryPath, instancesKey]);
   const remote = selectGitLabRemote(remotes ?? [], saved?.remote, saved?.bindings ?? {});
-  const instance = remote ? saved?.bindings[remote.name] ?? remote.instance : null;
+  const instance = remote ? (saved?.bindings[remote.name] ?? remote.instance) : null;
   const connection = preferences.connections.find((item) => item.instance === instance) ?? null;
-  const target: GitLabTarget | null = remote && instance && connection ? { path: repositoryPath, remote: remote.name, instance } : null;
+  const target: GitLabTarget | null =
+    remote && instance && connection ? { path: repositoryPath, remote: remote.name, instance } : null;
   return { loading: remotes === null && !error, error, remote, connection, target };
 }
 
 // The fork or source project is added with the same kind of URL as the remote it came from, so SSH users stay on SSH.
-const urlLike = (project: ProjectRemote, example: string | undefined) => example && !/^https?:\/\//.test(example) ? project.ssh_url_to_repo : project.http_url_to_repo;
-const sameRepository = (a: string, b: string) => a.replace(/\.git$/, "").replace(/\/$/, "") === b.replace(/\.git$/, "").replace(/\/$/, "");
+const urlLike = (project: ProjectRemote, example: string | undefined) =>
+  example && !/^https?:\/\//.test(example) ? project.ssh_url_to_repo : project.http_url_to_repo;
+const sameRepository = (a: string, b: string) =>
+  a.replace(/\.git$/, "").replace(/\/$/, "") === b.replace(/\.git$/, "").replace(/\/$/, "");
 function freeName(base: string, taken: string[]) {
   const clean = base.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+/, "") || "remote";
   if (!taken.includes(clean)) return clean;
   for (let index = 2; ; index++) if (!taken.includes(`${clean}-${index}`)) return `${clean}-${index}`;
 }
 
-function NotConnected({ loading, error, onSettings }: { loading: boolean; error: GitLabError | null; onSettings: () => void }) {
+function NotConnected({
+  loading,
+  error,
+  onSettings,
+}: {
+  loading: boolean;
+  error: GitLabError | null;
+  onSettings: () => void;
+}) {
   const { t } = useI18n();
   if (loading) return <p className="dialog-note">{t("common.loading")}</p>;
-  return <p className="dialog-note is-warning"><Icon name="info" size={14} /><span>{error ? t(`gitlab.error.${error.code}`) : t("gitlabRemotes.notConnected")} <button type="button" className="link-button" onClick={onSettings}>{t("gitlabRemotes.openSettings")}</button></span></p>;
+  return (
+    <p className="dialog-note is-warning">
+      <Icon name="info" size={14} />
+      <span>
+        {error ? t(`gitlab.error.${error.code}`) : t("gitlabRemotes.notConnected")}{" "}
+        <button type="button" className="link-button" onClick={onSettings}>
+          {t("gitlabRemotes.openSettings")}
+        </button>
+      </span>
+    </p>
+  );
 }
 
 /** Forks the GitLab project into the user's namespace and adds the fork as a remote. */
-export function ForkDialog({ repositoryPath, remotes, busy, operation, onBusyChange, onClose, onRefresh, onDone, onSettings }: {
-  repositoryPath: string; remotes: RemoteInfo[]; busy: boolean; operation: { current: boolean };
-  onBusyChange: (busy: boolean) => void; onClose: () => void; onRefresh: () => void; onDone: (text: string, error?: boolean) => void; onSettings: () => void;
+export function ForkDialog({
+  repositoryPath,
+  remotes,
+  busy,
+  operation,
+  onBusyChange,
+  onClose,
+  onRefresh,
+  onDone,
+  onSettings,
+}: {
+  repositoryPath: string;
+  remotes: RemoteInfo[];
+  busy: boolean;
+  operation: { current: boolean };
+  onBusyChange: (busy: boolean) => void;
+  onClose: () => void;
+  onRefresh: () => void;
+  onDone: (text: string, error?: boolean) => void;
+  onSettings: () => void;
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
@@ -61,44 +112,145 @@ export function ForkDialog({ repositoryPath, remotes, busy, operation, onBusyCha
   const suggested = gitlab.connection ? freeName(gitlab.connection.username, taken) : "fork";
   const remoteName = (name || suggested).trim();
   const [error, setError] = useState("");
-  const problem = invalidRemoteName(remoteName) ? t("remote.error.invalidName") : taken.includes(remoteName) ? t("remote.error.nameTaken", { name: remoteName }) : "";
-  return <dialog ref={dialog} className="git-dialog" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); if (!operation.current) onClose(); }} onKeyDown={(event) => event.stopPropagation()}>
-    <form aria-busy={busy} onSubmit={async (event) => {
-      event.preventDefault(); if (operation.current || busy || problem || !gitlab.target) return;
-      operation.current = true; onBusyChange(true); setError("");
-      let added = false;
-      try {
-        const fork = await branchesApi.forkProject({ target: gitlab.target });
-        const example = remotes.find((remote) => remote.name === gitlab.target!.remote)?.fetchUrl;
-        await branchesApi.addRemote({ path: repositoryPath, name: remoteName, fetchUrl: urlLike(fork, example), pushUrl: null });
-        added = true;
-        onClose();
-        // GitLab copies a new fork in the background: until it is ready the fetch can fail, and the remote stays.
-        try { await gitApi.fetch({ path: repositoryPath, remote: remoteName, prune: gitPreferences().autoPrune }); onDone(t("gitlabRemotes.forkAdded", { project: fork.path_with_namespace, remote: remoteName })); }
-        catch { onDone(t("gitlabRemotes.forkAddedNotFetched", { project: fork.path_with_namespace, remote: remoteName })); }
-      } catch (cause) {
-        const gitLab = gitLabError(cause);
-        if (!added) setError(gitLab.code !== "internal" ? t(`gitlab.error.${gitLab.code}`) + (gitLab.reason ? `\n${gitLab.reason}` : "") : message(String(cause)));
-      } finally { operation.current = false; onBusyChange(false); onRefresh(); }
-    }}>
-      <header className="dialog-header"><span className="dialog-glyph"><Icon name="git-fork" size={14} /></span><div>
-        <h2 id={titleId}>{t("gitlabRemotes.forkTitle")}</h2>
-        {gitlab.remote && <p><code>{gitlab.remote.project}</code></p>}
-      </div></header>
-      <fieldset disabled={busy || !gitlab.target}>
-        {gitlab.target ? <p className="dialog-note"><Icon name="info" size={14} />{t("gitlabRemotes.forkDescription", { user: gitlab.connection?.username ?? "" })}</p> : <NotConnected loading={gitlab.loading} error={gitlab.error} onSettings={() => { onClose(); onSettings(); }} />}
-        <label className="dialog-field">{t("remote.name")}<input value={name} placeholder={suggested} onChange={(event) => setName(event.target.value)} autoComplete="off" spellCheck={false} aria-invalid={!!problem} /></label>
-        {(problem || error) && <p className="error" role="alert">{problem || error}</p>}
-        <footer><span className="dialog-spacer" /><button type="button" onClick={onClose}>{t("common.cancel")}</button><button className="primary" disabled={!!problem || !gitlab.target}>{busy ? t("common.pleaseWait") : t("gitlabRemotes.forkAndAdd")}</button></footer>
-      </fieldset>
-    </form>
-  </dialog>;
+  const problem = invalidRemoteName(remoteName)
+    ? t("remote.error.invalidName")
+    : taken.includes(remoteName)
+      ? t("remote.error.nameTaken", { name: remoteName })
+      : "";
+  return (
+    <dialog
+      ref={dialog}
+      className="git-dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!operation.current) onClose();
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <form
+        aria-busy={busy}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (operation.current || busy || problem || !gitlab.target) return;
+          operation.current = true;
+          onBusyChange(true);
+          setError("");
+          let added = false;
+          try {
+            const fork = await branchesApi.forkProject({ target: gitlab.target });
+            const example = remotes.find((remote) => remote.name === gitlab.target!.remote)?.fetchUrl;
+            await branchesApi.addRemote({
+              path: repositoryPath,
+              name: remoteName,
+              fetchUrl: urlLike(fork, example),
+              pushUrl: null,
+            });
+            added = true;
+            onClose();
+            // GitLab copies a new fork in the background: until it is ready the fetch can fail, and the remote stays.
+            try {
+              await gitApi.fetch({ path: repositoryPath, remote: remoteName, prune: gitPreferences().autoPrune });
+              onDone(t("gitlabRemotes.forkAdded", { project: fork.path_with_namespace, remote: remoteName }));
+            } catch {
+              onDone(t("gitlabRemotes.forkAddedNotFetched", { project: fork.path_with_namespace, remote: remoteName }));
+            }
+          } catch (cause) {
+            const gitLab = gitLabError(cause);
+            if (!added)
+              setError(
+                gitLab.code !== "internal"
+                  ? t(`gitlab.error.${gitLab.code}`) + (gitLab.reason ? `\n${gitLab.reason}` : "")
+                  : message(String(cause)),
+              );
+          } finally {
+            operation.current = false;
+            onBusyChange(false);
+            onRefresh();
+          }
+        }}
+      >
+        <header className="dialog-header">
+          <span className="dialog-glyph">
+            <Icon name="git-fork" size={14} />
+          </span>
+          <div>
+            <h2 id={titleId}>{t("gitlabRemotes.forkTitle")}</h2>
+            {gitlab.remote && (
+              <p>
+                <code>{gitlab.remote.project}</code>
+              </p>
+            )}
+          </div>
+        </header>
+        <fieldset disabled={busy || !gitlab.target}>
+          {gitlab.target ? (
+            <p className="dialog-note">
+              <Icon name="info" size={14} />
+              {t("gitlabRemotes.forkDescription", { user: gitlab.connection?.username ?? "" })}
+            </p>
+          ) : (
+            <NotConnected
+              loading={gitlab.loading}
+              error={gitlab.error}
+              onSettings={() => {
+                onClose();
+                onSettings();
+              }}
+            />
+          )}
+          <label className="dialog-field">
+            {t("remote.name")}
+            <input
+              value={name}
+              placeholder={suggested}
+              onChange={(event) => setName(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={!!problem}
+            />
+          </label>
+          {(problem || error) && (
+            <p className="error" role="alert">
+              {problem || error}
+            </p>
+          )}
+          <footer>
+            <span className="dialog-spacer" />
+            <button type="button" onClick={onClose}>
+              {t("common.cancel")}
+            </button>
+            <button className="primary" disabled={!!problem || !gitlab.target}>
+              {busy ? t("common.pleaseWait") : t("gitlabRemotes.forkAndAdd")}
+            </button>
+          </footer>
+        </fieldset>
+      </form>
+    </dialog>
+  );
 }
 
 /** Open merge requests of the GitLab project; checking one out adds its fork as a remote when needed. */
-export function MergeRequestsDialog({ repositoryPath, remotes, busy, operation, onBusyChange, onClose, onRefresh, onDone, onSettings }: {
-  repositoryPath: string; remotes: RemoteInfo[]; busy: boolean; operation: { current: boolean };
-  onBusyChange: (busy: boolean) => void; onClose: () => void; onRefresh: () => void; onDone: (text: string, error?: boolean) => void; onSettings: () => void;
+export function MergeRequestsDialog({
+  repositoryPath,
+  remotes,
+  busy,
+  operation,
+  onBusyChange,
+  onClose,
+  onRefresh,
+  onDone,
+  onSettings,
+}: {
+  repositoryPath: string;
+  remotes: RemoteInfo[];
+  busy: boolean;
+  operation: { current: boolean };
+  onBusyChange: (busy: boolean) => void;
+  onClose: () => void;
+  onRefresh: () => void;
+  onDone: (text: string, error?: boolean) => void;
+  onSettings: () => void;
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
@@ -110,50 +262,140 @@ export function MergeRequestsDialog({ repositoryPath, remotes, busy, operation, 
   useEffect(() => {
     if (!targetKey) return;
     let current = true;
-    branchesApi.mergeRequests({ target: JSON.parse(targetKey) })
-      .then((value) => { if (current) setRequests(value); })
-      .catch((cause) => { if (current) { const gitLab = gitLabError(cause); setError(t(`gitlab.error.${gitLab.code}`)); setRequests([]); } });
-    return () => { current = false; };
+    branchesApi
+      .mergeRequests({ target: JSON.parse(targetKey) })
+      .then((value) => {
+        if (current) setRequests(value);
+      })
+      .catch((cause) => {
+        if (current) {
+          const gitLab = gitLabError(cause);
+          setError(t(`gitlab.error.${gitLab.code}`));
+          setRequests([]);
+        }
+      });
+    return () => {
+      current = false;
+    };
   }, [targetKey]);
   async function checkout(request: MergeRequest) {
     if (operation.current || busy || !gitlab.target) return;
-    operation.current = true; onBusyChange(true); setError("");
+    operation.current = true;
+    onBusyChange(true);
+    setError("");
     try {
       let remote = gitlab.target.remote;
       if (request.source_project_id !== request.target_project_id) {
         const source = await branchesApi.projectRemote({ target: gitlab.target, projectId: request.source_project_id });
-        const existing = remotes.find((item) => [source.http_url_to_repo, source.ssh_url_to_repo].some((url) => sameRepository(item.fetchUrl, url)));
+        const existing = remotes.find((item) =>
+          [source.http_url_to_repo, source.ssh_url_to_repo].some((url) => sameRepository(item.fetchUrl, url)),
+        );
         if (existing) remote = existing.name;
         else {
-          remote = freeName(source.namespace.path, remotes.map((item) => item.name));
+          remote = freeName(
+            source.namespace.path,
+            remotes.map((item) => item.name),
+          );
           const example = remotes.find((item) => item.name === gitlab.target!.remote)?.fetchUrl;
-          await branchesApi.addRemote({ path: repositoryPath, name: remote, fetchUrl: urlLike(source, example), pushUrl: null });
+          await branchesApi.addRemote({
+            path: repositoryPath,
+            name: remote,
+            fetchUrl: urlLike(source, example),
+            pushUrl: null,
+          });
         }
       }
       await gitApi.fetch({ path: repositoryPath, remote, prune: false });
-      const result = await branchesApi.run({ path: repositoryPath, action: "checkout", kind: "remote", name: `${remote}/${request.source_branch}`, newName: "" });
+      const result = await branchesApi.run({
+        path: repositoryPath,
+        action: "checkout",
+        kind: "remote",
+        name: `${remote}/${request.source_branch}`,
+        newName: "",
+      });
       onClose();
       onDone(t("gitlabRemotes.checkedOut", { iid: request.iid, branch: result.branch ?? request.source_branch }));
     } catch (cause) {
       const gitLab = gitLabError(cause);
       setError(gitLab.code !== "internal" ? t(`gitlab.error.${gitLab.code}`) : message(String(cause)));
-    } finally { operation.current = false; onBusyChange(false); onRefresh(); }
+    } finally {
+      operation.current = false;
+      onBusyChange(false);
+      onRefresh();
+    }
   }
-  return <dialog ref={dialog} className="git-dialog merge-requests-dialog" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); if (!operation.current) onClose(); }} onKeyDown={(event) => event.stopPropagation()}>
-    <header className="dialog-header"><span className="dialog-glyph"><Icon name="git-pull-request" size={14} /></span><div>
-      <h2 id={titleId}>{t("gitlabRemotes.mergeRequestsTitle")}</h2>
-      {gitlab.remote ? <p><code>{gitlab.remote.project}</code></p> : null}
-    </div></header>
-    <fieldset disabled={busy}>
-      {!gitlab.target ? <NotConnected loading={gitlab.loading} error={gitlab.error} onSettings={() => { onClose(); onSettings(); }} />
-        : requests === null ? <p className="dialog-note">{t("common.loading")}</p>
-        : !requests.length && !error ? <p className="dialog-note">{t("gitlabRemotes.noMergeRequests")}</p>
-        : <ul className="merge-request-list">{requests.map((request) => <li key={request.iid}>
-          <div className="merge-request-text"><strong>{request.draft && <span className="merge-request-draft">{t("gitlabRemotes.draft")}</span>}!{request.iid} {request.title}</strong><small>{request.author ? `${request.author.name} · ` : ""}<code>{request.source_branch}</code> → <code>{request.target_branch}</code>{request.source_project_id !== request.target_project_id ? ` · ${t("gitlabRemotes.fromFork")}` : ""}</small></div>
-          <button type="button" onClick={() => void checkout(request)}>{t("gitlabRemotes.checkout")}</button>
-        </li>)}</ul>}
-      {error && <p className="error" role="alert">{error}</p>}
-      <footer><span className="dialog-spacer" /><button type="button" onClick={onClose}>{t("common.close")}</button></footer>
-    </fieldset>
-  </dialog>;
+  return (
+    <dialog
+      ref={dialog}
+      className="git-dialog merge-requests-dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!operation.current) onClose();
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <header className="dialog-header">
+        <span className="dialog-glyph">
+          <Icon name="git-pull-request" size={14} />
+        </span>
+        <div>
+          <h2 id={titleId}>{t("gitlabRemotes.mergeRequestsTitle")}</h2>
+          {gitlab.remote ? (
+            <p>
+              <code>{gitlab.remote.project}</code>
+            </p>
+          ) : null}
+        </div>
+      </header>
+      <fieldset disabled={busy}>
+        {!gitlab.target ? (
+          <NotConnected
+            loading={gitlab.loading}
+            error={gitlab.error}
+            onSettings={() => {
+              onClose();
+              onSettings();
+            }}
+          />
+        ) : requests === null ? (
+          <p className="dialog-note">{t("common.loading")}</p>
+        ) : !requests.length && !error ? (
+          <p className="dialog-note">{t("gitlabRemotes.noMergeRequests")}</p>
+        ) : (
+          <ul className="merge-request-list">
+            {requests.map((request) => (
+              <li key={request.iid}>
+                <div className="merge-request-text">
+                  <strong>
+                    {request.draft && <span className="merge-request-draft">{t("gitlabRemotes.draft")}</span>}!
+                    {request.iid} {request.title}
+                  </strong>
+                  <small>
+                    {request.author ? `${request.author.name} · ` : ""}
+                    <code>{request.source_branch}</code> → <code>{request.target_branch}</code>
+                    {request.source_project_id !== request.target_project_id ? ` · ${t("gitlabRemotes.fromFork")}` : ""}
+                  </small>
+                </div>
+                <button type="button" onClick={() => void checkout(request)}>
+                  {t("gitlabRemotes.checkout")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <footer>
+          <span className="dialog-spacer" />
+          <button type="button" onClick={onClose}>
+            {t("common.close")}
+          </button>
+        </footer>
+      </fieldset>
+    </dialog>
+  );
 }

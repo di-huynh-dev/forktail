@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { gitHubError, isGitHubActiveStatus, type GitHubError, type GitHubJob, type GitHubProject, type GitHubRun, type GitHubRunDetail, type GitHubRunPage, type GitHubTarget, type GitHubWorkflow, uncertainGitHubWrite } from "../utils/github";
+import {
+  gitHubError,
+  isGitHubActiveStatus,
+  type GitHubError,
+  type GitHubJob,
+  type GitHubProject,
+  type GitHubRun,
+  type GitHubRunDetail,
+  type GitHubRunPage,
+  type GitHubTarget,
+  type GitHubWorkflow,
+  uncertainGitHubWrite,
+} from "../utils/github";
 import { type PipelineFilter, useWindowFocus } from "../components/PipelineShared";
 import type { GitHubLoaded } from "../types/pipelines.types";
 import { createGitLabQueue, pollDelay, type JobLog } from "@/core/gitlab/gitlab";
@@ -8,7 +20,15 @@ import { setBoundedDetails, setBoundedLogs, touchLru } from "../utils/finished-c
 import { usePipelineListKeys } from "./use-pipeline-list-keys";
 import { useGitHubRunActions } from "./use-github-run-actions";
 
-export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath, remoteName, instance, onClose }: {
+export function useGitHubRuns({
+  branch,
+  refreshRevision,
+  visible,
+  repositoryPath,
+  remoteName,
+  instance,
+  onClose,
+}: {
   branch: string | null;
   refreshRevision: number;
   visible: boolean;
@@ -69,7 +89,9 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
       setLoaded((old) => (old?.log ? { ...old, log: null } : old));
     }
   }, [visible]);
-  useEffect(() => { if (!branch && filter === "branch") setFilter("all"); }, [branch, filter]);
+  useEffect(() => {
+    if (!branch && filter === "branch") setFilter("all");
+  }, [branch, filter]);
   // Reset per-remote state when switching remote.
   useEffect(() => {
     setPageNumber(1);
@@ -81,7 +103,7 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
     retryAt.current = 0;
   }, [targetKey]);
 
-  const branchParam = filter === "branch" ? branch ?? "" : "";
+  const branchParam = filter === "branch" ? (branch ?? "") : "";
   const statusParam = filter === "running" || filter === "failed" ? filter : "";
   const listKey = JSON.stringify([targetKey, pageNumber, branchParam, statusParam, workflowFilter]);
   const list = loaded?.list.key === listKey ? loaded.list : null;
@@ -89,12 +111,14 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
   const visibleItems = (list?.page.items ?? []).filter((item) => {
     if (!searchTerm) return true;
     const idStr = String(item.run_number);
-    return (item.title?.toLowerCase().includes(searchTerm) ?? false)
-      || item.workflow_name.toLowerCase().includes(searchTerm)
-      || item.ref.toLowerCase().includes(searchTerm)
-      || item.sha.toLowerCase().includes(searchTerm)
-      || idStr.includes(searchTerm)
-      || `#${idStr}`.includes(searchTerm);
+    return (
+      (item.title?.toLowerCase().includes(searchTerm) ?? false) ||
+      item.workflow_name.toLowerCase().includes(searchTerm) ||
+      item.ref.toLowerCase().includes(searchTerm) ||
+      item.sha.toLowerCase().includes(searchTerm) ||
+      idStr.includes(searchTerm) ||
+      `#${idStr}`.includes(searchTerm)
+    );
   });
   const selected = chosen ?? list?.page.items[0]?.id ?? null;
   const detailKey = `${targetKey}|${selected}`;
@@ -125,10 +149,11 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
         async (current) => {
           let listed = lastList.current;
           const listDue =
-            forced
-            || listed?.key !== listKey
-            || listed.tick !== tick
-            || Date.now() - listed.updated.getTime() >= pollDelay(listed.page.items.some((r) => isGitHubActiveStatus(r.status, r.conclusion)));
+            forced ||
+            listed?.key !== listKey ||
+            listed.tick !== tick ||
+            Date.now() - listed.updated.getTime() >=
+              pollDelay(listed.page.items.some((r) => isGitHubActiveStatus(r.status, r.conclusion)));
           const [projectValue, workflowsValue, page] = await Promise.all([
             project?.key !== targetKey ? pipelinesApi.githubProject({ target }) : null,
             workflows?.key !== targetKey ? pipelinesApi.githubWorkflows({ target }).catch(() => []) : null,
@@ -158,11 +183,12 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
             const key = `${targetKey}|${id}`;
             const cached = touchLru(finishedDetails.current, key);
             const summary = listed.page.items.find((r) => r.id === id);
-            const recent = lastDetail.current?.key === key && lastDetail.current.tick === tick ? lastDetail.current.value : null;
+            const recent =
+              lastDetail.current?.key === key && lastDetail.current.tick === tick ? lastDetail.current.value : null;
             if (
-              cached
-              && !forced
-              && (!summary || (summary.status === cached.run.status && summary.conclusion === cached.run.conclusion))
+              cached &&
+              !forced &&
+              (!summary || (summary.status === cached.run.status && summary.conclusion === cached.run.conclusion))
             ) {
               detailResult = { key, value: cached };
             } else if (recent && !forced) {
@@ -206,8 +232,13 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
           if (!value) return;
           setLoaded((old) => ({
             list: value.list,
-            detail: value.detail ?? (old?.detail?.key === `${targetKey}|${chosen ?? value.list.page.items[0]?.id}` ? old.detail : null),
-            log: value.log?.error && old?.log?.key === value.log.key && old.log.value ? { ...old.log, error: value.log.error } : value.log,
+            detail:
+              value.detail ??
+              (old?.detail?.key === `${targetKey}|${chosen ?? value.list.page.items[0]?.id}` ? old.detail : null),
+            log:
+              value.log?.error && old?.log?.key === value.log.key && old.log.value
+                ? { ...old.log, error: value.log.error }
+                : value.log,
           }));
           if (value.detailError) receiveError(value.detailError);
           else setError(null);
@@ -227,10 +258,11 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
   }, [enabled, targetKey, listKey, chosen, logKey, tick]);
 
   const anyActive =
-    !!list?.page.items.some((r) => isGitHubActiveStatus(r.status, r.conclusion))
-    || (!!detail && isGitHubActiveStatus(detail.run.status, detail.run.conclusion));
+    !!list?.page.items.some((r) => isGitHubActiveStatus(r.status, r.conclusion)) ||
+    (!!detail && isGitHubActiveStatus(detail.run.status, detail.run.conclusion));
   const watchingLiveJob = Boolean(
-    logJob && isGitHubActiveStatus(
+    logJob &&
+    isGitHubActiveStatus(
       (detail?.jobs.find((j) => j.id === logJob.id) ?? logJob).status,
       (detail?.jobs.find((j) => j.id === logJob.id) ?? logJob).conclusion,
     ),
@@ -290,9 +322,77 @@ export function useGitHubRuns({ branch, refreshRevision, visible, repositoryPath
     visibleItems,
     selected,
     writeBusy,
-    onSelect: (id) => { setChosen(id); setLogSelection(null); },
-    onEscape: () => { if (logJob) setLogSelection(null); else onClose(); },
+    onSelect: (id) => {
+      setChosen(id);
+      setLogSelection(null);
+    },
+    onEscape: () => {
+      if (logJob) setLogSelection(null);
+      else onClose();
+    },
   });
-  const { actRun, rerunJob } = useGitHubRunActions({ writing, readBusy, uncertain, setWriteBusy, setError, setActionError, targetKey, mounted, finishedDetails, setDispatchOpen, setCancelRun, setPageNumber, setChosen, setLogSelection, branch, setFilter, dispatchFollowups, force, setTick, retryAt, setUncertain, selected, finishedLogs });
-  return { error, setError, actionError, setActionError, filter, workflowFilter, setWorkflowFilter, search, setSearch, pageNumber, setPageNumber, setChosen, setLogSelection, project, readBusy, writeBusy, uncertain, dispatchOpen, setDispatchOpen, cancelRun, setCancelRun, finishedDetails, rows, targetKey, list, visibleItems, selected, detail, logJob, log, repoWorkflows, busy, rateLimited, refreshNow, chooseFilter, actRun, rerunJob };
+  const { actRun, rerunJob } = useGitHubRunActions({
+    writing,
+    readBusy,
+    uncertain,
+    setWriteBusy,
+    setError,
+    setActionError,
+    targetKey,
+    mounted,
+    finishedDetails,
+    setDispatchOpen,
+    setCancelRun,
+    setPageNumber,
+    setChosen,
+    setLogSelection,
+    branch,
+    setFilter,
+    dispatchFollowups,
+    force,
+    setTick,
+    retryAt,
+    setUncertain,
+    selected,
+    finishedLogs,
+  });
+  return {
+    error,
+    setError,
+    actionError,
+    setActionError,
+    filter,
+    workflowFilter,
+    setWorkflowFilter,
+    search,
+    setSearch,
+    pageNumber,
+    setPageNumber,
+    setChosen,
+    setLogSelection,
+    project,
+    readBusy,
+    writeBusy,
+    uncertain,
+    dispatchOpen,
+    setDispatchOpen,
+    cancelRun,
+    setCancelRun,
+    finishedDetails,
+    rows,
+    targetKey,
+    list,
+    visibleItems,
+    selected,
+    detail,
+    logJob,
+    log,
+    repoWorkflows,
+    busy,
+    rateLimited,
+    refreshNow,
+    chooseFilter,
+    actRun,
+    rerunJob,
+  };
 }

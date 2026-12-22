@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from "react";
 
-export const railItems = ["repository", "group", "commit", "pull-requests", "pipelines", "workflows", "terminal"] as const;
+export const railItems = [
+  "repository",
+  "group",
+  "commit",
+  "pull-requests",
+  "pipelines",
+  "workflows",
+  "terminal",
+] as const;
 export type RailItem = (typeof railItems)[number];
 
 const storageKey = "forktail.railOrder";
@@ -8,12 +16,21 @@ const storageKey = "forktail.railOrder";
 // Unknown entries are dropped and missing ones keep their default place, so new activity bar items still show up.
 export function readRailOrder(raw: string | null): RailItem[] {
   let saved: unknown = null;
-  try { saved = raw ? JSON.parse(raw) : null; } catch { /* Fall back to the default order. */ }
-  const known = Array.isArray(saved) ? saved.filter((item, index): item is RailItem => railItems.includes(item) && saved.indexOf(item) === index) : [];
+  try {
+    saved = raw ? JSON.parse(raw) : null;
+  } catch {
+    /* Fall back to the default order. */
+  }
+  const known = Array.isArray(saved)
+    ? saved.filter((item, index): item is RailItem => railItems.includes(item) && saved.indexOf(item) === index)
+    : [];
   const order = [...known];
   railItems.forEach((item, index) => {
     if (order.includes(item)) return;
-    const before = railItems.slice(0, index).reverse().find((previous) => order.includes(previous));
+    const before = railItems
+      .slice(0, index)
+      .reverse()
+      .find((previous) => order.includes(previous));
     order.splice(before ? order.indexOf(before) + 1 : 0, 0, item);
   });
   return order;
@@ -32,7 +49,11 @@ const listeners = new Set<() => void>();
 function snapshot() {
   if (!current) {
     let raw = null;
-    try { raw = localStorage.getItem(storageKey); } catch { /* Use the default order. */ }
+    try {
+      raw = localStorage.getItem(storageKey);
+    } catch {
+      /* Use the default order. */
+    }
     current = readRailOrder(raw);
   }
   return current;
@@ -40,11 +61,24 @@ function snapshot() {
 
 export function setRailOrder(order: RailItem[]) {
   current = order;
-  try { localStorage.setItem(storageKey, JSON.stringify(order)); } catch { /* Keep the order for this session. */ }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(order));
+  } catch {
+    /* Keep the order for this session. */
+  }
   listeners.forEach((listener) => listener());
 }
 
 // Every open repository shares the same activity bar order.
 export function useRailOrder() {
-  return useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, snapshot, snapshot);
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    snapshot,
+    snapshot,
+  );
 }

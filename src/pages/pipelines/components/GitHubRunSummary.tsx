@@ -6,13 +6,26 @@ import { PipelineProgress } from "./PipelineProgress";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, SetStateAction } from "react";
 
-export function GitHubRunSummary({ run, runStatus, busy, rateLimited, setCancelRun, actRun, instance, allJobStatuses, runDuration }: {
+export function GitHubRunSummary({
+  run,
+  runStatus,
+  busy,
+  rateLimited,
+  setCancelRun,
+  actRun,
+  instance,
+  allJobStatuses,
+  runDuration,
+}: {
   run: GitHubRun;
   runStatus: string;
   busy: boolean;
   rateLimited: boolean;
   setCancelRun: Dispatch<SetStateAction<GitHubRun | null>>;
-  actRun: (action: "cancel" | "rerun" | "rerun_failed" | "dispatch", opts?: { runId?: number; workflowId?: number; reference?: string; inputs?: Record<string, string>; }) => Promise<void>;
+  actRun: (
+    action: "cancel" | "rerun" | "rerun_failed" | "dispatch",
+    opts?: { runId?: number; workflowId?: number; reference?: string; inputs?: Record<string, string> },
+  ) => Promise<void>;
   instance: string;
   allJobStatuses: string[];
   runDuration: number | null;
@@ -23,9 +36,15 @@ export function GitHubRunSummary({ run, runStatus, busy, rateLimited, setCancelR
       <div className="pipeline-summary-top">
         <div className="pipeline-summary-heading">
           <div className="pipeline-summary-kicker">
-            <span className="pipeline-summary-num">{run.workflow_name} #{run.run_number}</span>
+            <span className="pipeline-summary-num">
+              {run.workflow_name} #{run.run_number}
+            </span>
             <Status status={runStatus} />
-            {run.event && <span className="pipeline-meta-chip"><code>{run.event}</code></span>}
+            {run.event && (
+              <span className="pipeline-meta-chip">
+                <code>{run.event}</code>
+              </span>
+            )}
           </div>
           <h3 className="pipeline-summary-title" title={run.title ?? run.workflow_name}>
             {run.title ?? run.workflow_name}
@@ -33,19 +52,34 @@ export function GitHubRunSummary({ run, runStatus, busy, rateLimited, setCancelR
         </div>
         <div className="pipeline-actions">
           {canCancelGitHubRun(run.status, run.conclusion) && (
-            <button type="button" className="pipeline-action-btn is-danger" disabled={busy || rateLimited} onClick={() => setCancelRun(run)}>
+            <button
+              type="button"
+              className="pipeline-action-btn is-danger"
+              disabled={busy || rateLimited}
+              onClick={() => setCancelRun(run)}
+            >
               <Icon name="x" size={12} />
               {t("pipelines.cancel")}
             </button>
           )}
           {canRerunFailedGitHubRun(run.status, run.conclusion) && (
-            <button type="button" className="pipeline-action-btn" disabled={busy || rateLimited} onClick={() => void actRun("rerun_failed", { runId: run.id })}>
+            <button
+              type="button"
+              className="pipeline-action-btn"
+              disabled={busy || rateLimited}
+              onClick={() => void actRun("rerun_failed", { runId: run.id })}
+            >
               <Icon name="refresh-cw" size={12} />
               {t("pipelines.retryFailedJobs")}
             </button>
           )}
           {canRerunGitHubRun(run.status, run.conclusion) && (
-            <button type="button" className="pipeline-action-btn" disabled={busy || rateLimited} onClick={() => void actRun("rerun", { runId: run.id })}>
+            <button
+              type="button"
+              className="pipeline-action-btn"
+              disabled={busy || rateLimited}
+              onClick={() => void actRun("rerun", { runId: run.id })}
+            >
               <Icon name="refresh-cw" size={12} />
               {t("github.rerunAll")}
             </button>
@@ -56,16 +90,27 @@ export function GitHubRunSummary({ run, runStatus, busy, rateLimited, setCancelR
         </div>
       </div>
       <div className="pipeline-meta-chips">
-        {run.ref && <span className="pipeline-meta-chip"><Icon name="git-branch" size={11} /><code>{run.ref}</code></span>}
-        <span className="pipeline-meta-chip"><code>{run.sha.slice(0, 8)}</code></span>
+        {run.ref && (
+          <span className="pipeline-meta-chip">
+            <Icon name="git-branch" size={11} />
+            <code>{run.ref}</code>
+          </span>
+        )}
+        <span className="pipeline-meta-chip">
+          <code>{run.sha.slice(0, 8)}</code>
+        </span>
         {run.actor && <span className="pipeline-meta-text">@{run.actor}</span>}
         <span className="pipeline-meta-text">
-          · <time dateTime={run.created_at} title={new Date(run.created_at).toLocaleString(locale)}>
+          ·{" "}
+          <time dateTime={run.created_at} title={new Date(run.created_at).toLocaleString(locale)}>
             {formatRelativeTime(Date.parse(run.created_at), locale)}
           </time>
         </span>
       </div>
-      <PipelineProgress statuses={allJobStatuses} duration={runDuration !== null ? formatDuration(runDuration) : null} />
+      <PipelineProgress
+        statuses={allJobStatuses}
+        duration={runDuration !== null ? formatDuration(runDuration) : null}
+      />
     </header>
   );
 }

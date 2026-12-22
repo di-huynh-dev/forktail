@@ -37,7 +37,45 @@ export default function GitHubPipelines({
 }) {
   const { t, locale } = useI18n();
   const [listSize, setListSize] = useLayoutValue("pipelineListSize");
-  const { error, setError, actionError, setActionError, filter, workflowFilter, setWorkflowFilter, search, setSearch, pageNumber, setPageNumber, setChosen, setLogSelection, project, readBusy, writeBusy, uncertain, dispatchOpen, setDispatchOpen, cancelRun, setCancelRun, finishedDetails, rows, targetKey, list, visibleItems, selected, detail, logJob, log, repoWorkflows, busy, rateLimited, refreshNow, chooseFilter, actRun, rerunJob } = useGitHubRuns({ branch, refreshRevision, visible, repositoryPath, remoteName, instance, onClose });
+  const {
+    error,
+    setError,
+    actionError,
+    setActionError,
+    filter,
+    workflowFilter,
+    setWorkflowFilter,
+    search,
+    setSearch,
+    pageNumber,
+    setPageNumber,
+    setChosen,
+    setLogSelection,
+    project,
+    readBusy,
+    writeBusy,
+    uncertain,
+    dispatchOpen,
+    setDispatchOpen,
+    cancelRun,
+    setCancelRun,
+    finishedDetails,
+    rows,
+    targetKey,
+    list,
+    visibleItems,
+    selected,
+    detail,
+    logJob,
+    log,
+    repoWorkflows,
+    busy,
+    rateLimited,
+    refreshNow,
+    chooseFilter,
+    actRun,
+    rerunJob,
+  } = useGitHubRuns({ branch, refreshRevision, visible, repositoryPath, remoteName, instance, onClose });
 
   const run = detail?.run ?? list?.page.items.find((r) => r.id === selected);
   const runStatus = run ? normalizeGitHubStatus(run.status, run.conclusion) : "";
@@ -57,15 +95,18 @@ export default function GitHubPipelines({
   const totalJobs = allJobStatuses.length;
 
   const focusJob =
-    (detail?.jobs ?? []).find((j) => normalizeGitHubStatus(j.status, j.conclusion) === "failed")
-    ?? (detail?.jobs ?? []).find((j) => normalizeGitHubStatus(j.status, j.conclusion) === "running")
-    ?? detail?.jobs[0]
-    ?? null;
+    (detail?.jobs ?? []).find((j) => normalizeGitHubStatus(j.status, j.conclusion) === "failed") ??
+    (detail?.jobs ?? []).find((j) => normalizeGitHubStatus(j.status, j.conclusion) === "running") ??
+    detail?.jobs[0] ??
+    null;
 
-  const currentLogJob = logJob ? detail?.jobs.find((j) => j.id === logJob.id) ?? logJob : null;
+  const currentLogJob = logJob ? (detail?.jobs.find((j) => j.id === logJob.id) ?? logJob) : null;
   const currentLogStatus = currentLogJob ? normalizeGitHubStatus(currentLogJob.status, currentLogJob.conclusion) : "";
   const runDuration = run
-    ? durationSeconds(run.run_started_at ?? run.created_at, isGitHubActiveStatus(run.status, run.conclusion) ? null : run.updated_at)
+    ? durationSeconds(
+        run.run_started_at ?? run.created_at,
+        isGitHubActiveStatus(run.status, run.conclusion) ? null : run.updated_at,
+      )
     : null;
   const projectLabel = project?.key === targetKey ? project.value.full_name : remoteProject;
 
@@ -84,8 +125,12 @@ export default function GitHubPipelines({
             <ProviderBadge provider="github" />
             {projectLabel && (
               <>
-                <span className="pipelines-slash" aria-hidden="true">/</span>
-                <span className="pipelines-project" title={projectLabel}>{projectLabel}</span>
+                <span className="pipelines-slash" aria-hidden="true">
+                  /
+                </span>
+                <span className="pipelines-project" title={projectLabel}>
+                  {projectLabel}
+                </span>
               </>
             )}
           </div>
@@ -95,10 +140,18 @@ export default function GitHubPipelines({
             <span
               className="pipelines-sync-pill"
               role="status"
-              title={list && !readBusy ? t("pipelines.updatedAt", { time: list.updated.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) }) : undefined}
+              title={
+                list && !readBusy
+                  ? t("pipelines.updatedAt", {
+                      time: list.updated.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+                    })
+                  : undefined
+              }
             >
               <span className={readBusy ? "pipelines-sync-dot is-busy" : "pipelines-sync-dot"} aria-hidden="true" />
-              {readBusy ? t("common.refreshing") : list?.updated.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
+              {readBusy
+                ? t("common.refreshing")
+                : list?.updated.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
           <button
@@ -115,8 +168,17 @@ export default function GitHubPipelines({
             type="button"
             className="primary pipelines-new-btn"
             disabled={busy || uncertain || rateLimited || repoWorkflows.length === 0}
-            title={uncertain ? t("pipelines.refreshBeforeStarting") : repoWorkflows.length === 0 ? t("github.noWorkflowsFound") : undefined}
-            onClick={() => { setActionError(null); setDispatchOpen(true); }}
+            title={
+              uncertain
+                ? t("pipelines.refreshBeforeStarting")
+                : repoWorkflows.length === 0
+                  ? t("github.noWorkflowsFound")
+                  : undefined
+            }
+            onClick={() => {
+              setActionError(null);
+              setDispatchOpen(true);
+            }}
           >
             <Icon name="plus" size={13} />
             {t("github.runWorkflow")}
@@ -129,19 +191,93 @@ export default function GitHubPipelines({
           {t(`github.error.${displayedError.code}`)}
           {displayedError.retryAfter ? ` ${t("pipelines.retryInSeconds", { seconds: displayedError.retryAfter })}` : ""}
           {displayedError.reason && <pre>{displayedError.reason}</pre>}
-          <button type="button" className="icon-button" aria-label={t("common.dismissError")} onClick={() => { setError(null); setActionError(null); }}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t("common.dismissError")}
+            onClick={() => {
+              setError(null);
+              setActionError(null);
+            }}
+          >
             <Icon name="x" size={12} />
           </button>
         </div>
       )}
-      {uncertain && <p className="gitlab-error" role="alert">{t("pipelines.startUncertain")}</p>}
+      {uncertain && (
+        <p className="gitlab-error" role="alert">
+          {t("pipelines.startUncertain")}
+        </p>
+      )}
 
-      <div className="pipelines-body" aria-busy={readBusy} style={{ "--pipeline-list-size": `${listSize}%` } as CSSProperties}>
-        <GitHubRunList filter={filter} branch={branch} writeBusy={writeBusy} chooseFilter={chooseFilter} repoWorkflows={repoWorkflows} workflowFilter={workflowFilter} setWorkflowFilter={setWorkflowFilter} setPageNumber={setPageNumber} setChosen={setChosen} setLogSelection={setLogSelection} search={search} setSearch={setSearch} rows={rows} list={list} readBusy={readBusy} visibleItems={visibleItems} detail={detail} finishedDetails={finishedDetails} targetKey={targetKey} selected={selected} pageNumber={pageNumber} busy={busy} remoteFooter={remoteFooter} />
+      <div
+        className="pipelines-body"
+        aria-busy={readBusy}
+        style={{ "--pipeline-list-size": `${listSize}%` } as CSSProperties}
+      >
+        <GitHubRunList
+          filter={filter}
+          branch={branch}
+          writeBusy={writeBusy}
+          chooseFilter={chooseFilter}
+          repoWorkflows={repoWorkflows}
+          workflowFilter={workflowFilter}
+          setWorkflowFilter={setWorkflowFilter}
+          setPageNumber={setPageNumber}
+          setChosen={setChosen}
+          setLogSelection={setLogSelection}
+          search={search}
+          setSearch={setSearch}
+          rows={rows}
+          list={list}
+          readBusy={readBusy}
+          visibleItems={visibleItems}
+          detail={detail}
+          finishedDetails={finishedDetails}
+          targetKey={targetKey}
+          selected={selected}
+          pageNumber={pageNumber}
+          busy={busy}
+          remoteFooter={remoteFooter}
+        />
 
-        <ResizeHandle className="pipelines-resizer" label={t("layout.pipelineListWidth")} orientation="vertical" value={listSize} min={15} max={50} onChange={setListSize} />
+        <ResizeHandle
+          className="pipelines-resizer"
+          label={t("layout.pipelineListWidth")}
+          orientation="vertical"
+          value={listSize}
+          min={15}
+          max={50}
+          onChange={setListSize}
+        />
 
-        <GitHubRunDetail selected={selected} list={list} run={run} readBusy={readBusy} runStatus={runStatus} busy={busy} rateLimited={rateLimited} setCancelRun={setCancelRun} actRun={actRun} instance={instance} allJobStatuses={allJobStatuses} runDuration={runDuration} detail={detail} stageEntries={stageEntries} totalJobs={totalJobs} singleStage={singleStage} logJob={logJob} setLogSelection={setLogSelection} targetKey={targetKey} rerunJob={rerunJob} currentLogJob={currentLogJob} currentLogStatus={currentLogStatus} log={log} refreshNow={refreshNow} focusJob={focusJob} />
+        <GitHubRunDetail
+          selected={selected}
+          list={list}
+          run={run}
+          readBusy={readBusy}
+          runStatus={runStatus}
+          busy={busy}
+          rateLimited={rateLimited}
+          setCancelRun={setCancelRun}
+          actRun={actRun}
+          instance={instance}
+          allJobStatuses={allJobStatuses}
+          runDuration={runDuration}
+          detail={detail}
+          stageEntries={stageEntries}
+          totalJobs={totalJobs}
+          singleStage={singleStage}
+          logJob={logJob}
+          setLogSelection={setLogSelection}
+          targetKey={targetKey}
+          rerunJob={rerunJob}
+          currentLogJob={currentLogJob}
+          currentLogStatus={currentLogStatus}
+          log={log}
+          refreshNow={refreshNow}
+          focusJob={focusJob}
+        />
       </div>
 
       {dispatchOpen && (
@@ -161,7 +297,10 @@ export default function GitHubPipelines({
       {cancelRun && (
         <ConfirmDialog
           title={t("pipelines.cancel")}
-          description={t("pipelines.cancelConfirm", { id: cancelRun.run_number, ref: cancelRun.ref || cancelRun.sha.slice(0, 7) })}
+          description={t("pipelines.cancelConfirm", {
+            id: cancelRun.run_number,
+            ref: cancelRun.ref || cancelRun.sha.slice(0, 7),
+          })}
           confirm={t("pipelines.cancel")}
           busy={busy}
           onClose={() => setCancelRun(null)}

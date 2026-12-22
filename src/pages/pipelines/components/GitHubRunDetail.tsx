@@ -3,22 +3,59 @@ import Skeleton from "@/core/components/feedback/Skeleton";
 import { GitHubRunSummary } from "./GitHubRunSummary";
 import { GitHubJobCard, GitHubStagesDag } from "./GitHubStages";
 import GitLabJobLog from "./GitLabJobLog";
-import { canRerunGitHubJob, isGitHubActiveStatus, type GitHubError, type GitHubJob, type GitHubRun, type GitHubRunDetail, type GitHubRunPage } from "../utils/github";
+import {
+  canRerunGitHubJob,
+  isGitHubActiveStatus,
+  type GitHubError,
+  type GitHubJob,
+  type GitHubRun,
+  type GitHubRunDetail,
+  type GitHubRunPage,
+} from "../utils/github";
 import { ProviderLink, Status } from "./PipelineShared";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, SetStateAction } from "react";
 import type { JobLog } from "@/core/gitlab/gitlab";
 
-export function GitHubRunDetail({ selected, list, run, readBusy, runStatus, busy, rateLimited, setCancelRun, actRun, instance, allJobStatuses, runDuration, detail, stageEntries, totalJobs, singleStage, logJob, setLogSelection, targetKey, rerunJob, currentLogJob, currentLogStatus, log, refreshNow, focusJob }: {
+export function GitHubRunDetail({
+  selected,
+  list,
+  run,
+  readBusy,
+  runStatus,
+  busy,
+  rateLimited,
+  setCancelRun,
+  actRun,
+  instance,
+  allJobStatuses,
+  runDuration,
+  detail,
+  stageEntries,
+  totalJobs,
+  singleStage,
+  logJob,
+  setLogSelection,
+  targetKey,
+  rerunJob,
+  currentLogJob,
+  currentLogStatus,
+  log,
+  refreshNow,
+  focusJob,
+}: {
   selected: number | null;
-  list: { key: string; page: GitHubRunPage; updated: Date; } | null;
+  list: { key: string; page: GitHubRunPage; updated: Date } | null;
   run: GitHubRun | undefined;
   readBusy: boolean;
   runStatus: string;
   busy: boolean;
   rateLimited: boolean;
   setCancelRun: Dispatch<SetStateAction<GitHubRun | null>>;
-  actRun: (action: "cancel" | "rerun" | "rerun_failed" | "dispatch", opts?: { runId?: number; workflowId?: number; reference?: string; inputs?: Record<string, string>; }) => Promise<void>;
+  actRun: (
+    action: "cancel" | "rerun" | "rerun_failed" | "dispatch",
+    opts?: { runId?: number; workflowId?: number; reference?: string; inputs?: Record<string, string> },
+  ) => Promise<void>;
   instance: string;
   allJobStatuses: string[];
   runDuration: number | null;
@@ -27,12 +64,12 @@ export function GitHubRunDetail({ selected, list, run, readBusy, runStatus, busy
   totalJobs: number;
   singleStage: boolean;
   logJob: GitHubJob | null;
-  setLogSelection: Dispatch<SetStateAction<{ target: string; runId: number; job: GitHubJob; } | null>>;
+  setLogSelection: Dispatch<SetStateAction<{ target: string; runId: number; job: GitHubJob } | null>>;
   targetKey: string;
   rerunJob: (job: GitHubJob) => Promise<void>;
   currentLogJob: GitHubJob | null;
   currentLogStatus: string;
-  log: { key: string; value: JobLog | null; error: GitHubError | null; } | null;
+  log: { key: string; value: JobLog | null; error: GitHubError | null } | null;
   refreshNow: () => void;
   focusJob: GitHubJob | null;
 }) {
@@ -48,7 +85,17 @@ export function GitHubRunDetail({ selected, list, run, readBusy, runStatus, busy
       {selected && !run && readBusy && <Skeleton rows={5} label={t("pipelines.loadingDetails")} />}
       {run && (
         <>
-          <GitHubRunSummary run={run} runStatus={runStatus} busy={busy} rateLimited={rateLimited} setCancelRun={setCancelRun} actRun={actRun} instance={instance} allJobStatuses={allJobStatuses} runDuration={runDuration} />
+          <GitHubRunSummary
+            run={run}
+            runStatus={runStatus}
+            busy={busy}
+            rateLimited={rateLimited}
+            setCancelRun={setCancelRun}
+            actRun={actRun}
+            instance={instance}
+            allJobStatuses={allJobStatuses}
+            runDuration={runDuration}
+          />
 
           {!detail ? (
             <Skeleton rows={3} label={t("pipelines.loadingDetails")} />
@@ -63,7 +110,9 @@ export function GitHubRunDetail({ selected, list, run, readBusy, runStatus, busy
                           ? t("github.jobsCount", { count: totalJobs })
                           : t("pipelines.stageFlow", { count: stageEntries.length })}
                       </span>
-                      <span className="pipeline-dag-hint">{t(logJob ? "pipelines.closeJobHint" : "pipelines.selectJob")}</span>
+                      <span className="pipeline-dag-hint">
+                        {t(logJob ? "pipelines.closeJobHint" : "pipelines.selectJob")}
+                      </span>
                     </div>
                     {singleStage ? (
                       <div className="pipeline-jobs-grid">
@@ -73,7 +122,9 @@ export function GitHubRunDetail({ selected, list, run, readBusy, runStatus, busy
                             job={job}
                             selected={logJob?.id === job.id}
                             disabled={busy || rateLimited}
-                            onSelect={() => setLogSelection(logJob?.id === job.id ? null : { target: targetKey, runId: run.id, job })}
+                            onSelect={() =>
+                              setLogSelection(logJob?.id === job.id ? null : { target: targetKey, runId: run.id, job })
+                            }
                             onRerun={() => void rerunJob(job)}
                           />
                         ))}
@@ -83,7 +134,9 @@ export function GitHubRunDetail({ selected, list, run, readBusy, runStatus, busy
                         stages={stageEntries}
                         logJobId={logJob?.id ?? null}
                         disabled={busy || rateLimited}
-                        onSelectJob={(job) => setLogSelection(logJob?.id === job.id ? null : { target: targetKey, runId: run.id, job })}
+                        onSelectJob={(job) =>
+                          setLogSelection(logJob?.id === job.id ? null : { target: targetKey, runId: run.id, job })
+                        }
                         onRerunJob={(job) => void rerunJob(job)}
                       />
                     )}
@@ -129,7 +182,9 @@ export function GitHubRunDetail({ selected, list, run, readBusy, runStatus, busy
               ) : (
                 totalJobs > 0 && (
                   <div className="pipeline-log-empty">
-                    <div className="pipeline-log-empty-icon"><Icon name="terminal" size={16} /></div>
+                    <div className="pipeline-log-empty-icon">
+                      <Icon name="terminal" size={16} />
+                    </div>
                     <h4>{t("pipelines.noLogOpen")}</h4>
                     <p>{t("pipelines.selectJob")}</p>
                     {focusJob && (

@@ -1,7 +1,12 @@
 import type { MergeStrategy, WorkflowStep } from "../utils/workflows";
 import { useI18n } from "@/core/i18n/i18n";
 
-export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
+export function WorkflowStepFields({
+  step,
+  updateStep,
+  index,
+  branchListId,
+}: {
   step: WorkflowStep;
   updateStep: (index: number, next: WorkflowStep) => void;
   index: number;
@@ -30,9 +35,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
             <input
               type="checkbox"
               checked={step.prune}
-              onChange={(e) =>
-                updateStep(index, { ...step, prune: e.target.checked })
-              }
+              onChange={(e) => updateStep(index, { ...step, prune: e.target.checked })}
             />
             <span>{t("workflows.field.prune")}</span>
           </label>
@@ -49,9 +52,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
                 list={branchListId}
                 value={step.source}
                 placeholder="dev"
-                onChange={(e) =>
-                  updateStep(index, { ...step, source: e.target.value })
-                }
+                onChange={(e) => updateStep(index, { ...step, source: e.target.value })}
               />
             </div>
             <div className="workflow-field">
@@ -61,9 +62,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
                 list={branchListId}
                 value={step.target}
                 placeholder="int"
-                onChange={(e) =>
-                  updateStep(index, { ...step, target: e.target.value })
-                }
+                onChange={(e) => updateStep(index, { ...step, target: e.target.value })}
               />
             </div>
             <div className="workflow-field">
@@ -78,9 +77,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
                 }
               >
                 <option value="auto">{t("workflows.strategy.auto")}</option>
-                <option value="fast-forward">
-                  {t("workflows.strategy.fastForward")}
-                </option>
+                <option value="fast-forward">{t("workflows.strategy.fastForward")}</option>
                 <option value="no-ff">{t("workflows.strategy.noFf")}</option>
               </select>
             </div>
@@ -90,9 +87,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
               <input
                 type="checkbox"
                 checked={step.pullBefore}
-                onChange={(e) =>
-                  updateStep(index, { ...step, pullBefore: e.target.checked })
-                }
+                onChange={(e) => updateStep(index, { ...step, pullBefore: e.target.checked })}
               />
               <span>{t("workflows.field.pullBefore")}</span>
             </label>
@@ -100,9 +95,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
               <input
                 type="checkbox"
                 checked={step.pushAfter}
-                onChange={(e) =>
-                  updateStep(index, { ...step, pushAfter: e.target.checked })
-                }
+                onChange={(e) => updateStep(index, { ...step, pushAfter: e.target.checked })}
               />
               <span>{t("workflows.field.pushAfter")}</span>
             </label>
@@ -119,9 +112,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
               list={branchListId}
               value={step.branch}
               placeholder="dev"
-              onChange={(e) =>
-                updateStep(index, { ...step, branch: e.target.value })
-              }
+              onChange={(e) => updateStep(index, { ...step, branch: e.target.value })}
             />
           </div>
         </div>
@@ -136,9 +127,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
               list={branchListId}
               value={step.source}
               placeholder="dev"
-              onChange={(e) =>
-                updateStep(index, { ...step, source: e.target.value })
-              }
+              onChange={(e) => updateStep(index, { ...step, source: e.target.value })}
             />
           </div>
           <div className="workflow-field">
@@ -153,9 +142,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
               }
             >
               <option value="auto">{t("workflows.strategy.auto")}</option>
-              <option value="fast-forward">
-                {t("workflows.strategy.fastForward")}
-              </option>
+              <option value="fast-forward">{t("workflows.strategy.fastForward")}</option>
               <option value="no-ff">{t("workflows.strategy.noFf")}</option>
             </select>
           </div>
@@ -198,9 +185,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
             <input
               type="checkbox"
               checked={step.pushTags}
-              onChange={(e) =>
-                updateStep(index, { ...step, pushTags: e.target.checked })
-              }
+              onChange={(e) => updateStep(index, { ...step, pushTags: e.target.checked })}
             />
             <span>{t("workflows.field.pushTagsOnly")}</span>
           </label>
@@ -216,9 +201,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
                 type="text"
                 value={step.name}
                 placeholder="{{next_patch}}"
-                onChange={(e) =>
-                  updateStep(index, { ...step, name: e.target.value })
-                }
+                onChange={(e) => updateStep(index, { ...step, name: e.target.value })}
               />
             </div>
             <div className="workflow-field wide">
@@ -241,9 +224,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
               <input
                 type="checkbox"
                 checked={step.push}
-                onChange={(e) =>
-                  updateStep(index, { ...step, push: e.target.checked })
-                }
+                onChange={(e) => updateStep(index, { ...step, push: e.target.checked })}
               />
               <span>{t("workflows.field.pushTag")}</span>
             </label>
@@ -251,9 +232,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
               <input
                 type="checkbox"
                 checked={step.promptName}
-                onChange={(e) =>
-                  updateStep(index, { ...step, promptName: e.target.checked })
-                }
+                onChange={(e) => updateStep(index, { ...step, promptName: e.target.checked })}
               />
               <span>{t("workflows.field.promptTagName")}</span>
             </label>
@@ -271,9 +250,7 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
                 style={{ fontFamily: "var(--mono)" }}
                 value={step.command}
                 placeholder="npm test"
-                onChange={(e) =>
-                  updateStep(index, { ...step, command: e.target.value })
-                }
+                onChange={(e) => updateStep(index, { ...step, command: e.target.value })}
               />
             </div>
             <div className="workflow-field">
@@ -306,9 +283,8 @@ export function WorkflowStepFields({ step, updateStep, index, branchListId }: {
             </div>
           </div>
           <span className="workflow-hint">
-            {t("workflows.variablesHint")}: <code>{"{{branch}}"}</code>{" "}
-            <code>{"{{tag}}"}</code> <code>{"{{repo_name}}"}</code>{" "}
-            <code>{"{{date}}"}</code>
+            {t("workflows.variablesHint")}: <code>{"{{branch}}"}</code> <code>{"{{tag}}"}</code>{" "}
+            <code>{"{{repo_name}}"}</code> <code>{"{{date}}"}</code>
           </span>
         </>
       )}

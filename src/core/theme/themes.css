@@ -1,6 +1,20 @@
 :root {
-  --bg: #101d24; --panel: #14252d; --raised: #1c323b; --border: #304751; --text: #f0faf9; --muted: #9cb4bc; --accent: #45e6c2; --purple: #b28cf0; --blue: #5aa9e6; --red: #ff6961; --on-danger: #ffffff;
-  --green: #63c97b; --yellow: #ffb340; --orange: #ff9f55; --cyan: #5ac8d8; --on-accent: #101d24;
+  --bg: #101d24;
+  --panel: #14252d;
+  --raised: #1c323b;
+  --border: #304751;
+  --text: #f0faf9;
+  --muted: #9cb4bc;
+  --accent: #45e6c2;
+  --purple: #b28cf0;
+  --blue: #5aa9e6;
+  --red: #ff6961;
+  --on-danger: #ffffff;
+  --green: #63c97b;
+  --yellow: #ffb340;
+  --orange: #ff9f55;
+  --cyan: #5ac8d8;
+  --on-accent: #101d24;
   --backdrop: color-mix(in srgb, var(--bg) 65%, transparent);
   --chrome: color-mix(in srgb, var(--bg) 70%, var(--panel));
   --selected: color-mix(in srgb, var(--accent) 18%, var(--bg));
@@ -19,22 +33,72 @@
   --blue-bg: color-mix(in srgb, var(--blue) 13%, var(--bg));
   --danger: color-mix(in srgb, var(--red) 65%, #820020);
 }
-.primary, .create-commit { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.primary:hover:enabled, .create-commit:hover:enabled { background: var(--accent-hover); }
-input, textarea, select { color: var(--text); background-color: var(--bg); border-color: var(--border); }
-.stash-danger { color: var(--on-danger); }
+.primary,
+.create-commit {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.primary:hover:enabled,
+.create-commit:hover:enabled {
+  background: var(--accent-hover);
+}
+input,
+textarea,
+select {
+  color: var(--text);
+  background-color: var(--bg);
+  border-color: var(--border);
+}
+.stash-danger {
+  color: var(--on-danger);
+}
 
 /* Shape, branch lanes and small details shared by every theme. */
 :root {
-  --radius-s: 4px; --radius-l: 8px; --shadow-pop: 0 8px 24px rgb(0 0 0 / .32);
-  --lane-muted: color-mix(in srgb, var(--muted) 75%, var(--bg)); --lane-0: var(--accent); --lane-1: var(--purple); --lane-2: var(--blue); --lane-3: var(--yellow); --lane-4: var(--red); --lane-5: var(--cyan); --lane-6: var(--green);
+  --radius-s: 4px;
+  --radius-l: 8px;
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.32);
+  --lane-muted: color-mix(in srgb, var(--muted) 75%, var(--bg));
+  --lane-0: var(--accent);
+  --lane-1: var(--purple);
+  --lane-2: var(--blue);
+  --lane-3: var(--yellow);
+  --lane-4: var(--red);
+  --lane-5: var(--cyan);
+  --lane-6: var(--green);
 }
 /* Lane colors come from themes.ts; Forktail also dims merged branches with its own grey. */
-:root[data-theme="forktail"] { --lane-muted: #6e6e73; }
-::selection { background: color-mix(in srgb, var(--accent) 38%, transparent); }
-input, textarea { caret-color: var(--accent); }
-* { scrollbar-width: thin; }
-kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: var(--radius-s); background: var(--panel); color: var(--text); font: 11px/1 var(--sans); }
+:root[data-theme="forktail"] {
+  --lane-muted: #6e6e73;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+input,
+textarea {
+  caret-color: var(--accent);
+}
+* {
+  scrollbar-width: thin;
+}
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--text);
+  font: 11px/1 var(--sans);
+}
 
-.ref-badge { --lane-border: color-mix(in srgb, var(--lane, var(--border)) 70%, transparent); }
-:root { --graph-overlay: color-mix(in srgb, var(--bg) 92%, transparent); }
+.ref-badge {
+  --lane-border: color-mix(in srgb, var(--lane, var(--border)) 70%, transparent);
+}
+:root {
+  --graph-overlay: color-mix(in srgb, var(--bg) 92%, transparent);
+}

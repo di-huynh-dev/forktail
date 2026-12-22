@@ -27,16 +27,22 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     if (fence.test(line)) {
-      flushParagraph(); flushList();
+      flushParagraph();
+      flushList();
       const code: string[] = [];
       for (index++; index < lines.length && !fence.test(lines[index]); index++) code.push(lines[index]);
       blocks.push({ kind: "code", text: code.join("\n") });
       continue;
     }
-    if (!line.trim()) { flushParagraph(); flushList(); continue; }
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
     const title = heading.exec(line);
     if (title) {
-      flushParagraph(); flushList();
+      flushParagraph();
+      flushList();
       blocks.push({ kind: "heading", level: title[1].length, text: title[2].trim() });
       continue;
     }
@@ -50,10 +56,14 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       continue;
     }
     // A plain line after a list item continues that item, as Markdown does.
-    if (list) { list.items[list.items.length - 1] += ` ${line.trim()}`; continue; }
+    if (list) {
+      list.items[list.items.length - 1] += ` ${line.trim()}`;
+      continue;
+    }
     paragraph.push(line.trim());
   }
-  flushParagraph(); flushList();
+  flushParagraph();
+  flushList();
   return blocks;
 }
 

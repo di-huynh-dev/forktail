@@ -7,9 +7,22 @@ import { formatVersion, type UpdateState } from "@/core/services/app-updater";
 import { useI18n } from "@/core/i18n/i18n";
 import type { SettingsSection } from "@/app/settings-sections";
 
-export function WorkspaceStatusBar({ branch, sync, fetchStale, backgroundFetchError, mutating, fetchRemotes, lastFetch, clock, repositoryPath, updatedAt, appUpdate, onSettings }: {
+export function WorkspaceStatusBar({
+  branch,
+  sync,
+  fetchStale,
+  backgroundFetchError,
+  mutating,
+  fetchRemotes,
+  lastFetch,
+  clock,
+  repositoryPath,
+  updatedAt,
+  appUpdate,
+  onSettings,
+}: {
   branch: string;
-  sync: { ahead: number; behind: number; published: number; } | null;
+  sync: { ahead: number; behind: number; published: number } | null;
   fetchStale: boolean;
   backgroundFetchError: string | null;
   mutating: boolean;
@@ -23,6 +36,81 @@ export function WorkspaceStatusBar({ branch, sync, fetchStale, backgroundFetchEr
 }) {
   const { t, message, locale } = useI18n();
   return (
-    <footer className="workspace-status"><span className="status-branch" style={{ "--lane": `var(--lane-${branchColorIndex(branch)})` } as CSSProperties}><Icon name="git-branch" size={12} />{branch}</span>{sync ? <span className={`status-sync${fetchStale ? " is-stale" : ""}`} title={sync.published ? `${t("repository.aheadBehind", sync)}\n${t("push.alreadyOnRemote", { count: sync.published })}` : t("repository.aheadBehind", sync)}><Icon name="arrow-up-from-line" size={11} />{sync.ahead} <Icon name="arrow-down-to-line" size={11} />{sync.behind}</span> : <span className="status-sync">{t("repository.noUpstream")}</span>}{sync && <button type="button" className={`status-fetch${fetchStale ? " is-stale" : ""}${backgroundFetchError ? " is-error" : ""}`} disabled={mutating} title={backgroundFetchError ? `${t("repository.backgroundFetchFailed")}\n${message(backgroundFetchError)}` : t(fetchStale ? "repository.fetchStaleHint" : "repository.fetchNow")} onClick={() => void fetchRemotes(null)}>{backgroundFetchError && <Icon name="triangle-alert" size={11} />}{lastFetch === null ? t("repository.neverFetched") : t("repository.lastFetch", { time: formatRelativeTime(lastFetch * 1000, locale, clock) })}</button>}<button type="button" title={t("repository.copyPath")} className="status-path" onClick={() => void navigator.clipboard.writeText(repositoryPath).then(() => showToast({ text: t("file.pathCopied") }), () => showToast({ text: t("file.error.copyPathFailed"), error: true }))}>{repositoryPath}</button><span className="status-spacer" />{updatedAt && <span title={updatedAt.toLocaleString(locale)}>{t("pipelines.updatedAt", { time: updatedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })}</span>}{appUpdate.currentVersion && <button type="button" className={`status-version${appUpdate.phase === "available" ? " is-available" : appUpdate.phase === "ready" ? " is-ready" : ""}`} title={t("updates.openAboutHint", { version: formatVersion(appUpdate.currentVersion) })} onClick={() => onSettings?.("about")}>{(appUpdate.phase === "available" || appUpdate.phase === "ready") && <span className="status-version-dot" aria-hidden="true" />}<span>{formatVersion(appUpdate.currentVersion)}</span></button>}<Icon name="folder-git-2" size={12} /><span>{t("repository.local")}</span></footer>
+    <footer className="workspace-status">
+      <span className="status-branch" style={{ "--lane": `var(--lane-${branchColorIndex(branch)})` } as CSSProperties}>
+        <Icon name="git-branch" size={12} />
+        {branch}
+      </span>
+      {sync ? (
+        <span
+          className={`status-sync${fetchStale ? " is-stale" : ""}`}
+          title={
+            sync.published
+              ? `${t("repository.aheadBehind", sync)}\n${t("push.alreadyOnRemote", { count: sync.published })}`
+              : t("repository.aheadBehind", sync)
+          }
+        >
+          <Icon name="arrow-up-from-line" size={11} />
+          {sync.ahead} <Icon name="arrow-down-to-line" size={11} />
+          {sync.behind}
+        </span>
+      ) : (
+        <span className="status-sync">{t("repository.noUpstream")}</span>
+      )}
+      {sync && (
+        <button
+          type="button"
+          className={`status-fetch${fetchStale ? " is-stale" : ""}${backgroundFetchError ? " is-error" : ""}`}
+          disabled={mutating}
+          title={
+            backgroundFetchError
+              ? `${t("repository.backgroundFetchFailed")}\n${message(backgroundFetchError)}`
+              : t(fetchStale ? "repository.fetchStaleHint" : "repository.fetchNow")
+          }
+          onClick={() => void fetchRemotes(null)}
+        >
+          {backgroundFetchError && <Icon name="triangle-alert" size={11} />}
+          {lastFetch === null
+            ? t("repository.neverFetched")
+            : t("repository.lastFetch", { time: formatRelativeTime(lastFetch * 1000, locale, clock) })}
+        </button>
+      )}
+      <button
+        type="button"
+        title={t("repository.copyPath")}
+        className="status-path"
+        onClick={() =>
+          void navigator.clipboard.writeText(repositoryPath).then(
+            () => showToast({ text: t("file.pathCopied") }),
+            () => showToast({ text: t("file.error.copyPathFailed"), error: true }),
+          )
+        }
+      >
+        {repositoryPath}
+      </button>
+      <span className="status-spacer" />
+      {updatedAt && (
+        <span title={updatedAt.toLocaleString(locale)}>
+          {t("pipelines.updatedAt", {
+            time: updatedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+          })}
+        </span>
+      )}
+      {appUpdate.currentVersion && (
+        <button
+          type="button"
+          className={`status-version${appUpdate.phase === "available" ? " is-available" : appUpdate.phase === "ready" ? " is-ready" : ""}`}
+          title={t("updates.openAboutHint", { version: formatVersion(appUpdate.currentVersion) })}
+          onClick={() => onSettings?.("about")}
+        >
+          {(appUpdate.phase === "available" || appUpdate.phase === "ready") && (
+            <span className="status-version-dot" aria-hidden="true" />
+          )}
+          <span>{formatVersion(appUpdate.currentVersion)}</span>
+        </button>
+      )}
+      <Icon name="folder-git-2" size={12} />
+      <span>{t("repository.local")}</span>
+    </footer>
   );
 }

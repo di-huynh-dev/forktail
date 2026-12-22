@@ -25,11 +25,16 @@ import {
 
 function intervalLabelKey(interval: UpdateCheckInterval): string {
   switch (interval) {
-    case "15m": return "settings.updates.intervalOption15m";
-    case "30m": return "settings.updates.intervalOption30m";
-    case "1h": return "settings.updates.intervalOption1h";
-    case "6h": return "settings.updates.intervalOption6h";
-    case "manual": return "settings.updates.intervalOptionManual";
+    case "15m":
+      return "settings.updates.intervalOption15m";
+    case "30m":
+      return "settings.updates.intervalOption30m";
+    case "1h":
+      return "settings.updates.intervalOption1h";
+    case "6h":
+      return "settings.updates.intervalOption6h";
+    case "manual":
+      return "settings.updates.intervalOptionManual";
   }
 }
 
@@ -82,10 +87,13 @@ export default function AboutSettings() {
       `Platform: ${platformLabel} (${desktop ? "Desktop" : "Browser"})`,
       `Updater: ${UPDATES_ENABLED ? appUpdate.checkInterval : "not configured"}`,
     ].join("\n");
-    void navigator.clipboard?.writeText(info).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    }).catch(() => {});
+    void navigator.clipboard
+      ?.writeText(info)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      })
+      .catch(() => {});
   };
 
   const intervalModified = appUpdate.checkInterval !== DEFAULT_UPDATE_CHECK_INTERVAL;
@@ -108,7 +116,9 @@ export default function AboutSettings() {
             <p className="about-hero-tagline">{t("settings.about.tagline")}</p>
             <div className="about-hero-links">
               <span className="about-license">{t("settings.about.license")}</span>
-              <span className="about-link-sep" aria-hidden="true">·</span>
+              <span className="about-link-sep" aria-hidden="true">
+                ·
+              </span>
               <button type="button" className="about-link-button" onClick={() => void openExternalUrl(REPO_URL)}>
                 <Icon name="github" size={12} />
                 <span>{t("settings.about.github")}</span>
@@ -131,7 +141,9 @@ export default function AboutSettings() {
         <div className="setting-row setting-row-wide" data-setting="app-updates">
           <span className="setting-text">
             <strong>{t("settings.updates.label")}</strong>
-            <small>{UPDATES_ENABLED ? `${statusHeadline} · ${lastCheckedText}` : t("settings.about.sourceBuild")}</small>
+            <small>
+              {UPDATES_ENABLED ? `${statusHeadline} · ${lastCheckedText}` : t("settings.about.sourceBuild")}
+            </small>
           </span>
           <span className="setting-control">
             <span className="setting-stack about-update-stack">
@@ -143,11 +155,19 @@ export default function AboutSettings() {
                   </button>
                 ) : appUpdate.phase === "available" && appUpdate.version ? (
                   <>
-                    <button type="button" className="settings-button primary" onClick={() => void downloadAndInstallUpdate()}>
+                    <button
+                      type="button"
+                      className="settings-button primary"
+                      onClick={() => void downloadAndInstallUpdate()}
+                    >
                       <Icon name="arrow-down-to-line" size={12} />
                       <span>{t("updates.downloadAndInstall")}</span>
                     </button>
-                    <button type="button" className="settings-button" onClick={() => void checkForUpdate({ silent: false })}>
+                    <button
+                      type="button"
+                      className="settings-button"
+                      onClick={() => void checkForUpdate({ silent: false })}
+                    >
                       {t("updates.checkNow")}
                     </button>
                   </>
@@ -161,7 +181,9 @@ export default function AboutSettings() {
                     {appUpdate.phase === "checking"
                       ? t("updates.checking")
                       : appUpdate.phase === "downloading"
-                        ? (appUpdate.percent !== null ? t("updates.downloadingPercent", { percent: appUpdate.percent }) : t("updates.downloading"))
+                        ? appUpdate.percent !== null
+                          ? t("updates.downloadingPercent", { percent: appUpdate.percent })
+                          : t("updates.downloading")
                         : t("updates.checkForUpdates")}
                   </button>
                 )}
@@ -170,13 +192,19 @@ export default function AboutSettings() {
                 </button>
               </span>
               {appUpdate.phase === "error" && appUpdate.error && (
-                <small className="setting-error" role="alert">{appUpdate.error}</small>
+                <small className="setting-error" role="alert">
+                  {appUpdate.error}
+                </small>
               )}
             </span>
           </span>
         </div>
 
-        <div hidden={!UPDATES_ENABLED} className={`setting-row${intervalModified ? " is-modified" : ""}`} data-setting="update-check-interval">
+        <div
+          hidden={!UPDATES_ENABLED}
+          className={`setting-row${intervalModified ? " is-modified" : ""}`}
+          data-setting="update-check-interval"
+        >
           <span className="setting-text">
             <strong>{t("settings.updates.interval")}</strong>
             <small>{t("settings.updates.intervalDescription")}</small>
@@ -193,14 +221,17 @@ export default function AboutSettings() {
                 <Icon name="undo-2" size={13} />
               </button>
             )}
-            <select disabled={!UPDATES_ENABLED}
+            <select
+              disabled={!UPDATES_ENABLED}
               className="settings-select"
               aria-label={t("settings.updates.interval")}
               value={appUpdate.checkInterval}
               onChange={(event) => setUpdateCheckInterval(event.target.value as UpdateCheckInterval)}
             >
               {UPDATE_CHECK_INTERVALS.map((interval) => (
-                <option key={interval} value={interval}>{t(intervalLabelKey(interval))}</option>
+                <option key={interval} value={interval}>
+                  {t(intervalLabelKey(interval))}
+                </option>
               ))}
             </select>
           </span>
@@ -211,7 +242,9 @@ export default function AboutSettings() {
             <strong>{t("settings.about.environment")}</strong>
             <small className="about-env-line">
               {desktop && UPDATES_ENABLED && <Icon name="shield-check" size={12} />}
-              <span>{platformLabel} · {t(desktop ? "settings.about.environmentDesktop" : "settings.about.environmentWeb")}</span>
+              <span>
+                {platformLabel} · {t(desktop ? "settings.about.environmentDesktop" : "settings.about.environmentWeb")}
+              </span>
             </small>
           </span>
           <span className="setting-control">

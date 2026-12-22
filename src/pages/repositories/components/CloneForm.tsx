@@ -12,7 +12,6 @@ import { CloneLocationFields } from "./CloneLocationFields";
 import { CloneDestinationPreview } from "./CloneDestinationPreview";
 import { CloneAdvancedOptions } from "./CloneAdvancedOptions";
 
-
 const EMPTY_DRAFT: CloneDraft = {
   url: "",
   parent: "",
@@ -75,17 +74,18 @@ export default function CloneForm({
   const logRef = useRef<HTMLDivElement>(null);
 
   const savedParent = useMemo(() => {
-    try { return localStorage.getItem("forktail.lastCloneParent"); } catch { return null; }
+    try {
+      return localStorage.getItem("forktail.lastCloneParent");
+    } catch {
+      return null;
+    }
   }, []);
-  const parentSuggestions = useMemo(
-    () => recentParentFolders(recentPaths, savedParent, 4),
-    [recentPaths, savedParent],
-  );
+  const parentSuggestions = useMemo(() => recentParentFolders(recentPaths, savedParent, 4), [recentPaths, savedParent]);
 
   // Pre-fill destination folder from last used or most recent repo parent when empty.
   useEffect(() => {
     if (!draft.parent && parentSuggestions.length > 0) {
-      onDraftChange((current) => current.parent ? current : { ...current, parent: parentSuggestions[0] });
+      onDraftChange((current) => (current.parent ? current : { ...current, parent: parentSuggestions[0] }));
     }
   }, [draft.parent, parentSuggestions, onDraftChange]);
 
@@ -118,11 +118,19 @@ export default function CloneForm({
     }
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void repositoriesApi.checkDestination({ parent, name })
-        .then((result) => { if (!cancelled) setDestCheck(result); })
-        .catch(() => { if (!cancelled) setDestCheck(null); });
+      void repositoriesApi
+        .checkDestination({ parent, name })
+        .then((result) => {
+          if (!cancelled) setDestCheck(result);
+        })
+        .catch(() => {
+          if (!cancelled) setDestCheck(null);
+        });
     }, 150);
-    return () => { cancelled = true; window.clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [desktop, mode, activeClone, draft.parent, draft.name]);
 
   async function browse() {
@@ -147,29 +155,44 @@ export default function CloneForm({
       activeClone.percent !== null ? `${activeClone.percent}%` : null,
       activeClone.received,
       activeClone.speed,
-    ].filter(Boolean).join(" · ");
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const showLiveLine = activeClone.detail && activeClone.logs[activeClone.logs.length - 1] !== activeClone.detail;
 
     return (
-      <CloneProgress activeClone={activeClone} now={now} phaseKey={phaseKey} stats={stats} showLog={showLog} setShowLog={setShowLog} logRef={logRef} showLiveLine={showLiveLine} onCancelClone={onCancelClone} onContinueInBackground={onContinueInBackground} />
+      <CloneProgress
+        activeClone={activeClone}
+        now={now}
+        phaseKey={phaseKey}
+        stats={stats}
+        showLog={showLog}
+        setShowLog={setShowLog}
+        logRef={logRef}
+        showLiveLine={showLiveLine}
+        onCancelClone={onCancelClone}
+        onContinueInBackground={onContinueInBackground}
+      />
     );
   }
 
   const badge = mode === "clone" ? parseCloneUrlBadge(draft.url) : null;
   const destBlocked = destCheck?.status === "exists" || destCheck?.status === "invalidName";
-  const destClass = destCheck?.status === "exists" || destCheck?.status === "invalidName"
-    ? " is-error"
-    : destCheck?.status === "parentMissing"
-      ? " is-warning"
-      : "";
-  const canSubmit = desktop
-    && !busy
-    && !initializing
-    && !browsing
-    && !destBlocked
-    && Boolean(draft.parent.trim())
-    && Boolean(draft.name.trim())
-    && Boolean(mode === "init" ? draft.initBranch.trim() : draft.url.trim());
+  const destClass =
+    destCheck?.status === "exists" || destCheck?.status === "invalidName"
+      ? " is-error"
+      : destCheck?.status === "parentMissing"
+        ? " is-warning"
+        : "";
+  const canSubmit =
+    desktop &&
+    !busy &&
+    !initializing &&
+    !browsing &&
+    !destBlocked &&
+    Boolean(draft.parent.trim()) &&
+    Boolean(draft.name.trim()) &&
+    Boolean(mode === "init" ? draft.initBranch.trim() : draft.url.trim());
   const visibleError = mode === "clone" ? error || initError : initError;
   const normalizedParent = draft.parent.trim().replace(/[\\/]+$/, "");
 
@@ -196,7 +219,11 @@ export default function CloneForm({
           }
           setInitializing(true);
           try {
-            try { localStorage.setItem("forktail.lastCloneParent", draft.parent.trim()); } catch { /* ignore */ }
+            try {
+              localStorage.setItem("forktail.lastCloneParent", draft.parent.trim());
+            } catch {
+              /* ignore */
+            }
             const repository = await repositoriesApi.init({
               parent: draft.parent.trim(),
               name: draft.name.trim(),
@@ -248,7 +275,17 @@ export default function CloneForm({
               </div>
             )}
 
-            <CloneLocationFields draft={draft} clearError={clearError} onDraftChange={onDraftChange} browsing={browsing} desktop={desktop} browse={browse} parentSuggestions={parentSuggestions} normalizedParent={normalizedParent} mode={mode} />
+            <CloneLocationFields
+              draft={draft}
+              clearError={clearError}
+              onDraftChange={onDraftChange}
+              browsing={browsing}
+              desktop={desktop}
+              browse={browse}
+              parentSuggestions={parentSuggestions}
+              normalizedParent={normalizedParent}
+              mode={mode}
+            />
 
             {mode === "init" && (
               <div className="clone-field">
@@ -262,31 +299,45 @@ export default function CloneForm({
                   autoComplete="off"
                   spellCheck={false}
                 />
-                <p className="hint" style={{ marginTop: 2 }}>{t("init.description")}</p>
+                <p className="hint" style={{ marginTop: 2 }}>
+                  {t("init.description")}
+                </p>
               </div>
             )}
 
-            <CloneDestinationPreview destClass={destClass} normalizedParent={normalizedParent} draft={draft} mode={mode} destCheck={destCheck} />
+            <CloneDestinationPreview
+              destClass={destClass}
+              normalizedParent={normalizedParent}
+              draft={draft}
+              mode={mode}
+              destCheck={destCheck}
+            />
 
-            {mode === "clone" && (
-              <CloneAdvancedOptions draft={draft} onDraftChange={onDraftChange} />
-            )}
+            {mode === "clone" && <CloneAdvancedOptions draft={draft} onDraftChange={onDraftChange} />}
 
             <div className="clone-footer">
               <span className="clone-footer-note">{t("clone.opensInNewTab")}</span>
               <div className="clone-footer-actions">
-                <button type="button" onClick={onBack}>{t("common.cancel")}</button>
+                <button type="button" onClick={onBack}>
+                  {t("common.cancel")}
+                </button>
                 <button className="primary" type="submit" disabled={!canSubmit}>
                   <Icon name={mode === "init" ? "file-plus" : "arrow-down-to-line"} size={14} />
                   {mode === "init"
-                    ? initializing ? t("init.initializing") : t("init.createRepository")
+                    ? initializing
+                      ? t("init.initializing")
+                      : t("init.createRepository")
                     : t("clone.title")}
                 </button>
               </div>
             </div>
           </fieldset>
         </div>
-        {visibleError && <p className="error" role="alert">{message(visibleError)}</p>}
+        {visibleError && (
+          <p className="error" role="alert">
+            {message(visibleError)}
+          </p>
+        )}
       </form>
     </div>
   );

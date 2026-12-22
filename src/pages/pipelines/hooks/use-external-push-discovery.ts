@@ -2,7 +2,14 @@ import { useEffect } from "react";
 import gitApi from "@/core/services/git.api";
 import pipelinesApi from "../services/api";
 import { isTauri } from "@/libs/tauri/tauri-core";
-import { accountPushPipelines, type GitLabConnection, gitLabError, gitlabNotificationPreferences, type GitLabRemote, type PipelinePage } from "@/core/gitlab/gitlab";
+import {
+  accountPushPipelines,
+  type GitLabConnection,
+  gitLabError,
+  gitlabNotificationPreferences,
+  type GitLabRemote,
+  type PipelinePage,
+} from "@/core/gitlab/gitlab";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import { watchDiscovered } from "../services/gitlab-notifications";
 
@@ -48,13 +55,19 @@ export function useExternalPushDiscovery(path: string) {
             let pageNumber: number | null = 1;
             do {
               const page: PipelinePage = await pipelinesApi.gitlabPipelines({
-                target, pageNumber, reference: "", status: "", discovery,
+                target,
+                pageNumber,
+                reference: "",
+                status: "",
+                discovery,
               });
               if (stopped) return;
               watchDiscovered(target, remote.project, accountPushPipelines(page.items, username, since));
               const last = page.items[page.items.length - 1];
-              pageNumber = last && Date.parse(last.created_at) >= since && page.nextPage && page.nextPage > pageNumber
-                ? page.nextPage : null;
+              pageNumber =
+                last && Date.parse(last.created_at) >= since && page.nextPage && page.nextPage > pageNumber
+                  ? page.nextPage
+                  : null;
             } while (pageNumber !== null);
             // Overlap requests to catch pipelines indexed after their creation time.
             cursors.set(project, Math.max(started, before - 10000));
@@ -72,6 +85,9 @@ export function useExternalPushDiscovery(path: string) {
     }
 
     timer = window.setTimeout(check, 30000);
-    return () => { stopped = true; window.clearTimeout(timer); };
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
   }, [path, enabled, accounts, bindings]);
 }

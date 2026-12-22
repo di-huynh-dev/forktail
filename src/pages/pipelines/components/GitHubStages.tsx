@@ -100,7 +100,9 @@ export function GitHubStagesDag({
           <section className="pipeline-stage" key={stage} aria-label={stage}>
             <div className="pipeline-stage-head">
               <h4>{stage}</h4>
-              <span className="pipeline-stage-count">{done}/{jobs.length}</span>
+              <span className="pipeline-stage-count">
+                {done}/{jobs.length}
+              </span>
             </div>
             {jobs.map((job) => (
               <GitHubJobCard

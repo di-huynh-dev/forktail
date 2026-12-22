@@ -2,11 +2,20 @@ import { useMemo } from "react";
 import type { Commit, GitRef } from "@/core/types/git.types";
 import type { GraphRow } from "@/core/git/graph";
 
-export function useOffscreenStrands({ viewport, rowHeight, nodes, layout, positions, strandTips, names, allRefs }: {
-  viewport: { top: number; height: number; width: number; };
+export function useOffscreenStrands({
+  viewport,
+  rowHeight,
+  nodes,
+  layout,
+  positions,
+  strandTips,
+  names,
+  allRefs,
+}: {
+  viewport: { top: number; height: number; width: number };
   rowHeight: number;
-  nodes: (Commit | { id: string; parents: string[]; })[];
-  layout: { rows: GraphRow[]; lanes: number; };
+  nodes: (Commit | { id: string; parents: string[] })[];
+  layout: { rows: GraphRow[]; lanes: number };
   positions: Map<string, number>;
   strandTips: Map<number, number>;
   names: Map<number, string>;
@@ -28,7 +37,12 @@ export function useOffscreenStrands({ viewport, rowHeight, nodes, layout, positi
         seen.add(parent.color);
         // A line with no branch at its tip still gets a handle: its tag, or the tip's short SHA.
         const tip = strandTips.get(parent.color) ?? -1;
-        const name = names.get(parent.color) ?? (tip < 0 ? undefined : allRefs.get(nodes[tip].id)?.find((reference) => reference.kind === "tag")?.name ?? (nodes[tip].id === "work-in-progress" ? undefined : nodes[tip].id.slice(0, 7)));
+        const name =
+          names.get(parent.color) ??
+          (tip < 0
+            ? undefined
+            : (allRefs.get(nodes[tip].id)?.find((reference) => reference.kind === "tag")?.name ??
+              (nodes[tip].id === "work-in-progress" ? undefined : nodes[tip].id.slice(0, 7))));
         if (name !== undefined) items.push({ strand: parent.color, name, tip, lane: parent.via });
       }
     }

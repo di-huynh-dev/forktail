@@ -16,12 +16,18 @@ function LogText({ span }: { span: LogSpan }) {
     style.dim && "log-dim",
     style.italic && "log-italic",
     style.underline && "log-underline",
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
   const inline: CSSProperties = {
     color: typeof style.fg === "string" ? style.fg : undefined,
     backgroundColor: typeof style.bg === "string" ? style.bg : undefined,
   };
-  return <span className={classes || undefined} style={inline.color || inline.backgroundColor ? inline : undefined}>{span.text}</span>;
+  return (
+    <span className={classes || undefined} style={inline.color || inline.backgroundColor ? inline : undefined}>
+      {span.text}
+    </span>
+  );
 }
 
 function sectionDuration(seconds: number) {
@@ -64,7 +70,9 @@ export default function GitLabJobLog({
   const output = useRef<HTMLPreElement>(null);
   const lines = useMemo(() => (log ? parseJobLog(log.text) : []), [log?.text]);
   const collapsed = new Set(
-    lines.flatMap((line) => (line.header && line.header.collapsed !== toggled.has(line.header.id) ? [line.header.id] : [])),
+    lines.flatMap((line) =>
+      line.header && line.header.collapsed !== toggled.has(line.header.id) ? [line.header.id] : [],
+    ),
   );
   useEffect(() => {
     if (follow && output.current) output.current.scrollTop = output.current.scrollHeight;
@@ -83,11 +91,19 @@ export default function GitLabJobLog({
     if (!needle) return;
     let targetIndex = lines.findIndex((line) => line.header && line.header.name.toLowerCase().includes(needle));
     if (targetIndex < 0) {
-      targetIndex = lines.findIndex((line) => line.spans.map((s) => s.text).join("").toLowerCase().includes(needle));
+      targetIndex = lines.findIndex((line) =>
+        line.spans
+          .map((s) => s.text)
+          .join("")
+          .toLowerCase()
+          .includes(needle),
+      );
     }
     if (targetIndex < 0) return;
     const targetLine = lines[targetIndex];
-    const toExpand = [...targetLine.sections, ...(targetLine.header ? [targetLine.header.id] : [])].filter((id) => collapsed.has(id));
+    const toExpand = [...targetLine.sections, ...(targetLine.header ? [targetLine.header.id] : [])].filter((id) =>
+      collapsed.has(id),
+    );
     if (toExpand.length) {
       setToggled((current) => {
         const next = new Set(current);
@@ -140,7 +156,13 @@ export default function GitLabJobLog({
                 <input type="checkbox" checked={follow} onChange={(event) => setFollow(event.target.checked)} />
                 {t("jobLog.follow")}
               </label>
-              <button type="button" className="job-log-btn" disabled={!lines.length} onClick={() => void copyLog()} title={t("jobLog.copy")}>
+              <button
+                type="button"
+                className="job-log-btn"
+                disabled={!lines.length}
+                onClick={() => void copyLog()}
+                title={t("jobLog.copy")}
+              >
                 <Icon name="copy" size={11} />
                 {t("jobLog.copy")}
               </button>
@@ -150,13 +172,28 @@ export default function GitLabJobLog({
             <Icon name="refresh-cw" size={11} />
             {t("jobLog.refresh")}
           </button>
-          <button type="button" className="icon-button job-log-close" onClick={onClose} aria-label={t("jobLog.close")} title={t("jobLog.close")}>
+          <button
+            type="button"
+            className="icon-button job-log-close"
+            onClick={onClose}
+            aria-label={t("jobLog.close")}
+            title={t("jobLog.close")}
+          >
             <Icon name="x" size={12} />
           </button>
         </div>
       </header>
-      {showError && error && <p className="gitlab-error" role="alert">{t(`${errorPrefix}.error.${error.code}`)}</p>}
-      {log?.truncated && <p className="job-log-notice"><Icon name="info" size={12} />{t("jobLog.truncated")}</p>}
+      {showError && error && (
+        <p className="gitlab-error" role="alert">
+          {t(`${errorPrefix}.error.${error.code}`)}
+        </p>
+      )}
+      {log?.truncated && (
+        <p className="job-log-notice">
+          <Icon name="info" size={12} />
+          {t("jobLog.truncated")}
+        </p>
+      )}
       {showLiveSteps && steps ? (
         <div className="job-live-steps" aria-busy={busy}>
           <p className="job-live-steps-note">
@@ -230,21 +267,32 @@ export default function GitLabJobLog({
                   const section = line.header;
                   const closed = section ? collapsed.has(section.id) : false;
                   return (
-                    <span key={index} className={section ? "log-line log-section-header" : "log-line"} data-line={index + 1}>
+                    <span
+                      key={index}
+                      className={section ? "log-line log-section-header" : "log-line"}
+                      data-line={index + 1}
+                    >
                       {section && (
                         <button
                           type="button"
                           className="log-section-toggle"
                           aria-expanded={!closed}
-                          aria-label={t(closed ? "jobLog.expandSection" : "jobLog.collapseSection", { name: section.name })}
+                          aria-label={t(closed ? "jobLog.expandSection" : "jobLog.collapseSection", {
+                            name: section.name,
+                          })}
                           onClick={() => toggle(section.id)}
                         >
                           <Icon name="chevron-down" size={11} />
                         </button>
                       )}
-                      {line.spans.map((span, position) => <LogText key={position} span={span} />)}
+                      {line.spans.map((span, position) => (
+                        <LogText key={position} span={span} />
+                      ))}
                       {section?.end != null && (
-                        <span className="log-section-duration" data-duration={sectionDuration(Math.max(0, section.end - section.start))} />
+                        <span
+                          className="log-section-duration"
+                          data-duration={sectionDuration(Math.max(0, section.end - section.start))}
+                        />
                       )}
                       {"\n"}
                     </span>

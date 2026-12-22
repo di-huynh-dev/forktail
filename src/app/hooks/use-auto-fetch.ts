@@ -7,7 +7,21 @@ let backgroundFetchRunning = false;
 // Counters older than this read as possibly stale.
 const staleFetchSeconds = 15 * 60;
 
-export function useAutoFetch({ active, bare, autoFetchMinutes, operation, mutating, history, lastFetch, lastAttempt, repositoryPath, autoPrune, setBackgroundFetchError, onRefresh, clock }: {
+export function useAutoFetch({
+  active,
+  bare,
+  autoFetchMinutes,
+  operation,
+  mutating,
+  history,
+  lastFetch,
+  lastAttempt,
+  repositoryPath,
+  autoPrune,
+  setBackgroundFetchError,
+  onRefresh,
+  clock,
+}: {
   active: boolean;
   bare: boolean;
   autoFetchMinutes: number;
@@ -29,13 +43,30 @@ export function useAutoFetch({ active, bare, autoFetchMinutes, operation, mutati
     if (!active || bare || !autoFetchMinutes || backgroundFetchRunning || operation.current || mutating) return;
     if (!history?.refs.some((reference) => reference.kind === "remote")) return;
     const interval = autoFetchMinutes * 60_000;
-    if ((lastFetch !== null && Date.now() - lastFetch * 1000 < interval) || Date.now() - lastAttempt.current < interval) return;
-    backgroundFetchRunning = true; lastAttempt.current = Date.now();
+    if ((lastFetch !== null && Date.now() - lastFetch * 1000 < interval) || Date.now() - lastAttempt.current < interval)
+      return;
+    backgroundFetchRunning = true;
+    lastAttempt.current = Date.now();
     // A remote that fails does not stop the others; the failure stays visible in the status bar.
-    gitApi.fetch({ path: repositoryPath, remote: null, prune: autoPrune }).then(() => setBackgroundFetchError(null), (error) => setBackgroundFetchError(String(error))).finally(() => { backgroundFetchRunning = false; onRefresh(); });
+    gitApi
+      .fetch({ path: repositoryPath, remote: null, prune: autoPrune })
+      .then(
+        () => setBackgroundFetchError(null),
+        (error) => setBackgroundFetchError(String(error)),
+      )
+      .finally(() => {
+        backgroundFetchRunning = false;
+        onRefresh();
+      });
   };
-  useEffect(() => { autoFetch.current(); }, [active, clock, lastFetch, autoFetchMinutes, history]);
-  useEffect(() => { const focus = () => autoFetch.current(); window.addEventListener("focus", focus); return () => window.removeEventListener("focus", focus); }, []);
+  useEffect(() => {
+    autoFetch.current();
+  }, [active, clock, lastFetch, autoFetchMinutes, history]);
+  useEffect(() => {
+    const focus = () => autoFetch.current();
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, []);
   const fetchAge = lastFetch === null ? null : clock / 1000 - lastFetch;
   const fetchStale = fetchAge === null || fetchAge > staleFetchSeconds;
   return { fetchStale };

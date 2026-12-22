@@ -1,12 +1,32 @@
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import { type WorkflowDefinition, type WorkflowRunSnapshot, type WorkflowTemplateKey, workflowChainNodes } from "../utils/workflows";
+import {
+  type WorkflowDefinition,
+  type WorkflowRunSnapshot,
+  type WorkflowTemplateKey,
+  workflowChainNodes,
+} from "../utils/workflows";
 import { formatRelativeTime } from "@/core/utils/relative-time";
 import { branchColorIndex } from "@/core/git/graph";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import type { PanelMode } from "../types/workflows.types";
 
-export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelectedWorkflowId, setMode, resumePaused, abortActive, loading, workflows, openNewWorkflow, toggleFavorite, openEditWorkflow, removeWorkflow, openPreflight }: {
+export function WorkflowList({
+  runSnapshot,
+  onOpenConflicts,
+  runBusy,
+  setSelectedWorkflowId,
+  setMode,
+  resumePaused,
+  abortActive,
+  loading,
+  workflows,
+  openNewWorkflow,
+  toggleFavorite,
+  openEditWorkflow,
+  removeWorkflow,
+  openPreflight,
+}: {
   runSnapshot: WorkflowRunSnapshot | null;
   onOpenConflicts: () => void;
   runBusy: boolean;
@@ -40,17 +60,9 @@ export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelecte
           >
             <div className="workflows-active-info">
               <span className="workflows-active-title">
-                <Icon
-                  name={
-                    runSnapshot.status === "pausedConflict"
-                      ? "triangle-alert"
-                      : "zap"
-                  }
-                  size={14}
-                />
+                <Icon name={runSnapshot.status === "pausedConflict" ? "triangle-alert" : "zap"} size={14} />
                 <span>
-                  {runSnapshot.workflowName} —{" "}
-                  {t(`workflows.status.${runSnapshot.status}`)}
+                  {runSnapshot.workflowName} — {t(`workflows.status.${runSnapshot.status}`)}
                 </span>
               </span>
               <span className="workflows-active-sub">
@@ -58,21 +70,17 @@ export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelecte
                   ? t("workflows.conflictHint", {
                       count: runSnapshot.conflictFiles.length,
                     })
-                  : runSnapshot.error ??
+                  : (runSnapshot.error ??
                     t("workflows.stepProgress", {
                       current: runSnapshot.currentStep + 1,
                       total: runSnapshot.steps.length,
-                    })}
+                    }))}
               </span>
             </div>
             <div className="workflows-active-actions">
               {runSnapshot.status === "pausedConflict" && (
                 <>
-                  <button
-                    type="button"
-                    className="workflows-btn"
-                    onClick={onOpenConflicts}
-                  >
+                  <button type="button" className="workflows-btn" onClick={onOpenConflicts}>
                     {t("workflows.openConflicts")}
                   </button>
                   <button
@@ -124,9 +132,7 @@ export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelecte
               onClick={() => openNewWorkflow("promote-int-main")}
             >
               <span className="workflow-template-title">dev → int → main + Tag</span>
-              <span className="workflow-template-desc">
-                {t("workflows.template.promoteIntMain")}
-              </span>
+              <span className="workflow-template-desc">{t("workflows.template.promoteIntMain")}</span>
             </button>
             <button
               type="button"
@@ -134,19 +140,11 @@ export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelecte
               onClick={() => openNewWorkflow("promote-uat-prod")}
             >
               <span className="workflow-template-title">dev → uat → prod</span>
-              <span className="workflow-template-desc">
-                {t("workflows.template.promoteUatProd")}
-              </span>
+              <span className="workflow-template-desc">{t("workflows.template.promoteUatProd")}</span>
             </button>
-            <button
-              type="button"
-              className="workflow-template-card"
-              onClick={() => openNewWorkflow("quick-tag")}
-            >
+            <button type="button" className="workflow-template-card" onClick={() => openNewWorkflow("quick-tag")}>
               <span className="workflow-template-title">Release Tag SemVer</span>
-              <span className="workflow-template-desc">
-                {t("workflows.template.quickTag")}
-              </span>
+              <span className="workflow-template-desc">{t("workflows.template.quickTag")}</span>
             </button>
           </div>
         </div>
@@ -172,41 +170,26 @@ export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelecte
                         <span className="workflow-name">{wf.name}</span>
                         <span
                           className={`workflow-scope-badge${
-                            wf.scope === "shared"
-                              ? " is-shared"
-                              : wf.scope === "global"
-                                ? " is-global"
-                                : ""
+                            wf.scope === "shared" ? " is-shared" : wf.scope === "global" ? " is-global" : ""
                           }`}
                         >
-                          {wf.scope === "shared"
-                            ? ".forktail/workflows.json"
-                            : t(`workflows.scope.${wf.scope}`)}
+                          {wf.scope === "shared" ? ".forktail/workflows.json" : t(`workflows.scope.${wf.scope}`)}
                         </span>
                       </div>
                       <div className="workflow-sub">
                         <span>{t("workflows.stepsCount", { count: wf.steps.length })}</span>
-                        {wf.guardrails.autoStash && (
-                          <span>· {t("workflows.guardrails.autoStashShort")}</span>
-                        )}
-                        {wf.guardrails.restoreBranch && (
-                          <span>· {t("workflows.guardrails.restoreBranchShort")}</span>
-                        )}
+                        {wf.guardrails.autoStash && <span>· {t("workflows.guardrails.autoStashShort")}</span>}
+                        {wf.guardrails.restoreBranch && <span>· {t("workflows.guardrails.restoreBranchShort")}</span>}
                         {wf.lastRunAt && (
                           <span>
-                            · {t("workflows.lastRun")}{" "}
-                            {formatRelativeTime(wf.lastRunAt * 1000, locale)}
+                            · {t("workflows.lastRun")} {formatRelativeTime(wf.lastRunAt * 1000, locale)}
                           </span>
                         )}
                       </div>
                     </div>
 
                     <div className="workflow-card-actions">
-                      <button
-                        type="button"
-                        className="workflows-btn sm"
-                        onClick={() => openEditWorkflow(wf)}
-                      >
+                      <button type="button" className="workflows-btn sm" onClick={() => openEditWorkflow(wf)}>
                         <Icon name="square-pen" size={12} />
                         <span>{t("common.edit")}</span>
                       </button>
@@ -233,7 +216,10 @@ export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelecte
                   {chain.length > 0 && (
                     <div className="workflow-chain">
                       {chain.map((node, idx) => (
-                        <span key={`${node.kind}-${node.label}-${idx}`} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <span
+                          key={`${node.kind}-${node.label}-${idx}`}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                        >
                           {idx > 0 && <span className="workflow-arrow">→</span>}
                           <span
                             className={`workflow-node ${node.kind}`}
@@ -261,25 +247,13 @@ export function WorkflowList({ runSnapshot, onOpenConflicts, runBusy, setSelecte
             <span className="workflow-hint" style={{ alignSelf: "center", marginRight: 4 }}>
               {t("workflows.fromTemplate")}:
             </span>
-            <button
-              type="button"
-              className="workflows-btn sm"
-              onClick={() => openNewWorkflow("promote-int-main")}
-            >
+            <button type="button" className="workflows-btn sm" onClick={() => openNewWorkflow("promote-int-main")}>
               + dev → int → main + Tag
             </button>
-            <button
-              type="button"
-              className="workflows-btn sm"
-              onClick={() => openNewWorkflow("promote-uat-prod")}
-            >
+            <button type="button" className="workflows-btn sm" onClick={() => openNewWorkflow("promote-uat-prod")}>
               + dev → uat → prod
             </button>
-            <button
-              type="button"
-              className="workflows-btn sm"
-              onClick={() => openNewWorkflow("quick-tag")}
-            >
+            <button type="button" className="workflows-btn sm" onClick={() => openNewWorkflow("quick-tag")}>
               + Release Tag SemVer
             </button>
           </div>

@@ -7,12 +7,24 @@ import { updateGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import { saveSelection } from "../utils/pipeline-selection";
 import { gitHubError } from "../utils/github";
 
-export function useProviderConnect({ detectedProvider, activeRemote, primaryRawRemote, repositoryPath, setPickedRemote, mounted, visible, remotesLoaded, connected, ghConnected, focused }: {
+export function useProviderConnect({
+  detectedProvider,
+  activeRemote,
+  primaryRawRemote,
+  repositoryPath,
+  setPickedRemote,
+  mounted,
+  visible,
+  remotesLoaded,
+  connected,
+  ghConnected,
+  focused,
+}: {
   detectedProvider: PipelineProvider | null;
   activeRemote: UnifiedRemote | undefined;
-  primaryRawRemote: { name: string; host: string; project: string; };
+  primaryRawRemote: { name: string; host: string; project: string };
   repositoryPath: string;
-  setPickedRemote: Dispatch<SetStateAction<{ provider: PipelineProvider; remote: string; } | null>>;
+  setPickedRemote: Dispatch<SetStateAction<{ provider: PipelineProvider; remote: string } | null>>;
   mounted: RefObject<boolean>;
   visible: boolean;
   remotesLoaded: boolean;
@@ -45,7 +57,9 @@ export function useProviderConnect({ detectedProvider, activeRemote, primaryRawR
       const url = new URL(normalizeInstance(connectUrl));
       if (connectProvider === "github") return `gh auth login --hostname '${url.hostname}' --web`;
       return `glab auth login --hostname '${url.hostname}' --web${url.port ? ` --api-host '${url.host}' --api-protocol https` : ""}`;
-    } catch { return ""; }
+    } catch {
+      return "";
+    }
   })();
 
   function switchConnectProvider(next: PipelineProvider) {
@@ -65,25 +79,36 @@ export function useProviderConnect({ detectedProvider, activeRemote, primaryRawR
   async function quickConnect(silent = false) {
     if (connectBusy) return;
     let normalized: string;
-    try { normalized = normalizeInstance(connectUrl); }
-    catch { if (!silent) setConnectError(`${connectProvider}.error.invalid_instance`); return; }
+    try {
+      normalized = normalizeInstance(connectUrl);
+    } catch {
+      if (!silent) setConnectError(`${connectProvider}.error.invalid_instance`);
+      return;
+    }
     setConnectBusy(true);
     if (!silent) setConnectError(null);
     try {
-      const remoteToBind = (!activeRemote && primaryRawRemote)
-        ? primaryRawRemote.name
-        : (activeRemote && activeRemote.provider === connectProvider ? activeRemote.name : null);
+      const remoteToBind =
+        !activeRemote && primaryRawRemote
+          ? primaryRawRemote.name
+          : activeRemote && activeRemote.provider === connectProvider
+            ? activeRemote.name
+            : null;
       if (connectProvider === "github") {
         const user = await pipelinesApi.githubConnection({ instance: normalized });
         updateGitHubPreferences((value) => {
           const prevRepo = value.repositories[repositoryPath];
           const shouldBind = Boolean(remoteToBind && (!activeRemote || activeRemote.instance !== normalized));
-          const nextRepo = shouldBind && remoteToBind
-            ? { remote: remoteToBind, bindings: { ...prevRepo?.bindings, [remoteToBind]: normalized } }
-            : prevRepo;
+          const nextRepo =
+            shouldBind && remoteToBind
+              ? { remote: remoteToBind, bindings: { ...prevRepo?.bindings, [remoteToBind]: normalized } }
+              : prevRepo;
           return {
             ...value,
-            connections: [...value.connections.filter((c) => c.instance !== normalized), { instance: normalized, ...user }],
+            connections: [
+              ...value.connections.filter((c) => c.instance !== normalized),
+              { instance: normalized, ...user },
+            ],
             repositories: nextRepo ? { ...value.repositories, [repositoryPath]: nextRepo } : value.repositories,
           };
         });
@@ -92,12 +117,16 @@ export function useProviderConnect({ detectedProvider, activeRemote, primaryRawR
         updateGitLabPreferences((value) => {
           const prevRepo = value.repositories[repositoryPath];
           const shouldBind = Boolean(remoteToBind && (!activeRemote || activeRemote.instance !== normalized));
-          const nextRepo = shouldBind && remoteToBind
-            ? { remote: remoteToBind, bindings: { ...prevRepo?.bindings, [remoteToBind]: normalized } }
-            : prevRepo;
+          const nextRepo =
+            shouldBind && remoteToBind
+              ? { remote: remoteToBind, bindings: { ...prevRepo?.bindings, [remoteToBind]: normalized } }
+              : prevRepo;
           return {
             ...value,
-            connections: [...value.connections.filter((c) => c.instance !== normalized), { instance: normalized, ...user }],
+            connections: [
+              ...value.connections.filter((c) => c.instance !== normalized),
+              { instance: normalized, ...user },
+            ],
             repositories: nextRepo ? { ...value.repositories, [repositoryPath]: nextRepo } : value.repositories,
           };
         });
@@ -135,5 +164,17 @@ export function useProviderConnect({ detectedProvider, activeRemote, primaryRawR
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [onboardingVisible, connectProvider, connectUrl, repositoryPath, activeRemote?.name, activeRemote?.instance]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { connectProvider, setConnectProviderTouched, connectUrl, setConnectUrl, setConnectUrlTouched, connectBusy, connectError, setConnectError, connectLoginCommand, switchConnectProvider, quickConnect };
+  return {
+    connectProvider,
+    setConnectProviderTouched,
+    connectUrl,
+    setConnectUrl,
+    setConnectUrlTouched,
+    connectBusy,
+    connectError,
+    setConnectError,
+    connectLoginCommand,
+    switchConnectProvider,
+    quickConnect,
+  };
 }

@@ -10,13 +10,37 @@ import type { PanelPreferences } from "@/app/utils/panel-preferences";
 import type { ActiveCloneJob } from "@/pages/repositories/utils/clone-helpers";
 import type { SettingsSection } from "@/app/settings-sections";
 
-export function AppHeader({ session, groups, busy, switchGroup, activate, setGroupDialog, tabs, tabStatus, showOpen, busyPaths, closeTab, fetchRepositories, panelPreferences, setPanelPreferences, activeClone, openMode, setOpenMode, setShowOpen, repository, desktop, appUpdate, runUpdateDownload, openSettings }: {
+export function AppHeader({
+  session,
+  groups,
+  busy,
+  switchGroup,
+  activate,
+  setGroupDialog,
+  tabs,
+  tabStatus,
+  showOpen,
+  busyPaths,
+  closeTab,
+  fetchRepositories,
+  panelPreferences,
+  setPanelPreferences,
+  activeClone,
+  openMode,
+  setOpenMode,
+  setShowOpen,
+  repository,
+  desktop,
+  appUpdate,
+  runUpdateDownload,
+  openSettings,
+}: {
   session: RepositoryTabsState;
   groups: RepoGroups;
   busy: boolean;
   switchGroup: (id: string | null) => Promise<void>;
   activate: (path: string) => void;
-  setGroupDialog: Dispatch<SetStateAction<{ group: RepoGroup | null; } | null>>;
+  setGroupDialog: Dispatch<SetStateAction<{ group: RepoGroup | null } | null>>;
   tabs: RepositoryTab[];
   tabStatus: Record<string, TabStatus>;
   showOpen: boolean;
@@ -38,8 +62,36 @@ export function AppHeader({ session, groups, busy, switchGroup, activate, setGro
   const { t } = useI18n();
   return (
     <header className="app-header" data-tauri-drag-region>
-      {(session.tabs.length > 0 || groups.groups.length > 0) && <GroupSwitcher state={groups} tabs={session.tabs} busy={busy} onSwitch={(id) => void switchGroup(id)} onSelectTab={activate} onNew={() => setGroupDialog({ group: null })} onEdit={(group) => setGroupDialog({ group })} />}
-      {tabs.length ? <RepositoryTabs tabs={tabs} status={tabStatus} activePath={session.activePath} showOpen={showOpen} busy={busy} busyPaths={busyPaths} onSelect={activate} onClose={closeTab} onFetch={(paths) => void fetchRepositories(paths)} groupWorktrees={panelPreferences.groupWorktreeTabs} onGroupWorktreesChange={(groupWorktreeTabs) => setPanelPreferences((current) => ({ ...current, groupWorktreeTabs }))} /> : <strong className="app-wordmark">Forktail</strong>}
+      {(session.tabs.length > 0 || groups.groups.length > 0) && (
+        <GroupSwitcher
+          state={groups}
+          tabs={session.tabs}
+          busy={busy}
+          onSwitch={(id) => void switchGroup(id)}
+          onSelectTab={activate}
+          onNew={() => setGroupDialog({ group: null })}
+          onEdit={(group) => setGroupDialog({ group })}
+        />
+      )}
+      {tabs.length ? (
+        <RepositoryTabs
+          tabs={tabs}
+          status={tabStatus}
+          activePath={session.activePath}
+          showOpen={showOpen}
+          busy={busy}
+          busyPaths={busyPaths}
+          onSelect={activate}
+          onClose={closeTab}
+          onFetch={(paths) => void fetchRepositories(paths)}
+          groupWorktrees={panelPreferences.groupWorktreeTabs}
+          onGroupWorktreesChange={(groupWorktreeTabs) =>
+            setPanelPreferences((current) => ({ ...current, groupWorktreeTabs }))
+          }
+        />
+      ) : (
+        <strong className="app-wordmark">Forktail</strong>
+      )}
       {activeClone && (
         <button
           type="button"
@@ -47,17 +99,37 @@ export function AppHeader({ session, groups, busy, switchGroup, activate, setGro
           data-active={showOpen && openMode === "clone"}
           aria-label={t("clone.tabTitle", { name: activeClone.name })}
           title={`${activeClone.name} · ${activeClone.url}`}
-          onClick={() => { setOpenMode("clone"); setShowOpen(true); }}
+          onClick={() => {
+            setOpenMode("clone");
+            setShowOpen(true);
+          }}
         >
           <span className="clone-spinner" aria-hidden="true" />
           <span className="clone-tab-pill-name">{activeClone.name}</span>
           {activeClone.percent !== null && <span className="clone-tab-pill-pct">{activeClone.percent}%</span>}
         </button>
       )}
-      <button className="icon-button open-repository" disabled={busy} onClick={() => setShowOpen((value) => !value || !repository)} aria-label={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")} title={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")}><Icon name={showOpen && repository ? "x" : "plus"} /></button>
-      {panelPreferences.singleRowHeader ? <div id="workspace-toolbar-slot" className="header-toolbar-slot" data-tauri-drag-region /> : <div className="header-spacer" data-tauri-drag-region />}
+      <button
+        className="icon-button open-repository"
+        disabled={busy}
+        onClick={() => setShowOpen((value) => !value || !repository)}
+        aria-label={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")}
+        title={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")}
+      >
+        <Icon name={showOpen && repository ? "x" : "plus"} />
+      </button>
+      {panelPreferences.singleRowHeader ? (
+        <div id="workspace-toolbar-slot" className="header-toolbar-slot" data-tauri-drag-region />
+      ) : (
+        <div className="header-spacer" data-tauri-drag-region />
+      )}
       {desktop && appUpdate.phase === "available" && appUpdate.version && (
-        <button type="button" className="update-pill" title={t("updates.updateTo", { version: formatVersion(appUpdate.version) })} onClick={() => void runUpdateDownload()}>
+        <button
+          type="button"
+          className="update-pill"
+          title={t("updates.updateTo", { version: formatVersion(appUpdate.version) })}
+          onClick={() => void runUpdateDownload()}
+        >
           <Icon name="arrow-down-to-line" size={12} />
           <span>{t("updates.updateShort", { version: formatVersion(appUpdate.version) })}</span>
         </button>
@@ -70,17 +142,47 @@ export function AppHeader({ session, groups, busy, switchGroup, activate, setGro
         </button>
       )}
       {desktop && appUpdate.phase === "ready" && (
-        <button type="button" className="update-pill is-ready" title={t("updates.restartToUpdate")} onClick={() => void restartToUpdate()}>
+        <button
+          type="button"
+          className="update-pill is-ready"
+          title={t("updates.restartToUpdate")}
+          onClick={() => void restartToUpdate()}
+        >
           <Icon name="refresh-cw" size={12} />
           <span>{t("updates.restartToUpdate")}</span>
         </button>
       )}
-      {(!repository || showOpen) && desktop && appUpdate.currentVersion && appUpdate.phase !== "available" && appUpdate.phase !== "downloading" && appUpdate.phase !== "ready" && (
-        <button type="button" className="header-version-chip" title={t("updates.openAboutHint", { version: formatVersion(appUpdate.currentVersion) })} onClick={() => openSettings("about")}>
-          {formatVersion(appUpdate.currentVersion)}
+      {(!repository || showOpen) &&
+        desktop &&
+        appUpdate.currentVersion &&
+        appUpdate.phase !== "available" &&
+        appUpdate.phase !== "downloading" &&
+        appUpdate.phase !== "ready" && (
+          <button
+            type="button"
+            className="header-version-chip"
+            title={t("updates.openAboutHint", { version: formatVersion(appUpdate.currentVersion) })}
+            onClick={() => openSettings("about")}
+          >
+            {formatVersion(appUpdate.currentVersion)}
+          </button>
+        )}
+      {(!repository || showOpen) && (
+        <button
+          className="icon-button"
+          aria-label={t("settings.title")}
+          title={t("settings.title")}
+          onClick={() => openSettings()}
+        >
+          <Icon name="settings-2" />
+          {(appUpdate.phase === "available" || appUpdate.phase === "ready") && (
+            <span
+              className={`update-indicator-dot${appUpdate.phase === "ready" ? " is-ready" : ""}`}
+              aria-hidden="true"
+            />
+          )}
         </button>
       )}
-      {(!repository || showOpen) && <button className="icon-button" aria-label={t("settings.title")} title={t("settings.title")} onClick={() => openSettings()}><Icon name="settings-2" />{(appUpdate.phase === "available" || appUpdate.phase === "ready") && <span className={`update-indicator-dot${appUpdate.phase === "ready" ? " is-ready" : ""}`} aria-hidden="true" />}</button>}
     </header>
   );
 }

@@ -10,12 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  escapeHtml,
-  filterPublishedReleases,
-  parseChangelog,
-  renderRecentReleasesHtml,
-} from "./changelog.mjs";
+import { escapeHtml, filterPublishedReleases, parseChangelog, renderRecentReleasesHtml } from "./changelog.mjs";
 import { expectedAssetNames, formatBytes } from "../website/releases.js";
 
 const DEFAULT_BASE_URL = "https://di-huynh-dev.github.io/forktail";
@@ -94,7 +89,11 @@ export function normalizeGitHubReleasePayload(rel) {
       if (item && typeof item.name === "string" && typeof item.url === "string" && item.available !== false) {
         const safeUrl = sanitizeGitHubUrl(item.url, "");
         if (safeUrl) {
-          byName.set(item.name, { name: item.name, url: safeUrl, size: typeof item.size === "number" ? item.size : null });
+          byName.set(item.name, {
+            name: item.name,
+            url: safeUrl,
+            size: typeof item.size === "number" ? item.size : null,
+          });
         }
       }
     }
@@ -195,9 +194,7 @@ export function updateHtmlWithRelease(html, release, { locale, recentReleasesHtm
     (_, pre, end) => `${pre}${safeTag}${end}`,
   );
 
-  const statusLabel = escapeHtml(
-    locale === "it" ? `Ultima release: ${release.tag}` : `Latest release: ${release.tag}`,
-  );
+  const statusLabel = escapeHtml(locale === "it" ? `Ultima release: ${release.tag}` : `Latest release: ${release.tag}`);
   out = out.replace(
     /(<span\b[^>]*id="release-status-text"[^>]*>)[^<]*(<\/span>)/g,
     (_, pre, end) => `${pre}${statusLabel}${end}`,
@@ -209,17 +206,11 @@ export function updateHtmlWithRelease(html, release, { locale, recentReleasesHtm
 
   if (release.assets.macosArm64) {
     const url = escapeHtml(sanitizeGitHubUrl(release.assets.macosArm64.url, release.releaseUrl));
-    out = out.replace(
-      /(<a\b[^>]*data-mac-arch="arm64"[^>]*\bhref=")[^"]*(")/g,
-      (_, pre, end) => `${pre}${url}${end}`,
-    );
+    out = out.replace(/(<a\b[^>]*data-mac-arch="arm64"[^>]*\bhref=")[^"]*(")/g, (_, pre, end) => `${pre}${url}${end}`);
   }
   if (release.assets.macosX64) {
     const url = escapeHtml(sanitizeGitHubUrl(release.assets.macosX64.url, release.releaseUrl));
-    out = out.replace(
-      /(<a\b[^>]*data-mac-arch="x64"[^>]*\bhref=")[^"]*(")/g,
-      (_, pre, end) => `${pre}${url}${end}`,
-    );
+    out = out.replace(/(<a\b[^>]*data-mac-arch="x64"[^>]*\bhref=")[^"]*(")/g, (_, pre, end) => `${pre}${url}${end}`);
   }
 
   for (const [key, asset] of Object.entries(release.assets)) {
@@ -343,12 +334,7 @@ function parseArgs(argv) {
   return args;
 }
 
-export function syncWebsite({
-  rootDir,
-  releasePayload = null,
-  baseUrl = null,
-  emitLegacyRedirects = false,
-} = {}) {
+export function syncWebsite({ rootDir, releasePayload = null, baseUrl = null, emitLegacyRedirects = false } = {}) {
   const root = rootDir ?? resolve(fileURLToPath(new URL("..", import.meta.url)));
   const fallbackPath = join(root, "website", "release-fallback.json");
   const changelogPath = join(root, "CHANGELOG.md");
@@ -381,9 +367,7 @@ export function syncWebsite({
 
   const normalizedBase = baseUrl ? baseUrl.replace(/\/+$/, "") : "";
   const rewriteBase = (text) =>
-    normalizedBase && normalizedBase !== DEFAULT_BASE_URL
-      ? text.replaceAll(DEFAULT_BASE_URL, normalizedBase)
-      : text;
+    normalizedBase && normalizedBase !== DEFAULT_BASE_URL ? text.replaceAll(DEFAULT_BASE_URL, normalizedBase) : text;
 
   const homePages = [
     { relPath: join("website", "index.html"), locale: "en" },
@@ -430,10 +414,7 @@ export function syncWebsite({
     let sitemapContent = readFileSync(sitemapPath, "utf8");
     const isoDate = formatIsoDate(release.publishedAt);
     if (isoDate) {
-      sitemapContent = sitemapContent.replace(
-        /<lastmod>[^<]*<\/lastmod>/g,
-        () => `<lastmod>${isoDate}</lastmod>`,
-      );
+      sitemapContent = sitemapContent.replace(/<lastmod>[^<]*<\/lastmod>/g, () => `<lastmod>${isoDate}</lastmod>`);
     }
     writeFileSync(sitemapPath, rewriteBase(sitemapContent), "utf8");
   }
@@ -458,10 +439,7 @@ export function syncWebsite({
 
   return {
     release,
-    recentCount: Math.min(
-      publishedChangelog.filter((r) => r.sections.some((s) => s.items.length > 0)).length,
-      4,
-    ),
+    recentCount: Math.min(publishedChangelog.filter((r) => r.sections.some((s) => s.items.length > 0)).length, 4),
     legacyRedirectsEmitted,
   };
 }
@@ -480,9 +458,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     );
   }
   const redirectNote =
-    result.legacyRedirectsEmitted > 0
-      ? `, ${result.legacyRedirectsEmitted} legacy /forktail/ redirects`
-      : "";
+    result.legacyRedirectsEmitted > 0 ? `, ${result.legacyRedirectsEmitted} legacy /forktail/ redirects` : "";
   console.log(
     `Synced website for ${result.release.tag} (${result.release.matched}/7 assets, ${result.recentCount} recent releases${redirectNote}).`,
   );

@@ -13,9 +13,7 @@ const outDir = join(root, "website", "assets", "screenshots");
 const assetsDir = join(root, "website", "assets");
 mkdirSync(outDir, { recursive: true });
 
-const CHROME =
-  process.env.CHROME_PATH ||
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 const PORT = 4179;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
@@ -91,9 +89,7 @@ function buildOgImage() {
   const logoSvg = readFileSync(join(root, "public", "forktail.svg"), "utf8");
   const logoDataUri = `data:image/svg+xml;base64,${Buffer.from(logoSvg).toString("base64")}`;
   const graphPngB64 = readFileSync(join(outDir, "graph-dark.png")).toString("base64");
-  const fontB64 = readFileSync(
-    join(root, "src", "assets", "fonts", "jetbrains-mono-400.ttf"),
-  ).toString("base64");
+  const fontB64 = readFileSync(join(root, "src", "assets", "fonts", "jetbrains-mono-400.ttf")).toString("base64");
 
   const html = `<!doctype html>
 <html lang="en">
@@ -254,20 +250,25 @@ function buildOgImage() {
     execFileSync("magick", [tmpPng, "-strip", "-define", "png:compression-level=9", finalOg]);
     console.log("Generated website/assets/og-image.png");
   } finally {
-    try { unlinkSync(tmpHtml); } catch {}
-    try { unlinkSync(tmpPng); } catch {}
+    try {
+      unlinkSync(tmpHtml);
+    } catch {}
+    try {
+      unlinkSync(tmpPng);
+    } catch {}
   }
 }
 
 async function main() {
   const viteBin = join(root, "node_modules", "vite", "bin", "vite.js");
-  const vite = spawn(
-    process.execPath,
-    [viteBin, "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"],
-    { cwd: root, stdio: ["ignore", "pipe", "pipe"] },
-  );
+  const vite = spawn(process.execPath, [viteBin, "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+    cwd: root,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   let viteStderr = "";
-  vite.stderr.on("data", (chunk) => { viteStderr += chunk.toString(); });
+  vite.stderr.on("data", (chunk) => {
+    viteStderr += chunk.toString();
+  });
 
   try {
     try {
@@ -285,7 +286,9 @@ async function main() {
         console.log(`Capturing ${scene} (${theme.suffix})...`);
         captureUrl(url, rawPng, { width: 1440, height: 900, scale: 2, budget: 5000 });
         optimizeImage(rawPng, finalPng, finalWebp, 1920);
-        try { unlinkSync(rawPng); } catch {}
+        try {
+          unlinkSync(rawPng);
+        } catch {}
       }
     }
     buildOgImage();

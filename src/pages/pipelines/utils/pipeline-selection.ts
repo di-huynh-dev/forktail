@@ -9,14 +9,21 @@ export function readSavedSelection(repositoryPath: string): { provider: Pipeline
     if (entry && (entry.provider === "github" || entry.provider === "gitlab") && typeof entry.remote === "string") {
       return entry;
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return null;
 }
 
 export function saveSelection(repositoryPath: string, provider: PipelineProvider, remote: string) {
   try {
     const parsed = JSON.parse(localStorage.getItem(selectionStorageKey) ?? "{}");
-    const next = parsed && typeof parsed === "object" ? { ...parsed, [repositoryPath]: { provider, remote } } : { [repositoryPath]: { provider, remote } };
+    const next =
+      parsed && typeof parsed === "object"
+        ? { ...parsed, [repositoryPath]: { provider, remote } }
+        : { [repositoryPath]: { provider, remote } };
     localStorage.setItem(selectionStorageKey, JSON.stringify(next));
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }

@@ -229,10 +229,7 @@ export function validateWorkflowDraft(draft: WorkflowDefinition): ValidationIssu
 
 export type WorkflowTemplateKey = "promote-int-main" | "promote-uat-prod" | "quick-tag";
 
-export function buildWorkflowTemplate(
-  key: WorkflowTemplateKey,
-  scope: WorkflowScope = "repo",
-): WorkflowDefinition {
+export function buildWorkflowTemplate(key: WorkflowTemplateKey, scope: WorkflowScope = "repo"): WorkflowDefinition {
   const id = `wf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   switch (key) {
     case "promote-int-main":

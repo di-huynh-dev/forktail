@@ -9,10 +9,26 @@ import "@/core/components/dialog/RepositoryDialogs.css";
 import type { History } from "@/core/types/git.types";
 import { DeleteTagDialog, PushTagsDialog, TagDialog, type DialogProps, type TagRequest } from "./TagDialogs";
 
-export default function useTags({ repositoryPath, history, disabled, operation, busy, onBusyChange, onRefresh, onReveal, onCheckout }: {
-  repositoryPath: string; history: History | null; disabled: boolean;
-  operation: { current: boolean }; busy: boolean; onBusyChange: (busy: boolean) => void; onRefresh: () => void;
-  onReveal: (commit: string) => void; onCheckout: (name: string) => void;
+export default function useTags({
+  repositoryPath,
+  history,
+  disabled,
+  operation,
+  busy,
+  onBusyChange,
+  onRefresh,
+  onReveal,
+  onCheckout,
+}: {
+  repositoryPath: string;
+  history: History | null;
+  disabled: boolean;
+  operation: { current: boolean };
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+  onRefresh: () => void;
+  onReveal: (commit: string) => void;
+  onCheckout: (name: string) => void;
 }) {
   const { t } = useI18n();
   const [request, setRequest] = useState<TagRequest | null>(null);
@@ -30,29 +46,93 @@ export default function useTags({ repositoryPath, history, disabled, operation, 
       { id: "reveal-tag", text: t("tag.menu.reveal"), action: () => reveal(name) },
       { id: "checkout-tag", text: t("tag.menu.checkout"), enabled: !disabled, action: () => onCheckout(name) },
       { item: "Separator" },
-      { id: "edit-tag", text: t(annotated ? "tag.menu.editMessage" : "tag.menu.annotate"), enabled: !disabled, action: () => setRequest({ action: "edit", name }) },
-      { id: "push-tag", text: t("tag.menu.push"), enabled: !disabled, action: () => setRequest({ action: "push", name }) },
-      { id: "push-all-tags", text: t("tag.menu.pushAll"), enabled: !disabled, action: () => setRequest({ action: "push", name: null }) },
+      {
+        id: "edit-tag",
+        text: t(annotated ? "tag.menu.editMessage" : "tag.menu.annotate"),
+        enabled: !disabled,
+        action: () => setRequest({ action: "edit", name }),
+      },
+      {
+        id: "push-tag",
+        text: t("tag.menu.push"),
+        enabled: !disabled,
+        action: () => setRequest({ action: "push", name }),
+      },
+      {
+        id: "push-all-tags",
+        text: t("tag.menu.pushAll"),
+        enabled: !disabled,
+        action: () => setRequest({ action: "push", name: null }),
+      },
       { item: "Separator" },
-      { id: "delete-tag", text: t("tag.menu.delete"), enabled: !disabled, action: () => setRequest({ action: "delete", name }) },
+      {
+        id: "delete-tag",
+        text: t("tag.menu.delete"),
+        enabled: !disabled,
+        action: () => setRequest({ action: "delete", name }),
+      },
     ];
   };
-  const popup = (items: NonNullable<MenuOptions["items"]>, x: number, y: number) => void Menu.new({ items }).then((menu) => menu.popup(new LogicalPosition(...toWindowPoint(x, y)))).catch((cause) => showToast({ text: String(cause), error: true }));
-  const props: DialogProps = { repositoryPath, busy, operation, onBusyChange, onRefresh, onClose: () => setRequest(null) };
+  const popup = (items: NonNullable<MenuOptions["items"]>, x: number, y: number) =>
+    void Menu.new({ items })
+      .then((menu) => menu.popup(new LogicalPosition(...toWindowPoint(x, y))))
+      .catch((cause) => showToast({ text: String(cause), error: true }));
+  const props: DialogProps = {
+    repositoryPath,
+    busy,
+    operation,
+    onBusyChange,
+    onRefresh,
+    onClose: () => setRequest(null),
+  };
   const commands: Command[] = [
-    { id: "push-all-tags", label: t("tag.menu.pushAll"), icon: "tag", disabled: disabled || !tags.length, run: () => setRequest({ action: "push", name: null }) },
+    {
+      id: "push-all-tags",
+      label: t("tag.menu.pushAll"),
+      icon: "tag",
+      disabled: disabled || !tags.length,
+      run: () => setRequest({ action: "push", name: null }),
+    },
   ];
   return {
-    create: (commit: string) => { if (!disabled) setRequest({ action: "create", commit }); },
-    edit: (name: string) => { if (!disabled) setRequest({ action: "edit", name }); },
-    remove: (name: string) => { if (!disabled) setRequest({ action: "delete", name }); },
+    create: (commit: string) => {
+      if (!disabled) setRequest({ action: "create", commit });
+    },
+    edit: (name: string) => {
+      if (!disabled) setRequest({ action: "edit", name });
+    },
+    remove: (name: string) => {
+      if (!disabled) setRequest({ action: "delete", name });
+    },
     reveal,
     commands,
     showMenu: (name: string, x: number, y: number) => popup(menuItems(name), x, y),
-    showSectionMenu: (event: MouseEvent) => { event.preventDefault(); popup([{ id: "push-all-tags", text: t("tag.menu.pushAll"), enabled: !disabled && tags.length > 0, action: () => setRequest({ action: "push", name: null }) }], event.clientX, event.clientY); },
-    dialog: request === null ? null
-      : request.action === "create" || request.action === "edit" ? <TagDialog key={JSON.stringify(request)} request={request} {...props} />
-      : request.action === "push" ? <PushTagsDialog name={request.name} count={tags.length} {...props} />
-      : <DeleteTagDialog name={request.name} target={tags.find((reference) => reference.name === request.name)?.target ?? null} {...props} />,
+    showSectionMenu: (event: MouseEvent) => {
+      event.preventDefault();
+      popup(
+        [
+          {
+            id: "push-all-tags",
+            text: t("tag.menu.pushAll"),
+            enabled: !disabled && tags.length > 0,
+            action: () => setRequest({ action: "push", name: null }),
+          },
+        ],
+        event.clientX,
+        event.clientY,
+      );
+    },
+    dialog:
+      request === null ? null : request.action === "create" || request.action === "edit" ? (
+        <TagDialog key={JSON.stringify(request)} request={request} {...props} />
+      ) : request.action === "push" ? (
+        <PushTagsDialog name={request.name} count={tags.length} {...props} />
+      ) : (
+        <DeleteTagDialog
+          name={request.name}
+          target={tags.find((reference) => reference.name === request.name)?.target ?? null}
+          {...props}
+        />
+      ),
   };
 }

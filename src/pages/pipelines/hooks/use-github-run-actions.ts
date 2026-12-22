@@ -1,12 +1,43 @@
 import pipelinesApi from "../services/api";
 import { showToast } from "@/core/components/feedback/Toasts";
-import { gitHubError, type GitHubError, type GitHubJob, type GitHubRun, type GitHubRunDetail, uncertainGitHubWrite } from "../utils/github";
+import {
+  gitHubError,
+  type GitHubError,
+  type GitHubJob,
+  type GitHubRun,
+  type GitHubRunDetail,
+  uncertainGitHubWrite,
+} from "../utils/github";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { PipelineFilter } from "../components/PipelineShared";
 import type { JobLog } from "@/core/gitlab/gitlab";
 
-export function useGitHubRunActions({ writing, readBusy, uncertain, setWriteBusy, setError, setActionError, targetKey, mounted, finishedDetails, setDispatchOpen, setCancelRun, setPageNumber, setChosen, setLogSelection, branch, setFilter, dispatchFollowups, force, setTick, retryAt, setUncertain, selected, finishedLogs }: {
+export function useGitHubRunActions({
+  writing,
+  readBusy,
+  uncertain,
+  setWriteBusy,
+  setError,
+  setActionError,
+  targetKey,
+  mounted,
+  finishedDetails,
+  setDispatchOpen,
+  setCancelRun,
+  setPageNumber,
+  setChosen,
+  setLogSelection,
+  branch,
+  setFilter,
+  dispatchFollowups,
+  force,
+  setTick,
+  retryAt,
+  setUncertain,
+  selected,
+  finishedLogs,
+}: {
   writing: RefObject<boolean>;
   readBusy: boolean;
   uncertain: boolean;
@@ -20,7 +51,7 @@ export function useGitHubRunActions({ writing, readBusy, uncertain, setWriteBusy
   setCancelRun: Dispatch<SetStateAction<GitHubRun | null>>;
   setPageNumber: Dispatch<SetStateAction<number>>;
   setChosen: Dispatch<SetStateAction<number | null>>;
-  setLogSelection: Dispatch<SetStateAction<{ target: string; runId: number; job: GitHubJob; } | null>>;
+  setLogSelection: Dispatch<SetStateAction<{ target: string; runId: number; job: GitHubJob } | null>>;
   branch: string | null;
   setFilter: Dispatch<SetStateAction<PipelineFilter>>;
   dispatchFollowups: RefObject<number[]>;

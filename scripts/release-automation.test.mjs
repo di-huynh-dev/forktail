@@ -27,13 +27,37 @@ const SAMPLE_CHANGELOG = `# Changelog\r\n\r\n## [Unreleased]\r\n\r\n## [0.8.0] -
 function makeFullAssets(version) {
   const base = `https://github.com/di-huynh-dev/forktail/releases/download/v${version}`;
   return [
-    { name: `Forktail_${version}_aarch64.dmg`, browser_download_url: `${base}/Forktail_${version}_aarch64.dmg`, size: 5120000 },
+    {
+      name: `Forktail_${version}_aarch64.dmg`,
+      browser_download_url: `${base}/Forktail_${version}_aarch64.dmg`,
+      size: 5120000,
+    },
     { name: `Forktail_${version}_x64.dmg`, browser_download_url: `${base}/Forktail_${version}_x64.dmg`, size: 5510000 },
-    { name: `Forktail_${version}_x64-setup.exe`, browser_download_url: `${base}/Forktail_${version}_x64-setup.exe`, size: 4050000 },
-    { name: `Forktail_${version}_x64_en-US.msi`, browser_download_url: `${base}/Forktail_${version}_x64_en-US.msi`, size: 5410000 },
-    { name: `Forktail_${version}_amd64.deb`, browser_download_url: `${base}/Forktail_${version}_amd64.deb`, size: 6120000 },
-    { name: `Forktail-${version}-1.x86_64.rpm`, browser_download_url: `${base}/Forktail-${version}-1.x86_64.rpm`, size: 6150000 },
-    { name: `Forktail_${version}_amd64.AppImage`, browser_download_url: `${base}/Forktail_${version}_amd64.AppImage`, size: 84500000 },
+    {
+      name: `Forktail_${version}_x64-setup.exe`,
+      browser_download_url: `${base}/Forktail_${version}_x64-setup.exe`,
+      size: 4050000,
+    },
+    {
+      name: `Forktail_${version}_x64_en-US.msi`,
+      browser_download_url: `${base}/Forktail_${version}_x64_en-US.msi`,
+      size: 5410000,
+    },
+    {
+      name: `Forktail_${version}_amd64.deb`,
+      browser_download_url: `${base}/Forktail_${version}_amd64.deb`,
+      size: 6120000,
+    },
+    {
+      name: `Forktail-${version}-1.x86_64.rpm`,
+      browser_download_url: `${base}/Forktail-${version}-1.x86_64.rpm`,
+      size: 6150000,
+    },
+    {
+      name: `Forktail_${version}_amd64.AppImage`,
+      browser_download_url: `${base}/Forktail_${version}_amd64.AppImage`,
+      size: 84500000,
+    },
   ];
 }
 
@@ -76,12 +100,12 @@ test("compareSemver, isPrereleaseVersion, and filterPublishedReleases exclude un
 
 test("renderInlineMarkdown escapes HTML and renders safe HTTPS links, code, bold, and italic", () => {
   const html = renderInlineMarkdown(
-    '**Bold** and `<b>code</b>` with [site](https://di-huynh-dev.github.io/forktail/) and [bad](javascript:alert(1)) & *italic* <script>x</script>',
+    "**Bold** and `<b>code</b>` with [site](https://di-huynh-dev.github.io/forktail/) and [bad](javascript:alert(1)) & *italic* <script>x</script>",
   );
   assert.ok(html.includes("<strong>Bold</strong>"));
   assert.ok(html.includes("<code>&lt;b&gt;code&lt;/b&gt;</code>"));
   assert.ok(html.includes('<a href="https://di-huynh-dev.github.io/forktail/" rel="noopener">site</a>'));
-  assert.ok(!html.includes("javascript:alert(1)\""));
+  assert.ok(!html.includes('javascript:alert(1)"'));
   assert.ok(html.includes("<em>italic</em>"));
   assert.ok(html.includes("&lt;script&gt;x&lt;/script&gt;"));
 });
@@ -103,11 +127,14 @@ test("extractReleaseNotes and buildReleaseBody embed matching changelog entries 
 test("updateHtmlWithRelease resists $& / $1 / HTML metacharacters and rejects non-GitHub URLs", () => {
   const enHtml = readFileSync("website/index.html", "utf8");
   const tricky = normalizeGitHubReleasePayload({
-    tag_name: 'v1.0.0-$&-$1-<img src=x>',
+    tag_name: "v1.0.0-$&-$1-<img src=x>",
     html_url: "javascript:alert(1)",
     assets: [],
   });
-  assert.equal(sanitizeGitHubUrl("https://evil.example/a.dmg"), "https://github.com/di-huynh-dev/forktail/releases/latest");
+  assert.equal(
+    sanitizeGitHubUrl("https://evil.example/a.dmg"),
+    "https://github.com/di-huynh-dev/forktail/releases/latest",
+  );
 
   const once = updateHtmlWithRelease(enHtml, tricky, { locale: "en", recentReleasesHtml: "" });
   const twice = updateHtmlWithRelease(once, tricky, { locale: "en", recentReleasesHtml: "" });
@@ -161,13 +188,14 @@ test("updateHtmlWithRelease throws on missing or reversed recent-release markers
     html_url: "https://github.com/di-huynh-dev/forktail/releases/tag/v0.9.0",
     assets: [],
   });
-  assert.throws(() => updateHtmlWithRelease("<div>no markers</div>", payload, { locale: "en", recentReleasesHtml: "" }));
   assert.throws(() =>
-    updateHtmlWithRelease(
-      "<!-- AUTO:RECENT_RELEASES:END --><!-- AUTO:RECENT_RELEASES:START -->",
-      payload,
-      { locale: "en", recentReleasesHtml: "" },
-    ),
+    updateHtmlWithRelease("<div>no markers</div>", payload, { locale: "en", recentReleasesHtml: "" }),
+  );
+  assert.throws(() =>
+    updateHtmlWithRelease("<!-- AUTO:RECENT_RELEASES:END --><!-- AUTO:RECENT_RELEASES:START -->", payload, {
+      locale: "en",
+      recentReleasesHtml: "",
+    }),
   );
 });
 

@@ -1,3 +1,3 @@
-import { register } from 'node:module';
+import { register } from "node:module";
 
-register('./test-resolver.mjs', import.meta.url);
+register("./test-resolver.mjs", import.meta.url);

@@ -5,7 +5,14 @@ import workflowsApi from "@/pages/workflows/services/api";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
 import { useExternalPushDiscovery } from "@/pages/pipelines/hooks/use-external-push-discovery";
 
-export function useWorkspaceViews({ repositoryPath, active, pipelineJump, bare, refreshRevision, workspace }: {
+export function useWorkspaceViews({
+  repositoryPath,
+  active,
+  pipelineJump,
+  bare,
+  refreshRevision,
+  workspace,
+}: {
   repositoryPath: string;
   active: boolean;
   pipelineJump: PipelineJumpTarget | null;
@@ -46,11 +53,23 @@ export function useWorkspaceViews({ repositoryPath, active, pipelineJump, bare, 
       setWorkflowList(list);
       setActiveWorkflowRun(activeRun);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [repositoryPath, bare, refreshRevision]);
-  function showPipelines() { setWorkflowsOpen(false); setPipelinesOpen((value) => !value); }
-  function showWorkflows() { setPipelinesOpen(false); setWorkflowsOpen((value) => !value); }
-  function openWorkflowRun(id: string) { setPipelinesOpen(false); setWorkflowsOpen(true); setLaunchWorkflowId(id); }
+  function showPipelines() {
+    setWorkflowsOpen(false);
+    setPipelinesOpen((value) => !value);
+  }
+  function showWorkflows() {
+    setPipelinesOpen(false);
+    setWorkflowsOpen((value) => !value);
+  }
+  function openWorkflowRun(id: string) {
+    setPipelinesOpen(false);
+    setWorkflowsOpen(true);
+    setLaunchWorkflowId(id);
+  }
   // Another activity bar view goes back to the graph; a view that is already open stays open.
   function leavePipelines(event: MouseEvent<HTMLElement>) {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-view]");
@@ -59,7 +78,39 @@ export function useWorkspaceViews({ repositoryPath, active, pipelineJump, bare, 
     setWorkflowsOpen(false);
     if (button.dataset.open === "true") event.stopPropagation();
   }
-  const closePipelines = useCallback(() => { setPipelinesOpen(false); requestAnimationFrame(() => workspace.current?.querySelector<HTMLElement>(".graph-scroll")?.focus({ preventScroll: true })); }, []);
-  const closeWorkflows = useCallback(() => { setWorkflowsOpen(false); requestAnimationFrame(() => workspace.current?.querySelector<HTMLElement>(".graph-scroll")?.focus({ preventScroll: true })); }, []);
-  return { pipelinesOpen, setPipelinesOpen, hasFailedPipelineAlert, hasPassedPipelineAlert, hasWatchedPipeline, workflowsOpen, setWorkflowsOpen, workflowList, setWorkflowList, launchWorkflowId, setLaunchWorkflowId, activeWorkflowRun, setActiveWorkflowRun, quickRunMenu, overlayOpen, showPipelines, showWorkflows, openWorkflowRun, leavePipelines, closePipelines, closeWorkflows };
+  const closePipelines = useCallback(() => {
+    setPipelinesOpen(false);
+    requestAnimationFrame(() =>
+      workspace.current?.querySelector<HTMLElement>(".graph-scroll")?.focus({ preventScroll: true }),
+    );
+  }, []);
+  const closeWorkflows = useCallback(() => {
+    setWorkflowsOpen(false);
+    requestAnimationFrame(() =>
+      workspace.current?.querySelector<HTMLElement>(".graph-scroll")?.focus({ preventScroll: true }),
+    );
+  }, []);
+  return {
+    pipelinesOpen,
+    setPipelinesOpen,
+    hasFailedPipelineAlert,
+    hasPassedPipelineAlert,
+    hasWatchedPipeline,
+    workflowsOpen,
+    setWorkflowsOpen,
+    workflowList,
+    setWorkflowList,
+    launchWorkflowId,
+    setLaunchWorkflowId,
+    activeWorkflowRun,
+    setActiveWorkflowRun,
+    quickRunMenu,
+    overlayOpen,
+    showPipelines,
+    showWorkflows,
+    openWorkflowRun,
+    leavePipelines,
+    closePipelines,
+    closeWorkflows,
+  };
 }

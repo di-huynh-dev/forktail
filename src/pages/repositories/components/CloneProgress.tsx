@@ -5,7 +5,18 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 
 const CLONE_STEPS: CloneStep[] = ["connecting", "counting", "receiving", "resolving"];
 
-export function CloneProgress({ activeClone, now, phaseKey, stats, showLog, setShowLog, logRef, showLiveLine, onCancelClone, onContinueInBackground }: {
+export function CloneProgress({
+  activeClone,
+  now,
+  phaseKey,
+  stats,
+  showLog,
+  setShowLog,
+  logRef,
+  showLiveLine,
+  onCancelClone,
+  onContinueInBackground,
+}: {
   activeClone: ActiveCloneJob;
   now: number;
   phaseKey: string;
@@ -38,9 +49,7 @@ export function CloneProgress({ activeClone, now, phaseKey, stats, showLog, setS
 
         <div>
           <div className="clone-phase-row">
-            <span className="clone-phase-label">
-              {activeClone.cancelling ? t("clone.cancelling") : t(phaseKey)}
-            </span>
+            <span className="clone-phase-label">{activeClone.cancelling ? t("clone.cancelling") : t(phaseKey)}</span>
             {stats && <span className="clone-phase-stats">{stats}</span>}
           </div>
           <div
@@ -89,11 +98,11 @@ export function CloneProgress({ activeClone, now, phaseKey, stats, showLog, setS
               ) : (
                 <>
                   {activeClone.logs.map((line, index) => (
-                    <div key={index} className="clone-log-line">{line}</div>
+                    <div key={index} className="clone-log-line">
+                      {line}
+                    </div>
                   ))}
-                  {showLiveLine && (
-                    <div className="clone-log-line live">{activeClone.detail}</div>
-                  )}
+                  {showLiveLine && <div className="clone-log-line live">{activeClone.detail}</div>}
                 </>
               )}
             </div>
@@ -101,12 +110,7 @@ export function CloneProgress({ activeClone, now, phaseKey, stats, showLog, setS
         </div>
 
         <div className="clone-footer">
-          <button
-            type="button"
-            className="clone-danger-btn"
-            disabled={activeClone.cancelling}
-            onClick={onCancelClone}
-          >
+          <button type="button" className="clone-danger-btn" disabled={activeClone.cancelling} onClick={onCancelClone}>
             <Icon name="x" size={13} />
             <span>{activeClone.cancelling ? t("clone.cancelling") : t("clone.cancel")}</span>
           </button>

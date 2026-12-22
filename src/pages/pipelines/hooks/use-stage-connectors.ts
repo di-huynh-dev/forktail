@@ -29,7 +29,14 @@ export function useStageConnectors(stageSignature: string) {
           const x2 = dr.left - base.left + canvas.scrollLeft;
           const y2 = dr.top + dr.height / 2 - base.top;
           const mx = (x1 + x2) / 2;
-          next.push({ d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`, x1, y1, x2, y2, status: src.dataset.status ?? "" });
+          next.push({
+            d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`,
+            x1,
+            y1,
+            x2,
+            y2,
+            status: src.dataset.status ?? "",
+          });
         }
       }
       setSvgSize({ w: canvas.scrollWidth, h: canvas.scrollHeight });

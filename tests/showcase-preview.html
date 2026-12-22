@@ -20,15 +20,15 @@
         localStorage.setItem("forktail.updateCheckInterval", "manual");
         localStorage.setItem(
           "forktail.repositorySession",
-          JSON.stringify({ paths: [REPO_MAIN, REPO_API, REPO_WEB], activePath: REPO_MAIN })
+          JSON.stringify({ paths: [REPO_MAIN, REPO_API, REPO_WEB], activePath: REPO_MAIN }),
         );
         localStorage.setItem("forktail.lastRepositoryPath", REPO_MAIN);
         localStorage.setItem(
           "forktail.repoGroups",
           JSON.stringify({
             groups: [{ id: "commerce-stack", name: "commerce-stack", paths: [REPO_MAIN, REPO_API, REPO_WEB] }],
-            activeGroupId: "commerce-stack"
-          })
+            activeGroupId: "commerce-stack",
+          }),
         );
         localStorage.setItem(
           "forktail.gitlab",
@@ -37,11 +37,11 @@
             repositories: {
               "/demo/acme-commerce": {
                 remote: "origin",
-                bindings: { origin: "https://gitlab.example/" }
-              }
+                bindings: { origin: "https://gitlab.example/" },
+              },
             },
-            notifications: { mode: "both", os: true, autoWatch: true }
-          })
+            notifications: { mode: "both", os: true, autoWatch: true },
+          }),
         );
         localStorage.setItem(
           "forktail.layout:/demo/acme-commerce",
@@ -52,10 +52,10 @@
               "refs:local": true,
               "refs:remote": false,
               "refs:tags": true,
-              "worktrees": true,
-              "stashes": false
-            }
-          })
+              worktrees: true,
+              stashes: false,
+            },
+          }),
         );
         if (scene === "staging") {
           localStorage.setItem("forktail.diffMode", "split");

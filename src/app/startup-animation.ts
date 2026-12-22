@@ -4,7 +4,8 @@ export function playStartupAnimation() {
   if (reduced.matches || !Element.prototype.animate) return;
   const overlay = document.createElement("div");
   overlay.setAttribute("aria-hidden", "true");
-  overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#061e28;pointer-events:none";
+  overlay.style.cssText =
+    "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#061e28;pointer-events:none";
   const logo = document.createElement("img");
   logo.src = "/forktail-dark.svg";
   logo.alt = "";
@@ -23,8 +24,12 @@ export function playStartupAnimation() {
   reduced.addEventListener("change", dismiss, options);
   logo.addEventListener("error", dismiss, options);
   document.body.append(overlay);
-  logo.animate([{ opacity: 0, transform: "translate(-16px,8px)" }, { opacity: 1, transform: "none" }],
-    { duration: 360, easing: "cubic-bezier(.2,.75,.2,1)", fill: "both" });
-  overlay.animate([{ opacity: 1 }, { opacity: 0 }],
-    { delay: 570, duration: 200, fill: "forwards" }).onfinish = dismiss;
+  logo.animate(
+    [
+      { opacity: 0, transform: "translate(-16px,8px)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 360, easing: "cubic-bezier(.2,.75,.2,1)", fill: "both" },
+  );
+  overlay.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 570, duration: 200, fill: "forwards" }).onfinish = dismiss;
 }

@@ -9,7 +9,43 @@ import type { useRailDrag } from "@/app/hooks/use-rail-drag";
 
 type RailDrag = ReturnType<typeof useRailDrag>;
 
-export function NavigationRail({ railDragged, leavePipelines, startRailDrag, moveRailDrag, endRailDrag, cancelRailDrag, railKeyDown, railOrder, railProps, toggleSidebar, sidebarOpen, showGroup, overlayOpen, sidebarId, onGroupViewChange, setSidebarRequested, commitPanelInMenu, setCommitPanelOpen, commitPanelOpen, bare, setGitlabDialog, pipelinesOpen, showPipelines, hasFailedPipelineAlert, hasPassedPipelineAlert, hasWatchedPipeline, workflowsOpen, showWorkflows, activeWorkflowRun, terminalTrigger, toggleTerminal, terminalOpen, toolView, onSettings, appUpdate }: {
+export function NavigationRail({
+  railDragged,
+  leavePipelines,
+  startRailDrag,
+  moveRailDrag,
+  endRailDrag,
+  cancelRailDrag,
+  railKeyDown,
+  railOrder,
+  railProps,
+  toggleSidebar,
+  sidebarOpen,
+  showGroup,
+  overlayOpen,
+  sidebarId,
+  onGroupViewChange,
+  setSidebarRequested,
+  commitPanelInMenu,
+  setCommitPanelOpen,
+  commitPanelOpen,
+  bare,
+  setGitlabDialog,
+  pipelinesOpen,
+  showPipelines,
+  hasFailedPipelineAlert,
+  hasPassedPipelineAlert,
+  hasWatchedPipeline,
+  workflowsOpen,
+  showWorkflows,
+  activeWorkflowRun,
+  terminalTrigger,
+  toggleTerminal,
+  terminalOpen,
+  toolView,
+  onSettings,
+  appUpdate,
+}: {
   railDragged: RailDrag["railDragged"];
   leavePipelines: (event: MouseEvent<HTMLElement>) => void;
   startRailDrag: RailDrag["startRailDrag"];
@@ -48,19 +84,172 @@ export function NavigationRail({ railDragged, leavePipelines, startRailDrag, mov
 }) {
   const { t } = useI18n();
   return (
-    <nav className="navigation-rail" aria-label={t("repository.mainNavigation")} onClickCapture={(event) => { if (railDragged.current) { railDragged.current = false; event.preventDefault(); event.stopPropagation(); return; } leavePipelines(event); }} onPointerDown={startRailDrag} onPointerMove={moveRailDrag} onPointerUp={endRailDrag} onPointerCancel={cancelRailDrag} onLostPointerCapture={cancelRailDrag} onKeyDown={railKeyDown}>
+    <nav
+      className="navigation-rail"
+      aria-label={t("repository.mainNavigation")}
+      onClickCapture={(event) => {
+        if (railDragged.current) {
+          railDragged.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        leavePipelines(event);
+      }}
+      onPointerDown={startRailDrag}
+      onPointerMove={moveRailDrag}
+      onPointerUp={endRailDrag}
+      onPointerCancel={cancelRailDrag}
+      onLostPointerCapture={cancelRailDrag}
+      onKeyDown={railKeyDown}
+    >
       {railOrder.map((item) => {
         switch (item) {
-          case "repository": return <button {...railProps("repository")} data-view className="icon-button sidebar-toggle" onClick={toggleSidebar} title={sidebarOpen ? t("layout.hideRepositoryPanel") : t("layout.showRepositoryPanel")} aria-label={sidebarOpen ? t("layout.hideRepositoryPanel") : t("layout.showRepositoryPanel")} data-open={sidebarOpen && !showGroup} aria-expanded={sidebarOpen && !showGroup && !overlayOpen} aria-controls={sidebarId}><Icon name="folders" size={20} /></button>;
-          case "group": return <button {...railProps("group")} data-view className="icon-button group-view-toggle" onClick={() => { if (showGroup) { onGroupViewChange?.(false); setSidebarRequested(false); } else { onGroupViewChange?.(true); if (commitPanelInMenu) setCommitPanelOpen(false); } }} title={showGroup ? t("groups.hideView") : t("groups.showView")} aria-label={showGroup ? t("groups.hideView") : t("groups.showView")} data-open={showGroup} aria-expanded={showGroup && !overlayOpen} aria-controls={sidebarId}><Icon name="layers" size={20} /></button>;
-          case "commit": return commitPanelInMenu ? <button {...railProps("commit")} data-view className="icon-button commit-panel-toggle" onClick={() => { if (commitPanelOpen) setSidebarRequested(false); else onGroupViewChange?.(false); setCommitPanelOpen(!commitPanelOpen); }} title={commitPanelOpen ? t("layout.hideCommitPanel") : t("layout.showCommitPanel")} aria-label={commitPanelOpen ? t("layout.hideCommitPanel") : t("layout.showCommitPanel")} data-open={commitPanelOpen} aria-expanded={commitPanelOpen && !overlayOpen}><Icon name="git-commit-horizontal" size={20} /></button> : null;
-          case "pull-requests": return <button {...railProps("pull-requests")} type="button" className="icon-button" aria-label={t("repository.pullRequests")} title={t("repository.pullRequests")} disabled={bare} onClick={() => setGitlabDialog("merge-requests")}><Icon name="git-pull-request" size={20} /></button>;
-          case "pipelines": return <button {...railProps("pipelines")} type="button" className="icon-button" aria-label={t("pipelines.title")} title={t("pipelines.title")} aria-pressed={pipelinesOpen} onClick={showPipelines}><Icon name="workflow" size={20} />{!pipelinesOpen && (hasFailedPipelineAlert || hasPassedPipelineAlert || hasWatchedPipeline) && <span className={`update-indicator-dot${hasFailedPipelineAlert ? " is-failed" : hasPassedPipelineAlert ? " is-ready" : ""}`} aria-hidden="true" />}</button>;
-          case "workflows": return <button {...railProps("workflows")} type="button" className="icon-button" aria-label={t("workflows.title")} title={t("workflows.title")} disabled={bare} aria-pressed={workflowsOpen} onClick={showWorkflows}><Icon name="zap" size={20} />{activeWorkflowRun?.status === "pausedConflict" && <span className="update-indicator-dot is-ready" aria-hidden="true" />}</button>;
-          case "terminal": return <button {...railProps("terminal")} data-view ref={terminalTrigger} className="icon-button" onClick={toggleTerminal} aria-label={t(terminalOpen && toolView === "terminal" ? "terminal.hide" : "terminal.show")} title={t(terminalOpen && toolView === "terminal" ? "terminal.hide" : "terminal.show")} data-open={terminalOpen && toolView === "terminal"} aria-expanded={terminalOpen && toolView === "terminal"}><Icon name="terminal" size={20} /></button>;
+          case "repository":
+            return (
+              <button
+                {...railProps("repository")}
+                data-view
+                className="icon-button sidebar-toggle"
+                onClick={toggleSidebar}
+                title={sidebarOpen ? t("layout.hideRepositoryPanel") : t("layout.showRepositoryPanel")}
+                aria-label={sidebarOpen ? t("layout.hideRepositoryPanel") : t("layout.showRepositoryPanel")}
+                data-open={sidebarOpen && !showGroup}
+                aria-expanded={sidebarOpen && !showGroup && !overlayOpen}
+                aria-controls={sidebarId}
+              >
+                <Icon name="folders" size={20} />
+              </button>
+            );
+          case "group":
+            return (
+              <button
+                {...railProps("group")}
+                data-view
+                className="icon-button group-view-toggle"
+                onClick={() => {
+                  if (showGroup) {
+                    onGroupViewChange?.(false);
+                    setSidebarRequested(false);
+                  } else {
+                    onGroupViewChange?.(true);
+                    if (commitPanelInMenu) setCommitPanelOpen(false);
+                  }
+                }}
+                title={showGroup ? t("groups.hideView") : t("groups.showView")}
+                aria-label={showGroup ? t("groups.hideView") : t("groups.showView")}
+                data-open={showGroup}
+                aria-expanded={showGroup && !overlayOpen}
+                aria-controls={sidebarId}
+              >
+                <Icon name="layers" size={20} />
+              </button>
+            );
+          case "commit":
+            return commitPanelInMenu ? (
+              <button
+                {...railProps("commit")}
+                data-view
+                className="icon-button commit-panel-toggle"
+                onClick={() => {
+                  if (commitPanelOpen) setSidebarRequested(false);
+                  else onGroupViewChange?.(false);
+                  setCommitPanelOpen(!commitPanelOpen);
+                }}
+                title={commitPanelOpen ? t("layout.hideCommitPanel") : t("layout.showCommitPanel")}
+                aria-label={commitPanelOpen ? t("layout.hideCommitPanel") : t("layout.showCommitPanel")}
+                data-open={commitPanelOpen}
+                aria-expanded={commitPanelOpen && !overlayOpen}
+              >
+                <Icon name="git-commit-horizontal" size={20} />
+              </button>
+            ) : null;
+          case "pull-requests":
+            return (
+              <button
+                {...railProps("pull-requests")}
+                type="button"
+                className="icon-button"
+                aria-label={t("repository.pullRequests")}
+                title={t("repository.pullRequests")}
+                disabled={bare}
+                onClick={() => setGitlabDialog("merge-requests")}
+              >
+                <Icon name="git-pull-request" size={20} />
+              </button>
+            );
+          case "pipelines":
+            return (
+              <button
+                {...railProps("pipelines")}
+                type="button"
+                className="icon-button"
+                aria-label={t("pipelines.title")}
+                title={t("pipelines.title")}
+                aria-pressed={pipelinesOpen}
+                onClick={showPipelines}
+              >
+                <Icon name="workflow" size={20} />
+                {!pipelinesOpen && (hasFailedPipelineAlert || hasPassedPipelineAlert || hasWatchedPipeline) && (
+                  <span
+                    className={`update-indicator-dot${hasFailedPipelineAlert ? " is-failed" : hasPassedPipelineAlert ? " is-ready" : ""}`}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          case "workflows":
+            return (
+              <button
+                {...railProps("workflows")}
+                type="button"
+                className="icon-button"
+                aria-label={t("workflows.title")}
+                title={t("workflows.title")}
+                disabled={bare}
+                aria-pressed={workflowsOpen}
+                onClick={showWorkflows}
+              >
+                <Icon name="zap" size={20} />
+                {activeWorkflowRun?.status === "pausedConflict" && (
+                  <span className="update-indicator-dot is-ready" aria-hidden="true" />
+                )}
+              </button>
+            );
+          case "terminal":
+            return (
+              <button
+                {...railProps("terminal")}
+                data-view
+                ref={terminalTrigger}
+                className="icon-button"
+                onClick={toggleTerminal}
+                aria-label={t(terminalOpen && toolView === "terminal" ? "terminal.hide" : "terminal.show")}
+                title={t(terminalOpen && toolView === "terminal" ? "terminal.hide" : "terminal.show")}
+                data-open={terminalOpen && toolView === "terminal"}
+                aria-expanded={terminalOpen && toolView === "terminal"}
+              >
+                <Icon name="terminal" size={20} />
+              </button>
+            );
         }
       })}
-      <div className="rail-spacer" /><KeyboardHelp /><button className="icon-button" onClick={() => onSettings?.()} aria-label={t("settings.title")} title={t("settings.title")}><Icon name="settings-2" size={20} />{(appUpdate.phase === "available" || appUpdate.phase === "ready") && <span className={`update-indicator-dot${appUpdate.phase === "ready" ? " is-ready" : ""}`} aria-hidden="true" />}</button>
+      <div className="rail-spacer" />
+      <KeyboardHelp />
+      <button
+        className="icon-button"
+        onClick={() => onSettings?.()}
+        aria-label={t("settings.title")}
+        title={t("settings.title")}
+      >
+        <Icon name="settings-2" size={20} />
+        {(appUpdate.phase === "available" || appUpdate.phase === "ready") && (
+          <span
+            className={`update-indicator-dot${appUpdate.phase === "ready" ? " is-ready" : ""}`}
+            aria-hidden="true"
+          />
+        )}
+      </button>
     </nav>
   );
 }
