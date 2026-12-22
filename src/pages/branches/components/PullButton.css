@@ -113,64 +113,6 @@
   font-size: 11px;
   line-height: 1.5;
 }
-.git-actions-toolbar.pull-configuring {
-  background: var(--selected);
-}
-.pull-configuring > .repository-switch,
-.pull-configuring > .branch-switch,
-.pull-configuring > .toolbar-spacer,
-.pull-configuring .git-actions > :not(.pull-control) {
-  display: none;
-}
-.pull-configuring .git-actions,
-.pull-configuring .pull-control {
-  width: 100%;
-}
-.pull-setup {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 0;
-  font-size: 12px;
-}
-.pull-setup code {
-  color: var(--accent);
-  overflow-wrap: anywhere;
-}
-.pull-setup fieldset {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.pull-setup select,
-.pull-setup input {
-  width: 140px;
-  min-width: 0;
-  height: 34px;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-s);
-  background: var(--bg);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 12px;
-}
-.pull-setup > button {
-  padding: 8px 12px;
-  font-size: 12px;
-}
-.pull-empty {
-  color: var(--muted);
-  line-height: 1.5;
-}
 @media (max-width: 1350px) {
   .pull-trigger {
     padding: 8px;

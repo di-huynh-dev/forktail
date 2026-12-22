@@ -229,6 +229,52 @@ test("direct push requires a configured destination on the selected remote", asy
   }
 });
 
+test("choosing a push destination or a pull upstream keeps the toolbar buttons in place", async () => {
+  const { default: PushButton } = await server.ssrLoadModule("/src/pages/branches/components/PushButton.tsx");
+  const { default: PullButton } = await server.ssrLoadModule("/src/pages/branches/components/PullButton.tsx");
+  const props = {
+    repositoryPath: "/example/project",
+    refreshRevision: 0,
+    operation: { current: false },
+    busy: false,
+    onBusyChange() {},
+    onRefresh() {},
+    onConflicts() {},
+    onFetch: async () => {},
+    setupOpen: true,
+    onSetupChange() {},
+  };
+  const push = renderToStaticMarkup(createElement(PushButton, props));
+  assert.match(push, /class="push-trigger"/);
+  assert.match(push, /push-options"[^>]*aria-expanded="true"/);
+  const pull = renderToStaticMarkup(createElement(PullButton, props));
+  assert.match(pull, /class="pull-trigger"/);
+  assert.match(pull, /pull-options"/);
+});
+
+test("the sync tooltip uses the singular for a single commit", async () => {
+  const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
+  const { WorkspaceStatusBar } = await server.ssrLoadModule("/src/app/components/WorkspaceStatusBar.tsx");
+  const render = (sync) =>
+    renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { initialLanguage: "en" },
+        createElement(WorkspaceStatusBar, {
+          branch: "dev",
+          repositoryPath: "/example/project",
+          appUpdate: { phase: "idle" },
+          lastFetch: null,
+          clock: 0,
+          updatedAt: null,
+          sync,
+        }),
+      ),
+    );
+  assert.match(render({ ahead: 1, behind: 13, published: 0 }), /title="1 commit to push · 13 commits to pull"/);
+  assert.match(render({ ahead: 2, behind: 1, published: 0 }), /title="2 commits to push · 1 commit to pull"/);
+});
+
 test("commit and stash files use the global view, with a fallback to the first repository layout", async () => {
   const { FileViewProvider } = await server.ssrLoadModule("/src/core/preferences/FileViewPreferences.tsx");
   const { CommitDetailsContent } = await server.ssrLoadModule("/src/pages/history/components/CommitDetailsPanel.tsx");

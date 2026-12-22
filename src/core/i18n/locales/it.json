@@ -1737,7 +1737,6 @@
   "remote.fetchFirstHint": "{url}\nDoppio clic per il fetch.",
   "remote.renameHint": "I branch remoti e l’upstream dei branch locali seguono il nuovo nome.",
   "repository.actions": "Azioni repository",
-  "repository.aheadBehind": "{ahead} commit da inviare · {behind} da ricevere",
   "repository.aheadCount": "{count} da inviare",
   "repository.alreadyOpenInTab": "aperto in una scheda",
   "repository.bare": "Repository bare",

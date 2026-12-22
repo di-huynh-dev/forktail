@@ -100,5 +100,5 @@ kbd {
   --lane-border: color-mix(in srgb, var(--lane, var(--border)) 70%, transparent);
 }
 :root {
-  --graph-overlay: color-mix(in srgb, var(--bg) 92%, transparent);
+  --graph-overlay: var(--bg);
 }

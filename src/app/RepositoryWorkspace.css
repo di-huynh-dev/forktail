@@ -821,13 +821,6 @@
   }
 }
 
-.git-actions-toolbar.push-configuring,
-.git-actions-toolbar.pull-configuring {
-  height: auto;
-  min-height: 40px;
-  padding: 4px 12px;
-}
-
 .reference-row .graph-visibility-toggle {
   flex-shrink: 0;
   margin-left: 0;
@@ -1230,21 +1223,6 @@ button.status-path {
   left: auto;
   right: 0;
 }
-.git-actions-toolbar.push-configuring .palette-trigger,
-.git-actions-toolbar.pull-configuring .palette-trigger {
-  display: none;
-}
-.git-actions-toolbar.push-configuring .git-actions > .sync-group,
-.git-actions-toolbar.pull-configuring .git-actions > .sync-group {
-  display: flex;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
-.push-configuring .sync-group > :not(.push-control),
-.pull-configuring .sync-group > :not(.pull-control) {
-  display: none;
-}
 @media (max-width: 1000px) {
   .palette-trigger > span {
     display: none;
@@ -1259,7 +1237,7 @@ button.status-path {
   padding: 0 12px;
 }
 /* The actions column never goes below its content, so it cannot slide under the search; the search shrinks first. */
-.workspace-root > .git-actions-toolbar:not(.push-configuring):not(.pull-configuring) {
+.workspace-root > .git-actions-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 340px) minmax(max-content, 1fr);
 }
@@ -1297,8 +1275,8 @@ button.status-path {
 .header-toolbar-slot {
   container: header-toolbar / inline-size;
 }
-.header-toolbar-slot:has(> .git-actions-toolbar:not([hidden]):not(.push-configuring):not(.pull-configuring)) {
-  min-width: 376px;
+.header-toolbar-slot:has(> .git-actions-toolbar:not([hidden])) {
+  min-width: 460px;
 }
 /* Stash and Pop share a box icon, so their short labels stay until the toolbar is truly cramped. */
 @container header-toolbar (max-width: 920px) {
@@ -1307,12 +1285,17 @@ button.status-path {
     padding-right: 6px;
   }
 }
-@container header-toolbar (max-width: 560px) {
+@container header-toolbar (max-width: 690px) {
+  .git-actions-toolbar:has(.push-publish) .stash-toolbar .control-label {
+    display: none;
+  }
+}
+@container header-toolbar (max-width: 590px) {
   .git-actions-toolbar .stash-toolbar .control-label {
     display: none;
   }
 }
-@container header-toolbar (max-width: 440px) {
+@container header-toolbar (max-width: 510px) {
   .git-actions-toolbar .palette-trigger kbd {
     display: none;
   }

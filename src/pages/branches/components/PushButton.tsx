@@ -7,6 +7,7 @@ import { showToast } from "@/core/components/feedback/Toasts";
 import { gitPreferences } from "@/core/preferences/git-preferences";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./PushButton.css";
+import "./SyncSetup.css";
 import type { PushInfo } from "../types/branches.types";
 import { ForcePushDialog, PushRejectedDialog, integrationMode, type ForcePush, type RejectedPush } from "./PushDialogs";
 
@@ -53,6 +54,7 @@ export default function PushButton({
   const { t } = useI18n();
   const { runPull, pullDialog } = usePull(repositoryPath);
   const pushId = useId();
+  const control = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const remoteSelect = useRef<HTMLSelectElement>(null);
   const setup = useRef<HTMLFormElement>(null);
@@ -110,6 +112,15 @@ export default function PushButton({
   useEffect(() => {
     if (setupOpen) (remoteSelect.current ?? setup.current)?.focus();
   }, [setupOpen]);
+  useEffect(() => {
+    if (!setupOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (operation.current) return;
+      if (event.target instanceof Node && !control.current?.contains(event.target)) onSetupChange(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [setupOpen, operation, onSetupChange]);
 
   function closeSetup() {
     onSetupChange(false);
@@ -278,41 +289,37 @@ export default function PushButton({
   }
 
   return (
-    <div className={`push-control${info && !info.upstreamRemote ? " push-publish" : ""}`}>
-      {!setupOpen && (
-        <>
-          <button
-            ref={trigger}
-            type="button"
-            className={`push-trigger${pending ? " push-pending" : ""}`}
-            aria-label={count ? `${t("push.title")} · ${t("push.commitsToPush", { count })}` : t("push.title")}
-            aria-busy={pending}
-            title={pushTitle}
-            disabled={loading || pending || busy}
-            onClick={() => void start(false)}
-          >
-            <span className="sync-glyph">
-              <Icon name={pending ? "refresh-cw" : "arrow-up-from-line"} />
-              {!pending && !!count && <span className="sync-count">{count > 99 ? "99+" : count}</span>}
-            </span>
-            <span className="control-label">
-              {pending ? "Push…" : info && !info.upstreamRemote ? t("push.publishBranch") : "Push"}
-            </span>
-          </button>
-          <button
-            type="button"
-            className="icon-button push-options"
-            aria-label={t("push.destination")}
-            title={t("push.chooseRemoteAndBranch")}
-            disabled={loading || pending || busy}
-            aria-expanded={setupOpen}
-            aria-controls={`${pushId}-setup`}
-            onClick={() => void start(true)}
-          >
-            <Icon name="chevron-down" size={12} />
-          </button>
-        </>
-      )}
+    <div ref={control} className={`push-control${info && !info.upstreamRemote ? " push-publish" : ""}`}>
+      <button
+        ref={trigger}
+        type="button"
+        className={`push-trigger${pending ? " push-pending" : ""}`}
+        aria-label={count ? `${t("push.title")} · ${t("push.commitsToPush", { count })}` : t("push.title")}
+        aria-busy={pending}
+        title={pushTitle}
+        disabled={loading || pending || busy || setupOpen}
+        onClick={() => void start(false)}
+      >
+        <span className="sync-glyph">
+          <Icon name={pending ? "refresh-cw" : "arrow-up-from-line"} />
+          {!pending && !!count && <span className="sync-count">{count > 99 ? "99+" : count}</span>}
+        </span>
+        <span className="control-label">
+          {pending ? "Push…" : info && !info.upstreamRemote ? t("push.publishBranch") : "Push"}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="icon-button push-options"
+        aria-label={t("push.destination")}
+        title={t("push.chooseRemoteAndBranch")}
+        disabled={loading || pending || busy}
+        aria-expanded={setupOpen}
+        aria-controls={`${pushId}-setup`}
+        onClick={() => (setupOpen ? closeSetup() : void start(true))}
+      >
+        <Icon name="chevron-down" size={12} />
+      </button>
       {pending && (
         <span className="sr-only" role="status">
           {t("push.pushing")}
@@ -322,7 +329,7 @@ export default function PushButton({
         <form
           ref={setup}
           id={`${pushId}-setup`}
-          className="push-setup"
+          className="sync-setup"
           aria-label={t("push.destination")}
           aria-busy={pending}
           tabIndex={-1}
@@ -347,11 +354,11 @@ export default function PushButton({
             }
           }}
         >
-          <span className="push-question">
+          <span>
             {t("push.whereTo")} <code>{info.branch}</code>?
           </span>
           {!info.remotes.length ? (
-            <span className="push-empty">{t("push.error.noRemotes")}</span>
+            <span className="sync-setup-empty">{t("push.error.noRemotes")}</span>
           ) : (
             <fieldset disabled={pending || busy}>
               <select
@@ -389,16 +396,18 @@ export default function PushButton({
               </label>
             </fieldset>
           )}
-          <button
-            className="primary"
-            type="submit"
-            disabled={pending || loading || busy || !remote || !targetBranch.trim()}
-          >
-            {pending ? t("push.pushing") : t("push.pushCommits")}
-          </button>
-          <button type="button" disabled={pending} onClick={closeSetup}>
-            {t("common.cancel")}
-          </button>
+          <div className="sync-setup-actions">
+            <button type="button" disabled={pending} onClick={closeSetup}>
+              {t("common.cancel")}
+            </button>
+            <button
+              className="primary"
+              type="submit"
+              disabled={pending || loading || busy || !remote || !targetBranch.trim()}
+            >
+              {pending ? t("push.pushing") : t("push.pushCommits")}
+            </button>
+          </div>
         </form>
       )}
       {pullDialog}

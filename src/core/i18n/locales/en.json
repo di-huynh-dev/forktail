@@ -1737,7 +1737,6 @@
   "remote.fetchFirstHint": "{url}\nDouble-click to fetch.",
   "remote.renameHint": "Remote-tracking branches and the upstream of local branches follow the new name.",
   "repository.actions": "Repository actions",
-  "repository.aheadBehind": "{ahead} commits to push · {behind} to pull",
   "repository.aheadCount": "{count} to send",
   "repository.alreadyOpenInTab": "open in a tab",
   "repository.bare": "Bare repository",

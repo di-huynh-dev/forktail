@@ -45,9 +45,8 @@ export function WorkspaceStatusBar({
         <span
           className={`status-sync${fetchStale ? " is-stale" : ""}`}
           title={
-            sync.published
-              ? `${t("repository.aheadBehind", sync)}\n${t("push.alreadyOnRemote", { count: sync.published })}`
-              : t("repository.aheadBehind", sync)
+            `${t("push.commitsToPush", { count: sync.ahead })} · ${t("pull.commitsToPull", { count: sync.behind })}` +
+            (sync.published ? `\n${t("push.alreadyOnRemote", { count: sync.published })}` : "")
           }
         >
           <Icon name="arrow-up-from-line" size={11} />

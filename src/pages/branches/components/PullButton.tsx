@@ -7,6 +7,7 @@ import gitApi from "@/core/services/git.api";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import "./PullButton.css";
+import "./SyncSetup.css";
 import type { PullInfo } from "@/core/types/git.types";
 
 export type PullMode = "fetch-all" | "merge" | "ff-only" | "rebase";
@@ -97,6 +98,7 @@ export default function PullButton({
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const remoteSelect = useRef<HTMLSelectElement>(null);
+  const setup = useRef<HTMLFormElement>(null);
   const mounted = useRef(true);
   const [info, setInfo] = useState<PullInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -152,8 +154,17 @@ export default function PullButton({
     };
   }, [repositoryPath, refreshRevision]);
   useEffect(() => {
-    if (setupOpen) remoteSelect.current?.focus();
+    if (setupOpen) (remoteSelect.current ?? setup.current)?.focus();
   }, [setupOpen]);
+  useEffect(() => {
+    if (!setupOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (operation.current) return;
+      if (event.target instanceof Node && !control.current?.contains(event.target)) onSetupChange(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [setupOpen, operation, onSetupChange]);
   useEffect(() => {
     if (!open) return;
     if (openedByKeyboard.current) menu.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
@@ -268,53 +279,51 @@ export default function PullButton({
   const label = t(pullModes.find((item) => item.id === mode)!.label);
   return (
     <div ref={control} className="pull-control">
-      {!setupOpen && (
-        <>
-          <button
-            ref={trigger}
-            className={`pull-trigger${pending ? " pull-pending" : ""}`}
-            aria-label={count ? `${t("pull.title")} · ${t("pull.commitsToPull", { count })}` : t("pull.title")}
-            aria-busy={pending}
-            title={
-              mode === "fetch-all"
-                ? label
-                : message(availabilityError) ||
-                  `${label}${info?.upstreamRemote && info.upstreamBranch ? ` · ${info.upstreamRemote}/${info.upstreamBranch} → ${info.branch}` : t("pull.configureUpstreamSuffix")}`
-            }
-            disabled={busy || loading || (!info && mode !== "fetch-all")}
-            onClick={() => void pull(mode)}
-          >
-            <span className="sync-glyph">
-              <Icon name={pending ? "refresh-cw" : "arrow-down-to-line"} />
-              {!pending && !!count && <span className="sync-count">{count > 99 ? "99+" : count}</span>}
-            </span>
-            <span className="control-label">{pending ? "Pull…" : "Pull"}</span>
-          </button>
-          <button
-            className="icon-button pull-options"
-            disabled={busy || loading}
-            aria-label={t("pull.options")}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-controls={menuId}
-            title={t("pull.mode.label")}
-            onClick={(event) => {
-              openedByKeyboard.current = event.detail === 0;
-              setOpen((value) => !value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                event.stopPropagation();
-                openedByKeyboard.current = true;
-                setOpen(true);
-              }
-            }}
-          >
-            <Icon name="chevron-down" size={12} />
-          </button>
-        </>
-      )}
+      <button
+        ref={trigger}
+        className={`pull-trigger${pending ? " pull-pending" : ""}`}
+        aria-label={count ? `${t("pull.title")} · ${t("pull.commitsToPull", { count })}` : t("pull.title")}
+        aria-busy={pending}
+        title={
+          mode === "fetch-all"
+            ? label
+            : message(availabilityError) ||
+              `${label}${info?.upstreamRemote && info.upstreamBranch ? ` · ${info.upstreamRemote}/${info.upstreamBranch} → ${info.branch}` : t("pull.configureUpstreamSuffix")}`
+        }
+        disabled={busy || loading || setupOpen || (!info && mode !== "fetch-all")}
+        onClick={() => void pull(mode)}
+      >
+        <span className="sync-glyph">
+          <Icon name={pending ? "refresh-cw" : "arrow-down-to-line"} />
+          {!pending && !!count && <span className="sync-count">{count > 99 ? "99+" : count}</span>}
+        </span>
+        <span className="control-label">{pending ? "Pull…" : "Pull"}</span>
+      </button>
+      <button
+        className="icon-button pull-options"
+        disabled={busy || loading}
+        aria-label={t("pull.options")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        title={t("pull.mode.label")}
+        onClick={(event) => {
+          openedByKeyboard.current = event.detail === 0;
+          onSetupChange(false);
+          setOpen((value) => !value);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            event.stopPropagation();
+            openedByKeyboard.current = true;
+            onSetupChange(false);
+            setOpen(true);
+          }
+        }}
+      >
+        <Icon name="chevron-down" size={12} />
+      </button>
       {open && (
         <div
           ref={menu}
@@ -365,9 +374,11 @@ export default function PullButton({
       {pullDialog}
       {setupOpen && setupInfo && (
         <form
-          className="pull-setup"
+          ref={setup}
+          className="sync-setup"
           aria-label={t("pull.configureUpstream")}
           aria-busy={pending}
+          tabIndex={-1}
           onKeyDown={(event) => {
             event.stopPropagation();
             if (event.key === "Escape" && !operation.current) {
@@ -432,14 +443,16 @@ export default function PullButton({
               />
             </fieldset>
           ) : (
-            <span className="pull-empty">{t("pull.error.noRemotes")}</span>
+            <span className="sync-setup-empty">{t("pull.error.noRemotes")}</span>
           )}
-          <button className="primary" type="submit" disabled={busy || loading || !remote || !targetBranch.trim()}>
-            {pending ? t("pull.pulling") : t("pull.setUpstreamAndPull")}
-          </button>
-          <button type="button" disabled={pending} onClick={closeSetup}>
-            {t("common.cancel")}
-          </button>
+          <div className="sync-setup-actions">
+            <button type="button" disabled={pending} onClick={closeSetup}>
+              {t("common.cancel")}
+            </button>
+            <button className="primary" type="submit" disabled={busy || loading || !remote || !targetBranch.trim()}>
+              {pending ? t("pull.pulling") : t("pull.setUpstreamAndPull")}
+            </button>
+          </div>
         </form>
       )}
     </div>

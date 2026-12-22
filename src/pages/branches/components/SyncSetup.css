@@ -1,0 +1,64 @@
+.sync-setup {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 10px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+}
+.sync-setup:focus {
+  outline: none;
+}
+.sync-setup code {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.sync-setup fieldset {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sync-setup select,
+.sync-setup input:not([type="checkbox"]) {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+}
+.sync-setup select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sync-setup-empty {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.sync-setup-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sync-setup-actions > button {
+  padding: 7px 12px;
+  font-size: 12px;
+}

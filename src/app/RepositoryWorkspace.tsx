@@ -1160,10 +1160,13 @@ function RepositoryWorkspaceContent({
         : sync.behind
           ? " sync-behind"
           : " sync-even";
+  const syncTitle = sync
+    ? `${t("push.commitsToPush", { count: sync.ahead })} · ${t("pull.commitsToPull", { count: sync.behind })}`
+    : t("repository.noUpstream");
   const toolbar = (
     <div
       hidden={!!slots.toolbar && !active}
-      className={`git-actions-toolbar${pushSetupOpen ? " push-configuring" : pullSetupOpen ? " pull-configuring" : ""}`}
+      className="git-actions-toolbar"
       aria-label={t("repository.actions")}
       data-tauri-drag-region
     >
@@ -1180,10 +1183,7 @@ function RepositoryWorkspaceContent({
       </button>
       <div className="git-actions">
         {undo.toolbar}
-        <div
-          className={`sync-group${syncState}`}
-          title={sync ? t("repository.aheadBehind", sync) : t("repository.noUpstream")}
-        >
+        <div className={`sync-group${syncState}`} title={pushSetupOpen || pullSetupOpen ? undefined : syncTitle}>
           <PullButton
             count={sync?.behind}
             repositoryPath={repositoryPath}
