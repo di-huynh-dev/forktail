@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Captures reproducible English showcase screenshots (Dark & Light) of the real Forktail UI
-// and generates the 1280x640 OpenGraph / GitHub Social Preview banner.
+// and generates the 1200x630 OpenGraph / GitHub Social Preview banner.
 // Usage: node scripts/capture-showcase.mjs
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
@@ -103,8 +103,8 @@ function buildOgImage() {
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    width: 1280px;
-    height: 640px;
+    width: 1200px;
+    height: 630px;
     overflow: hidden;
     background: #1c1c1e;
     color: #ececec;
@@ -113,8 +113,8 @@ function buildOgImage() {
   }
   .frame {
     position: relative;
-    width: 1280px;
-    height: 640px;
+    width: 1200px;
+    height: 630px;
     display: flex;
     align-items: center;
     padding: 64px;
@@ -214,7 +214,7 @@ function buildOgImage() {
         <img src="${logoDataUri}" alt="Forktail logo" />
         <span class="brand-name">Forktail</span>
       </div>
-      <div class="tagline">A desktop Git client for people who live in the commit graph.</div>
+      <div class="tagline">Git in flight. One desktop workspace for your repositories.</div>
       <div class="sub">Line-level staging, side-by-side conflict resolution, reusable Git workflows, and GitLab pipelines.</div>
       <div class="meta">
         <span class="pill">macOS · Windows · Linux</span>
@@ -241,8 +241,8 @@ function buildOgImage() {
   writeFileSync(tmpHtml, html, "utf8");
   try {
     captureUrl(`file://${tmpHtml}`, tmpPng, {
-      width: 1280,
-      height: 640,
+      width: 1200,
+      height: 630,
       scale: 1,
       budget: 1500,
     });

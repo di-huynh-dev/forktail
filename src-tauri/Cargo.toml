@@ -2,7 +2,7 @@
 name = "forktail"
 version = "0.8.0"
 license = "GPL-3.0-only"
-description = "Fast, keyboard-friendly desktop Git client built with Tauri, React, and Rust"
+description = "A local-first desktop Git client for managing multiple repositories, reviewing changes and following GitHub Actions and GitLab CI."
 authors = ["Forktail Contributors"]
 repository = "https://github.com/di-huynh-dev/forktail"
 edition = "2024"

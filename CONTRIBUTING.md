@@ -1,5 +1,7 @@
 # Contributing to Forktail
 
+Describe the problem you encountered and how to reproduce it. For changes involving several repositories, include the state of each repository before and after the operation.
+
 Start with the [desktop setup](README.md#build-from-source). For changes to Git operations, use `npm run sandbox` to exercise branches, merges, worktrees and remotes on disposable data.
 
 ## Find the right layer

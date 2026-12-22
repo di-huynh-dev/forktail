@@ -1954,7 +1954,7 @@
   "settings.about.license": "GPL-3.0-only",
   "settings.about.releases": "Releases",
   "settings.about.sourceBuild": "Automatic updates are not configured for this build.",
-  "settings.about.tagline": "Git in flight. A visual workspace for all your repositories.",
+  "settings.about.tagline": "Git in flight. Group repositories, review changes and follow CI from your desktop.",
   "settings.general.description": "Language, colors and size of the whole app.",
   "settings.general.label": "Interface",
   "settings.git.label": "Commit and push",

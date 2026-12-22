@@ -27,8 +27,8 @@
     />
     <meta property="og:url" content="https://di-huynh-dev.github.io/forktail/compare/" />
     <meta property="og:image" content="https://di-huynh-dev.github.io/forktail/assets/og-image.png" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Forktail vs GitKraken, Fork, Sourcetree &amp; Sublime Merge" />
     <meta
@@ -161,15 +161,7 @@
                   <td>Electron</td>
                   <td>Native C++</td>
                 </tr>
-                <tr>
-                  <th scope="row">Typical installer size</th>
-                  <td class="col-forktail"><strong>3.9–6.0 MB</strong> (.dmg/.exe/.deb/.rpm)</td>
-                  <td>~120–180 MB</td>
-                  <td>~40–65 MB</td>
-                  <td>~30–60 MB</td>
-                  <td>~80–130 MB</td>
-                  <td>~15–25 MB</td>
-                </tr>
+
                 <tr>
                   <th scope="row">Platforms</th>
                   <td class="col-forktail"><span class="compare-yes">macOS, Windows, Linux</span></td>
@@ -274,7 +266,7 @@
               <h3>Forktail is a strong fit if you want…</h3>
               <ul>
                 <li><strong>A free, GPL-3.0 Git GUI</strong> across macOS, Windows, and Linux with no subscription, no account, and zero telemetry.</li>
-                <li><strong>Native footprint without Electron:</strong> ~4–6 MB installers built with Tauri 2 and Rust.</li>
+                <li><strong>Native footprint without Electron:</strong> Forktail uses Tauri 2 and the system webview.</li>
                 <li><strong>Commit-graph-first ergonomics:</strong> line-level staging/discard, built-in side-by-side conflict resolver, Session Undo/Redo, linked worktrees, and a fuzzy command palette.</li>
                 <li><strong>Repeatable release workflows:</strong> dry-run branch promotions (<code>dev → staging → main + Tag</code>) shared via <code>.forktail/workflows.json</code>.</li>
                 <li><strong>GitHub Actions &amp; GitLab CI visibility:</strong> job and stage flow graphs, live steps and ANSI logs, workflow triggers/reruns, GitLab merge request checkout, and desktop build alerts.</li>
@@ -284,7 +276,7 @@
             <div class="fit-card">
               <h3>Another client may fit better right now if you need…</h3>
               <ul>
-                <li><strong>Enterprise-notarized installers immediately:</strong> Forktail does not yet have paid Apple Developer ID / Windows Authenticode certificates (though in-app updates are cryptographically signed and builds run transparently in GitHub Actions).</li>
+                <li><strong>Enterprise-notarized installers immediately:</strong> Forktail does not yet have paid Apple Developer ID / Windows Authenticode certificates.</li>
                 <li><strong>In-app GitHub Pull Request review UI:</strong> GitHub remotes and GitHub Actions workflow runs work out of the box, while dedicated PR review screens are not built in yet — GitHub Desktop or GitKraken cover that today.</li>
                 <li><strong>Pure terminal TUI workflow:</strong> if you never leave the terminal, tools like <code>lazygit</code> or <code>tig</code> are purpose-built for SSH/tmux environments.</li>
                 <li><strong>Commercial SLA / vendor support:</strong> paid clients such as Fork, Sublime Merge, or GitKraken offer commercial licensing and dedicated support contracts.</li>

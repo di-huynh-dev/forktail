@@ -7,49 +7,87 @@
 
 <p align="center"><strong>Git in flight.</strong></p>
 
-[Tiếng Việt](docs/README.vi.md) · [Build from source](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Quick start](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
-Forktail is a desktop Git client for developers who work across repositories. Keep related projects in a group, follow a change through the commit graph and review exactly what will go into your next commit.
+**Forktail is an open-source desktop Git client for work that spans several repositories.** Group the repositories behind a feature, see which branches have moved and follow a change from a local diff to its CI run.
 
-## Your first change
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/graph-dark.png" />
+  <img width="100%" src="website/assets/screenshots/graph-light.png" alt="Forktail showing a repository group, commit graph and staged changes" />
+</picture>
 
-1. Open a local repository or run `npm run sandbox` to create disposable repositories for exploration.
-2. Pick a branch in the sidebar. Select a commit to inspect the files it changed.
-3. Open **Changes**, select lines in the diff and stage them. Read the staged diff before committing.
-4. When you need to switch projects, open another repository in a tab. Group repositories that belong to the same service or release.
+*Sample workspace with a storefront, payments service and shared application. All screenshots use [demo data](tests/showcase-preview.tsx).*
 
-For a merge conflict, review both sides and edit the result before continuing. For repeatable work, preview the branch operations in **Workflows**. Review shell commands in `.forktail/workflows.json` before approving them.
+## One change across three repositories
+
+Imagine a checkout fix that touches the storefront, API and payment service.
+
+1. **Find the starting point.** Open the repository group, fetch its remotes and see which branches are behind. Use fast-forward pull for eligible repositories.
+2. **Keep commits focused.** Open the diff in each tab. Stage the checkout fix line by line and leave unrelated edits in the working tree.
+3. **Check the result.** After pushing, follow GitHub Actions or GitLab CI in the relevant repository. Open the failing job to read its log.
+4. **Repeat a known sequence.** Preview a repository workflow before promoting branches or creating a tag. Review commands in `.forktail/workflows.json` before approving them.
+
+## See the workspace
+
+<details>
+<summary>Stage individual lines</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/staging-dark.png" />
+  <img width="100%" src="website/assets/screenshots/staging-light.png" alt="Stage individual lines" />
+</picture>
+
+</details>
+
+<details>
+<summary>Resolve a merge conflict side by side</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/conflict-dark.png" />
+  <img width="100%" src="website/assets/screenshots/conflict-light.png" alt="Resolve a merge conflict side by side" />
+</picture>
+
+</details>
+
+<details>
+<summary>Preview branch promotions and tags</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/workflows-dark.png" />
+  <img width="100%" src="website/assets/screenshots/workflows-light.png" alt="Preview branch promotions and tags" />
+</picture>
+
+</details>
+
+<details>
+<summary>Inspect a failed GitLab job</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/gitlab-dark.png" />
+  <img width="100%" src="website/assets/screenshots/gitlab-light.png" alt="Inspect a failed GitLab job" />
+</picture>
+
+</details>
 
 ## Build from source
 
-Forktail is currently distributed here as source. The version in the manifest identifies the build. Automatic updates are disabled.
+Forktail is in active development. This checkout builds from source with automatic updates disabled. The desktop targets are macOS, Windows and Linux.
 
 ### Prerequisites
 
-Install Git, Node.js 22.12 or newer, npm, stable Rust 1.90 or newer and the Tauri 2 build dependencies for your operating system. Run these commands from the project root.
+Install Git, Node.js 22.12+, npm, Rust 1.90+ and the [Tauri 2 prerequisites for your OS](https://v2.tauri.app/start/prerequisites/). From the project root run
 
 ```sh
 npm ci
 npm run tauri dev
 ```
 
-For a desktop bundle, run `npm run tauri build`. On macOS the application is under `src-tauri/target/release/bundle/macos/`. The command `npm run build` builds only the web interface.
+Open a local repository, or use `npm run sandbox` to create disposable repositories for testing. Run `npm run tauri build` to package the desktop app. `npm run build` builds the frontend only.
 
-## Connect CI
+## What stays local?
 
-| Workspace | Local setup |
-| --- | --- |
-| GitHub Actions | Sign in with `gh auth login` and select the host under Settings → Pipeline. |
-| GitLab CI | Sign in with `glab auth login` for the GitLab host used by your remote. |
+Browsing history, staging and committing use your local Git installation. No Forktail account is required. Fetch and push contact your configured remotes. For CI, authenticate with `gh auth login` or `glab auth login` on the relevant host. Optional AI features may send code to your configured provider.
 
-Local Git work does not require either integration. Forktail uses separate settings and credential entries. Reconnect any accounts you want to use.
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
-## Project guide
-
-
-- [Development and testing](CONTRIBUTING.md)
-- [Visual identity](docs/BRAND.md) · [Interface guidelines](docs/DESIGN.md) · [Themes](docs/themes.md)
-- [Release checklist](docs/LAUNCH.md) · [Changes](CHANGELOG.md)
-- [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
-
-Forktail is distributed under [GPL-3.0-only](LICENSE). See [source credits](NOTICE.md).
+Built with Tauri 2, Rust, React and TypeScript. Distributed under [GPL-3.0-only](LICENSE). [Source credits](NOTICE.md).

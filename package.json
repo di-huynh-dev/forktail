@@ -2,7 +2,7 @@
   "name": "forktail",
   "private": true,
   "version": "0.8.0",
-  "description": "Forktail — a visual Git workspace for multiple repositories",
+  "description": "A local-first desktop Git client for managing multiple repositories, reviewing changes and following GitHub Actions and GitLab CI.",
   "license": "GPL-3.0-only",
   "homepage": "https://github.com/di-huynh-dev/forktail",
   "repository": {

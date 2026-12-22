@@ -27,8 +27,8 @@
     />
     <meta property="og:url" content="https://di-huynh-dev.github.io/forktail/it/compare/" />
     <meta property="og:image" content="https://di-huynh-dev.github.io/forktail/assets/og-image.png" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Forktail vs GitKraken, Fork, Sourcetree e Sublime Merge" />
     <meta
@@ -162,15 +162,7 @@
                   <td>Electron</td>
                   <td>Nativo C++</td>
                 </tr>
-                <tr>
-                  <th scope="row">Peso tipico installer</th>
-                  <td class="col-forktail"><strong>3,9–6,0 MB</strong> (.dmg/.exe/.deb/.rpm)</td>
-                  <td>~120–180 MB</td>
-                  <td>~40–65 MB</td>
-                  <td>~30–60 MB</td>
-                  <td>~80–130 MB</td>
-                  <td>~15–25 MB</td>
-                </tr>
+
                 <tr>
                   <th scope="row">Piattaforme</th>
                   <td class="col-forktail"><span class="compare-yes">macOS, Windows, Linux</span></td>
@@ -245,7 +237,7 @@
                 </tr>
                 <tr>
                   <th scope="row">Firma binari OS (Apple / Windows)</th>
-                  <td class="col-forktail"><span class="compare-partial">Non ancora configurata</span> (update firmati, build pubbliche in CI)</td>
+                  <td class="col-forktail"><span class="compare-partial">Non ancora configurata</span></td>
                   <td>Sì</td>
                   <td>Sì</td>
                   <td>Sì</td>
@@ -275,7 +267,7 @@
               <h3>Forktail è un’ottima scelta se cerchi…</h3>
               <ul>
                 <li><strong>Un client Git GUI gratuito e GPL-3.0</strong> su macOS, Windows e Linux, senza abbonamenti, account o telemetria.</li>
-                <li><strong>Leggerezza nativa senza Electron:</strong> installer da 3,9–6,0 MB scritti con Tauri 2 e Rust.</li>
+                <li><strong>Leggerezza nativa senza Electron:</strong> Forktail usa Tauri 2 e la webview di sistema.</li>
                 <li><strong>Ergonomia centrata sul commit graph:</strong> stage per singola riga, risolutore conflitti A/B integrato, Undo/Redo di sessione, worktree e Command Palette fuzzy.</li>
                 <li><strong>Rilasci ripetibili in team:</strong> workflow di promozione branch con dry-run (<code>dev → staging → main + Tag</code>) condivisibili via <code>.forktail/workflows.json</code>.</li>
                 <li><strong>Visibilità su GitHub Actions e GitLab CI:</strong> grafi di job e stage, step live e log ANSI, avvio/rilancio workflow, checkout di merge request GitLab e notifiche desktop native.</li>
@@ -285,7 +277,7 @@
             <div class="fit-card">
               <h3>Un altro client può essere più adatto oggi se ti serve…</h3>
               <ul>
-                <li><strong>Installer notarizzati aziendali subito pronti:</strong> Forktail non dispone ancora di certificati Apple Developer ID / Windows Authenticode (gli update in-app sono però verificati crittograficamente e le build sono pubbliche su GitHub Actions).</li>
+                <li><strong>Installer notarizzati aziendali subito pronti:</strong> Forktail non dispone ancora di certificati Apple Developer ID / Windows Authenticode.</li>
                 <li><strong>UI integrata per review di Pull Request GitHub:</strong> i remote GitHub e le run di GitHub Actions funzionano nativamente, mentre le schermate dedicate alle PR non sono ancora integrate (GitHub Desktop o GitKraken le offrono già).</li>
                 <li><strong>Solo terminale (TUI):</strong> se lavori esclusivamente in SSH/tmux, tool come <code>lazygit</code> o <code>tig</code> nascono proprio per quel contesto.</li>
                 <li><strong>Contratto commerciale / SLA dedicato:</strong> soluzioni a pagamento come Fork, Sublime Merge o GitKraken offrono licenze enterprise e supporto dedicato.</li>

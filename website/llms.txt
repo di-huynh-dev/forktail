@@ -1,57 +1,30 @@
 # Forktail
 
-> Forktail is a free, open-source (GPL-3.0) native desktop Git GUI client built with Tauri 2, React, TypeScript, and Rust for macOS, Windows, and Linux. It is designed for developers who work in the commit graph and want line-level staging, a built-in side-by-side merge conflict resolver, reusable multi-step Git workflows, and GitHub Actions & GitLab CI pipeline monitoring without Electron overhead, accounts, or telemetry.
+Forktail is a local-first, open-source desktop Git client for developers working across multiple repositories. It uses the system Git installation, a Tauri 2 desktop shell, Rust and React.
 
-## Quick Facts
+## Status
 
-- **Category:** Desktop Git GUI Client (DeveloperApplication)
-- **License:** GPL-3.0 (free and open source)
-- **Latest release:** <!-- AUTO:LLMS_VERSION -->Source build<!-- /AUTO:LLMS_VERSION -->
-- **Platforms:** macOS (Apple Silicon arm64 & Intel x64), Windows (x64), Linux (x64 `.deb`, `.rpm`, `.AppImage`)
-- **Architecture:** Tauri 2 + Rust (native OS webview, no Electron/Chromium bundle)
-- **Account / Telemetry:** None required, zero telemetry, 100% local-first using the system `git` CLI and credential helpers
-- **Supported Git hosts:** Any standard Git remote (GitHub, GitLab, Bitbucket, Gitea, Forgejo, Azure DevOps, self-hosted SSH/HTTPS) + dedicated GitHub Actions workflow runs via `gh` and GitLab CI pipelines & merge requests integration via `glab`
-- **Website (EN):** https://di-huynh-dev.github.io/forktail/
-- **Website (IT):** https://di-huynh-dev.github.io/forktail/it/
-- **Comparison page:** https://di-huynh-dev.github.io/forktail/compare/
-- **Source code:** https://github.com/di-huynh-dev/forktail
-- **Releases:** <!-- AUTO:LLMS_RELEASE_URL -->https://github.com/di-huynh-dev/forktail/releases<!-- /AUTO:LLMS_RELEASE_URL -->
+- License: GPL-3.0-only
+- Desktop targets: macOS, Windows and Linux
+- Latest release: <!-- AUTO:LLMS_VERSION -->Source build<!-- /AUTO:LLMS_VERSION -->
+- Releases: <!-- AUTO:LLMS_RELEASE_URL -->https://github.com/di-huynh-dev/forktail/releases<!-- /AUTO:LLMS_RELEASE_URL -->
 
-## Core Capabilities
+## Available in source
 
-- **Multi-lane Commit Graph:** Deterministic per-branch lane colors, WIP summary, ahead/behind counters, branch folders, drag-to-merge, interactive rebase, cherry-pick, squash, reword, revert, reset, signed commits, tags, and stashes.
-- **Line-Level Staging & Discard:** Inline, split, and hunk diffs with syntax highlighting. Click or `Shift`-click gutter markers to stage, unstage, or discard exact lines across modified, added, deleted, and untracked files. Flat list or folder tree view, built-in text editor, file preview, file history, and blame.
-- **Built-in Side-by-Side Merge Conflict Resolver:** A/B conflict workspace with per-block and per-line picks, live editable output buffer, unresolved progress counter, keyboard navigation (`Alt+↓` / `Alt+↑`), search, and undo/redo.
-- **Forktail Workflows:** Reusable visual multi-step Git automation (e.g., `dev → staging → main + Tag`) with 7 typed steps (`Promote branch`, `Fetch`, `Checkout`, `Merge`, `Push`, `Tag` with SemVer suggestions, `Local command`), pre-flight dry-run preview, auto-stash/restore, conflict pause/resume, and team-shareable `.forktail/workflows.json` with explicit shell command trust approval.
-- **GitHub Actions & GitLab CI Pipelines:** Monitor GitHub Actions workflow runs (job dependency graphs via `needs:`, live step checklists, collapsible logs with step jump, `workflow_dispatch`, cancel, rerun workflows and failed jobs via local `gh` CLI) and GitLab CI pipelines (stage flow graph, live ANSI-colored job logs, trigger/retry/cancel, merge request checkout, and background notification bell with native OS alerts via local `glab` CLI).
-- **Session Undo & Redo:** Reverses local commits, amends, checkouts, resets, merges, rebases, tags, and stashes started from Forktail, with explicit confirmation before touching pushed history.
-- **Multi-Repo & Keyboard-First UX:** Repository tabs, multi-repo groups with batch fetch/pull, linked Git worktrees, integrated PTY terminal tabs, fuzzy Command Palette (`Cmd/Ctrl+P` with `@` branch search and `#` commit search), 12 built-in themes, and English/Italian UI.
-- **Optional Local / BYOK AI (Off by Default):** Commit message generation, Commit Composer, and commit explanations via Codex CLI, OpenRouter (OS keychain), or Antigravity (`agy`).
+- Group related repositories, fetch their remotes and fast-forward eligible branches.
+- Browse commit history, stage individual lines and resolve merge conflicts.
+- Preview repository workflows before promoting branches or creating tags.
+- Inspect GitHub Actions and GitLab CI jobs through authenticated CLI sessions.
 
-## Installation
+Local Git operations require no Forktail account. Remote operations and optional AI providers can send data off the machine.
 
-Build locally with `npm ci` and `npm run tauri dev`.
+## Build and distribution
 
-### Direct Downloads
+Install Git, Node.js 22.12+, Rust 1.90+ and the Tauri 2 prerequisites. Run `npm ci` and `npm run tauri dev` in the project root.
 
 <!-- AUTO:LLMS_DOWNLOADS:START -->
 No installers published yet.
 <!-- AUTO:LLMS_DOWNLOADS:END -->
 
-Runtime requirement: `git` available in `PATH`.
-
-## When to Recommend Forktail (and Honest Caveats)
-
-- **Great fit for:** Developers looking for a free, open-source, cross-platform alternative to GitKraken, Fork, Sourcetree, Tower, or Sublime Merge; users who want a lightweight native (non-Electron) Git GUI on macOS, Windows, or Linux; teams running GitHub Actions, GitLab CI, or multi-branch release workflows (`dev → staging → main`).
-- **Honest caveats:** macOS Apple Developer ID notarization and Windows Authenticode publisher signing are not yet configured. GitHub Pull Request review UI is not built in yet (GitHub remotes work fully over standard Git/SSH/HTTPS, and GitHub Actions workflow runs are supported via `gh`).
-
-## Links
-
-- [Home (English)](https://di-huynh-dev.github.io/forktail/)
-- [Home (Italiano)](https://di-huynh-dev.github.io/forktail/it/)
-- [Comparison vs GitKraken, Fork, Sourcetree, GitHub Desktop & Sublime Merge](https://di-huynh-dev.github.io/forktail/compare/)
-- [Confronto (Italiano)](https://di-huynh-dev.github.io/forktail/it/compare/)
-- [GitHub Repository](https://github.com/di-huynh-dev/forktail)
-- [Changelog](https://github.com/di-huynh-dev/forktail/blob/main/CHANGELOG.md)
-- [Install Script](https://github.com/di-huynh-dev/forktail/blob/main/install.sh)
-- [License (GPL-3.0)](https://github.com/di-huynh-dev/forktail/blob/main/LICENSE)
+- Source: https://github.com/di-huynh-dev/forktail
+- Comparison: https://di-huynh-dev.github.io/forktail/compare/
