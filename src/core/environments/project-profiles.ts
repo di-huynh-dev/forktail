@@ -40,6 +40,14 @@ export function readProjectProfiles(raw: string | null): ProjectProfiles {
     }),
   );
 }
+export const projectProfilesKey = "forktail.projectProfiles";
+export function loadProjectProfiles(): ProjectProfiles {
+  try {
+    return readProjectProfiles(localStorage.getItem(projectProfilesKey));
+  } catch {
+    return {};
+  }
+}
 export const writeProjectProfiles = (profiles: ProjectProfiles) => JSON.stringify({ version: 2, profiles });
 export const profileOf = (profiles: ProjectProfiles, path: string): ProjectProfile | null =>
   Object.prototype.hasOwnProperty.call(profiles, path) ? profiles[path] : null;
@@ -52,6 +60,10 @@ export function updateProfile(profiles: ProjectProfiles, path: string, value: Pr
 }
 export const saveProductionBranch = (profiles: ProjectProfiles, path: string, production: string) =>
   updateProfile(profiles, path, { ...profileOf(profiles, path), production });
+
+const usualNames = { development: ["dev", "develop"], staging: ["staging"], production: ["main", "master"] };
+export const stageOf = (profile: ProjectProfile | null, branch: string) =>
+  stages.find((stage) => (profile?.[stage] ? profile[stage] === branch : usualNames[stage].includes(branch))) ?? null;
 
 export function resolveMapping(branches: string[], profile: ProjectProfile) {
   const production = ["main", "master"].filter((name) => branches.includes(name));

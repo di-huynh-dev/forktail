@@ -8,6 +8,7 @@ import {
   productionOf,
   readProjectProfiles,
   saveProductionBranch,
+  stageOf,
   writeProjectProfiles,
 } from "./project-profiles.ts";
 
@@ -81,4 +82,16 @@ test("detection fills missing values and keeps overrides across reload", () => {
     productionKey: "VERSION",
     productionDeploy: "manual",
   });
+});
+
+test("a branch belongs to the environment of the profile, or of its usual name", () => {
+  assert.deepEqual(
+    ["dev", "develop", "staging", "main", "master", "feature/x"].map((branch) => stageOf(null, branch)),
+    ["development", "development", "staging", "production", "production", null],
+  );
+  const profile = { production: "live", staging: "uat" };
+  assert.deepEqual(
+    ["live", "main", "uat", "staging", "dev"].map((branch) => stageOf(profile, branch)),
+    ["production", null, "staging", null, "development"],
+  );
 });

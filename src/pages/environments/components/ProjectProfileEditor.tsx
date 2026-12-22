@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import environmentsApi, { type RemoteBranches } from "../services/api";
 import type { EnvironmentRepository } from "../types/environments.types";
-import { applyHints, stages, resolveMapping, type ProjectProfile } from "../utils/project-profiles";
+import { applyHints, stages, resolveMapping, type ProjectProfile } from "@/core/environments/project-profiles";
 
 export default function ProjectProfileEditor({
   repository,

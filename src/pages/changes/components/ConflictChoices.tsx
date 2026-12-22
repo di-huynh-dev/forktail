@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useRef, useState, type RefObject } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import { highlightedLines, languageForPath } from "../utils/syntax";
+import { highlightedLines, languageForPath } from "@/core/diff/syntax";
 import {
   changedSpan,
   escapeHtml,

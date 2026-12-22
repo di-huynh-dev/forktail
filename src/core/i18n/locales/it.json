@@ -1425,6 +1425,7 @@
   "merge.stashAndMerge": "Stash e merge",
   "merge.stashAndMergeDescription": "Stash e merge mette da parte tutte le modifiche, inclusi i file non tracciati, e poi esegue il merge. Dopo potrai riapplicarle con Pop.",
   "merge.title": "Merge",
+  "mergeRequests.error.versionMissing": "Questa versione della merge request non è più su GitLab. Aggiorna e riprova.",
   "operation.error.ignoredFiles": "{operation} toccherebbe file ignorati locali: {path}. Spostali prima di continuare.",
   "operation.error.inProgress": "Completa o annulla l’operazione Git in corso prima di continuare.",
   "operation.historyUnchangedHint": "La cronologia esistente resta invariata. La directory di lavoro deve essere pulita.",

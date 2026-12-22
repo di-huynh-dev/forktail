@@ -30,33 +30,11 @@ fn output(path: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     Ok(result.stdout)
 }
 
-pub fn read_commit_details(path: &Path, commit_id: &str) -> Result<CommitDetails, String> {
-    if !matches!(commit_id.len(), 40 | 64) || !commit_id.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(app_error!("commitDetails.error.invalidSha"));
-    }
-    let repository = inspect_repository(path)?;
-    let root = Path::new(&repository.path);
-    if output(root, &["cat-file", "-t", commit_id])? != b"commit\n" {
-        return Err(app_error!("commitDetails.error.notACommit"));
-    }
-    let bytes = output(
-        root,
-        &[
-            "show",
-            "--no-patch",
-            "--no-show-signature",
-            "--format=%H%x00%P%x00%s%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%B",
-            commit_id,
-            "--",
-        ],
-    )?;
-    let fields: Vec<_> = bytes.splitn(10, |b| *b == 0).collect();
-    if fields.len() != 10 {
-        return Err(app_error!("commitDetails.error.invalidMetadata"));
-    }
-    let value = |index| String::from_utf8_lossy(fields[index]).into_owned();
-    let parents: Vec<String> = value(1).split_whitespace().map(str::to_owned).collect();
-    // A merge is shown against its first parent, the branch before the merge.
+pub(crate) fn is_commit_id(id: &str) -> bool {
+    matches!(id.len(), 40 | 64) && id.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+pub(crate) fn changed_files(root: &Path, from: Option<&str>, to: &str) -> Result<Vec<ChangedFile>, String> {
     let mut args = vec![
         "diff-tree",
         "--no-commit-id",
@@ -66,12 +44,12 @@ pub fn read_commit_details(path: &Path, commit_id: &str) -> Result<CommitDetails
         "-z",
         "--find-renames",
     ];
-    if let Some(parent) = parents.first() {
+    if let Some(parent) = from {
         args.push(parent);
     } else {
         args.push("--root");
     }
-    args.extend([commit_id, "--"]);
+    args.extend([to, "--"]);
     let raw = output(root, &args)?;
     let mut fields = raw.split(|b| *b == 0);
     let mut files = Vec::new();
@@ -110,6 +88,37 @@ pub fn read_commit_details(path: &Path, commit_id: &str) -> Result<CommitDetails
             worktree_status: " ".into(),
         });
     }
+    Ok(files)
+}
+
+pub fn read_commit_details(path: &Path, commit_id: &str) -> Result<CommitDetails, String> {
+    if !is_commit_id(commit_id) {
+        return Err(app_error!("commitDetails.error.invalidSha"));
+    }
+    let repository = inspect_repository(path)?;
+    let root = Path::new(&repository.path);
+    if output(root, &["cat-file", "-t", commit_id])? != b"commit\n" {
+        return Err(app_error!("commitDetails.error.notACommit"));
+    }
+    let bytes = output(
+        root,
+        &[
+            "show",
+            "--no-patch",
+            "--no-show-signature",
+            "--format=%H%x00%P%x00%s%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%B",
+            commit_id,
+            "--",
+        ],
+    )?;
+    let fields: Vec<_> = bytes.splitn(10, |b| *b == 0).collect();
+    if fields.len() != 10 {
+        return Err(app_error!("commitDetails.error.invalidMetadata"));
+    }
+    let value = |index| String::from_utf8_lossy(fields[index]).into_owned();
+    let parents: Vec<String> = value(1).split_whitespace().map(str::to_owned).collect();
+    // A merge is shown against its first parent, the branch before the merge.
+    let files = changed_files(root, parents.first().map(String::as_str), commit_id)?;
     Ok(CommitDetails {
         id: value(0),
         parents,
@@ -144,6 +153,16 @@ pub fn read_commit_diff_with(
         .ok_or_else(|| app_error!("commitDetails.error.fileNotInCommit"))?;
     let repository = inspect_repository(path)?;
     let root = Path::new(&repository.path);
+    changed_file_diff(root, details.parents.first().map(String::as_str), commit_id, file, ignore_whitespace)
+}
+
+pub(crate) fn changed_file_diff(
+    root: &Path,
+    from: Option<&str>,
+    to: &str,
+    file: ChangedFile,
+    ignore_whitespace: bool,
+) -> Result<FileDiff, String> {
     let mut args = vec![
         "--literal-pathspecs",
         "-c",
@@ -170,15 +189,15 @@ pub fn read_commit_diff_with(
     }
     let old_blob;
     let new_blob;
-    if let (Some(parent), Some(original)) = (details.parents.first(), file.original_path.as_deref())
+    if let (Some(parent), Some(original)) = (from, file.original_path.as_deref())
     {
         // Compare only the selected pair; an old path can now contain unrelated children.
         old_blob = format!("{parent}:{original}");
-        new_blob = format!("{commit_id}:{file_path}");
+        new_blob = format!("{to}:{}", file.path);
         args.extend([&old_blob, &new_blob, "--"]);
     } else {
         args.extend(["--no-commit-id", "-r"]);
-        if let Some(parent) = details.parents.first() {
+        if let Some(parent) = from {
             args.push(parent);
         } else {
             args.push("--root");
@@ -187,19 +206,19 @@ pub fn read_commit_diff_with(
         args.extend([
             "--diff-filter",
             &file.index_status,
-            commit_id,
+            to,
             "--",
-            file_path,
+            &file.path,
         ]);
     }
     let (bytes, truncated) = bounded_diff(root, &args)?;
     let result = FileDiff {
+        image: crate::diff::is_image_path(&file.path),
         path: file.path,
         original_path: file.original_path,
         status: file.status,
         group: "commit".into(),
         binary: false,
-        image: crate::diff::is_image_path(file_path),
         truncated: false,
         conflict: false,
         patch: String::new(),

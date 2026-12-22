@@ -1,0 +1,35 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { gitLabError, pollDelay, type GitLabError, type GitLabTarget } from "@/core/gitlab/gitlab";
+import mergeRequestsApi from "../services/api";
+import type { MergeRequestDetail } from "../types/merge-requests.types";
+import { usePolling } from "./use-polling";
+
+export function useMergeRequestDetail(target: GitLabTarget, iid: number) {
+  const [detail, setDetail] = useState<MergeRequestDetail | null>(null);
+  const [error, setError] = useState<GitLabError | null>(null);
+  const [loading, setLoading] = useState(true);
+  const runs = useRef(0);
+  const targetKey = JSON.stringify(target);
+  const refresh = useCallback(async () => {
+    const run = ++runs.current;
+    setLoading(true);
+    try {
+      const value = await mergeRequestsApi.detail({ target: JSON.parse(targetKey), iid });
+      if (runs.current !== run) return;
+      setDetail(value);
+      setError(null);
+    } catch (cause) {
+      if (runs.current === run) setError(gitLabError(cause));
+    } finally {
+      if (runs.current === run) setLoading(false);
+    }
+  }, [targetKey, iid]);
+  useEffect(() => {
+    void refresh();
+    return () => {
+      runs.current++;
+    };
+  }, [refresh]);
+  usePolling(() => void refresh(), pollDelay(false));
+  return { detail, error, loading, refresh };
+}

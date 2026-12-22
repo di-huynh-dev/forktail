@@ -7,6 +7,7 @@ import {
   canRetryPipeline,
   createGitLabQueue,
   formatPipelineDuration,
+  gitLabTargetOf,
   gitlabNotificationPreferences,
   newPipelinePageUrl,
   normalizeInstance,
@@ -326,4 +327,23 @@ test("external pushes include only recent push and MR pipelines for the linked u
     ),
     [push, mr],
   );
+});
+
+test("a repository's GitLab target follows the mapped remote and needs a connected account", () => {
+  const remotes = [
+    { name: "origin", host: "gitlab.example", project: "acme/shop", instance: "https://gitlab.example/" },
+    { name: "alias", host: "company", project: "acme/panel", instance: null },
+  ];
+  const connection = { instance: "https://gitlab.example/", username: "me", name: "Me" };
+  const preferences = (repositories) => ({ connections: [connection], repositories });
+  assert.deepEqual(gitLabTargetOf("/work/shop", remotes, preferences({})), {
+    remote: remotes[0],
+    connection,
+    target: { path: "/work/shop", remote: "origin", instance: "https://gitlab.example/" },
+  });
+  const mapped = { "/work/shop": { remote: "alias", bindings: { alias: "https://gitlab.example/" } } };
+  assert.equal(gitLabTargetOf("/work/shop", remotes, preferences(mapped)).target.remote, "alias");
+  const unknown = gitLabTargetOf("/work/shop", remotes, { connections: [], repositories: {} });
+  assert.deepEqual([unknown.remote.name, unknown.connection, unknown.target], ["origin", null, null]);
+  assert.equal(gitLabTargetOf("/work/shop", [], preferences({})).target, null);
 });

@@ -448,7 +448,7 @@ pub fn fetch_remotes(path: &Path, remote: Option<&str>, prune: bool) -> Result<P
         .collect();
     let mut failures: Vec<(String, String)> = Vec::new();
     for name in &selected {
-        if let Err(detail) = fetch_one(root, name, prune) {
+        if let Err(detail) = fetch_one(root, name, if prune { &["--prune"] } else { &[] }, None) {
             failures.push(((*name).clone(), detail));
         }
     }
@@ -477,14 +477,11 @@ pub fn fetch_remotes(path: &Path, remote: Option<&str>, prune: bool) -> Result<P
 }
 
 /// One remote's fetch; the error is Git's message with the remote's URLs replaced by its name.
-fn fetch_one(root: &Path, name: &str, prune: bool) -> Result<(), String> {
+pub(crate) fn fetch_one(root: &Path, name: &str, options: &[&str], refspec: Option<&str>) -> Result<(), String> {
     let urls = read(root, &["remote", "get-url", "--all", name])?;
     let mut command = git_command(root);
     command.args(["fetch", "--recurse-submodules=no"]);
-    if prune {
-        command.arg("--prune");
-    }
-    command.args(["--", name]);
+    command.args(options).args(["--", name]).args(refspec);
     prepare_network_command(root, &mut command)?;
     let output = crate::credentials::output(root, &mut command)
         .map_err(|e| app_error!("fetch.error.runFailed", error = e))?;

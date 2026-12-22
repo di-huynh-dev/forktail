@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from "react";
 import changesApi from "../services/api";
-import { parsePatch, type DiffMode, type FileDiff } from "../utils/diff";
+import { parsePatch, type DiffMode, type FileDiff } from "@/core/diff/diff";
 import type { FileSelection } from "@/core/git/worktree";
 import type { FileContent } from "../types/changes.types";
 

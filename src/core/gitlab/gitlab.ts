@@ -208,6 +208,14 @@ export function selectGitLabRemote(
     (supported.length === 1 ? supported[0] : undefined)
   );
 }
+export function gitLabTargetOf(path: string, remotes: GitLabRemote[], preferences: GitLabPreferences) {
+  const saved = preferences.repositories[path];
+  const remote = selectGitLabRemote(remotes, saved?.remote, saved?.bindings ?? {});
+  const instance = remote ? (saved?.bindings[remote.name] ?? remote.instance) : null;
+  const connection = preferences.connections.find((item) => item.instance === instance) ?? null;
+  const target: GitLabTarget | null = remote && instance && connection ? { path, remote: remote.name, instance } : null;
+  return { remote, connection, target };
+}
 export type GitLabError = { code: string; retryAfter?: number | null; reason?: string | null };
 export function gitLabError(error: unknown): GitLabError {
   return error && typeof error === "object" && "code" in error && typeof error.code === "string"

@@ -9,7 +9,7 @@ import type {
   EnvironmentRow,
   EnvironmentStatus,
 } from "../types/environments.types";
-import { profileOf, type ProjectProfile, type ProjectProfiles } from "../utils/project-profiles";
+import { profileOf, type ProjectProfile, type ProjectProfiles } from "@/core/environments/project-profiles";
 import ProjectProfileEditor from "./ProjectProfileEditor";
 import "./EnvironmentTable.css";
 

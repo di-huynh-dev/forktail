@@ -1425,6 +1425,7 @@
   "merge.stashAndMerge": "Stash and merge",
   "merge.stashAndMergeDescription": "Stash and merge sets all changes aside, untracked files included, then runs the merge. You can bring them back with Pop afterwards.",
   "merge.title": "Merge",
+  "mergeRequests.error.versionMissing": "This version of the merge request is no longer on GitLab. Refresh and try again.",
   "operation.error.ignoredFiles": "{operation} would touch local ignored files: {path}. Move them before continuing.",
   "operation.error.inProgress": "Complete or abort the ongoing Git operation before continuing.",
   "operation.historyUnchangedHint": "Existing history stays unchanged. The working directory must be clean.",

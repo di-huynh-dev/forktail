@@ -29,6 +29,7 @@ mod ignore;
 mod init;
 #[cfg(target_os = "macos")]
 mod menu;
+mod merge_request_diff;
 mod notifications;
 mod pull;
 mod push;
@@ -854,6 +855,36 @@ async fn repository_commit_diff(
             &file_path,
             ignore_whitespace.unwrap_or(false),
         )
+    })
+    .await
+    .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
+}
+
+#[tauri::command]
+async fn repository_merge_request_files(
+    path: String,
+    remote: String,
+    iid: u64,
+    base: String,
+    head: String,
+) -> Result<Vec<worktree::ChangedFile>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        merge_request_diff::read_files(std::path::Path::new(&path), &remote, iid, &base, &head)
+    })
+    .await
+    .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
+}
+
+#[tauri::command]
+async fn repository_merge_request_diff(
+    path: String,
+    base: String,
+    head: String,
+    file_path: String,
+    ignore_whitespace: bool,
+) -> Result<diff::FileDiff, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        merge_request_diff::read_file_diff(std::path::Path::new(&path), &base, &head, &file_path, ignore_whitespace)
     })
     .await
     .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
@@ -2076,6 +2107,8 @@ pub fn run() {
             gitlab::gitlab_remotes,
             gitlab::gitlab_project,
             gitlab::gitlab_merge_requests,
+            gitlab::merge_requests::gitlab_merge_request_inbox,
+            gitlab::merge_requests::gitlab_merge_request_detail,
             gitlab::gitlab_project_remote,
             gitlab::gitlab_fork,
             gitlab::gitlab_pipelines,
@@ -2139,6 +2172,8 @@ pub fn run() {
             repository_search_commits,
             repository_commit_details,
             repository_commit_diff,
+            repository_merge_request_files,
+            repository_merge_request_diff,
             repository_changes,
             repository_diff,
             repository_file_content,

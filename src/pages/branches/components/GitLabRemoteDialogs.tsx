@@ -3,13 +3,7 @@ import branchesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import {
-  gitLabError,
-  selectGitLabRemote,
-  type GitLabError,
-  type GitLabRemote,
-  type GitLabTarget,
-} from "@/core/gitlab/gitlab";
+import { gitLabError, gitLabTargetOf, type GitLabError, type GitLabRemote } from "@/core/gitlab/gitlab";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import { invalidRemoteName } from "./RemoteDialog";
 import { gitPreferences } from "@/core/preferences/git-preferences";
@@ -20,7 +14,6 @@ import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 /** The GitLab project behind the repository's remotes, as the pipelines page picks it. */
 function useGitLabTarget(repositoryPath: string) {
   const preferences = useGitLabPreferences();
-  const saved = preferences.repositories[repositoryPath];
   const [remotes, setRemotes] = useState<GitLabRemote[] | null>(null);
   const [error, setError] = useState<GitLabError | null>(null);
   const instancesKey = JSON.stringify(preferences.connections.map((connection) => connection.instance));
@@ -38,11 +31,7 @@ function useGitLabTarget(repositoryPath: string) {
       current = false;
     };
   }, [repositoryPath, instancesKey]);
-  const remote = selectGitLabRemote(remotes ?? [], saved?.remote, saved?.bindings ?? {});
-  const instance = remote ? (saved?.bindings[remote.name] ?? remote.instance) : null;
-  const connection = preferences.connections.find((item) => item.instance === instance) ?? null;
-  const target: GitLabTarget | null =
-    remote && instance && connection ? { path: repositoryPath, remote: remote.name, instance } : null;
+  const { remote, connection, target } = gitLabTargetOf(repositoryPath, remotes ?? [], preferences);
   return { loading: remotes === null && !error, error, remote, connection, target };
 }
 

@@ -1,0 +1,47 @@
+import { profileOf, stageOf, stages, type ProjectProfiles } from "@/core/environments/project-profiles";
+import type { InboxEntry, InboxFilter, InboxProject } from "../types/merge-requests.types";
+
+const isMine = ({ project, request }: InboxEntry) => request.author?.username === project.username;
+const matches: Record<InboxFilter, (entry: InboxEntry) => boolean> = {
+  waiting: (entry) => !entry.request.draft && !isMine(entry),
+  mine: isMine,
+  all: () => true,
+};
+export const inboxFilters = Object.keys(matches) as InboxFilter[];
+
+export function inboxEntries(projects: InboxProject[], filter: InboxFilter, profiles: ProjectProfiles): InboxEntry[] {
+  const rank = ({ project, request }: InboxEntry) => {
+    const stage = stageOf(profileOf(profiles, project.path), request.target_branch);
+    return stage ? stages.indexOf(stage) : -1;
+  };
+  return projects
+    .flatMap((project) => (project.requests ?? []).map((request) => ({ project, request })))
+    .filter(matches[filter])
+    .sort((a, b) => rank(b) - rank(a) || (a.request.created_at ?? "").localeCompare(b.request.created_at ?? ""));
+}
+
+const projectKey = (project: InboxProject) => JSON.stringify([project.target.instance, project.project]);
+
+export function mergeProjects(known: InboxProject[], found: InboxProject[]): InboxProject[] {
+  const requests = new Map(known.map((project) => [projectKey(project), project.requests]));
+  const distinct = new Map<string, InboxProject>();
+  for (const project of found) {
+    const key = projectKey(project);
+    if (!distinct.has(key)) distinct.set(key, { ...project, requests: requests.get(key) ?? project.requests });
+  }
+  return [...distinct.values()];
+}
+
+export type WaitingRequest = { iid: number; title: string; stage: "staging" | "production" };
+
+export function waitingFor(projects: InboxProject[], profiles: ProjectProfiles): Record<string, WaitingRequest[]> {
+  return Object.fromEntries(
+    projects.flatMap(({ path, requests }) => {
+      const waiting = (requests ?? []).flatMap(({ iid, title, target_branch }) => {
+        const stage = stageOf(profileOf(profiles, path), target_branch);
+        return stage === "staging" || stage === "production" ? [{ iid, title, stage }] : [];
+      });
+      return waiting.length ? [[path, waiting]] : [];
+    }),
+  );
+}

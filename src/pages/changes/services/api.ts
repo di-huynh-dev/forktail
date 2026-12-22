@@ -11,7 +11,7 @@ import type {
   HunkAction,
 } from "../types/changes.types";
 import type { ConflictFile } from "../utils/conflicts";
-import type { FileDiff } from "../utils/diff";
+import type { FileDiff } from "@/core/diff/diff";
 
 const changesApi = {
   changes: (args: { path: string }): Promise<WorktreeChanges> => invoke("repository_changes", args),

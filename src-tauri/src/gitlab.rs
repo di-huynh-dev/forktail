@@ -1,3 +1,4 @@
+pub mod merge_requests;
 use crate::repository::git;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
@@ -65,7 +66,7 @@ pub struct Remote {
     // Scheme, host and port only: never credentials or a path.
     origin: Option<String>,
 }
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct User {
     pub name: String,
     pub username: String,
@@ -104,8 +105,25 @@ pub struct MergeRequest {
     #[serde(default)]
     draft: bool,
     updated_at: Option<String>,
+    created_at: Option<String>,
+    description: Option<String>,
+    state: Option<String>,
+    sha: Option<String>,
+    #[serde(default)]
+    has_conflicts: bool,
+    merge_status: Option<String>,
+    #[serde(default)]
+    user_notes_count: u64,
+    changes_count: Option<String>,
+    diff_refs: Option<DiffRefs>,
 }
 #[derive(Debug, Deserialize, Serialize)]
+pub struct DiffRefs {
+    base_sha: String,
+    head_sha: String,
+    start_sha: String,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Pipeline {
     id: u64,
     iid: Option<u64>,
@@ -1315,7 +1333,7 @@ pub async fn gitlab_job_action(
 mod tests {
     use super::*;
 
-    fn pipeline() -> serde_json::Value {
+    pub(super) fn pipeline() -> serde_json::Value {
         serde_json::json!({"id":42,"iid":7,"status":"running","ref":"feature/test","sha":"abcd1234","source":"push","created_at":"2026-10-19T10:00:00Z","web_url":"https://gitlab.example/team/project/-/pipelines/42"})
     }
     fn job(id: u64, stage: &str) -> serde_json::Value {
@@ -1595,7 +1613,7 @@ exit "$(cat "$root/exit-$n")"
         assert!(!serde_json::to_string(&error).unwrap().contains("secret"));
     }
     #[cfg(unix)]
-    fn mock_routes(
+    pub(super) fn mock_routes(
         routes: Vec<(&str, u16, &str, String)>,
     ) -> (crate::test_support::Fixture, GitLab) {
         use std::{fs, os::unix::fs::PermissionsExt};
@@ -1661,7 +1679,7 @@ exit 2
         assert_eq!(project_by_id(&api, 9).unwrap().namespace.path, "me");
         assert!(std::fs::read_to_string(fixture.0.join("args-5")).unwrap().contains("api/v4/projects/9"));
     }
-    fn api(state: &GitLab) -> ProjectApi<'_> {
+    pub(super) fn api(state: &GitLab) -> ProjectApi<'_> {
         ProjectApi {
             state,
             instance: instance_url("https://gitlab.example").unwrap(),

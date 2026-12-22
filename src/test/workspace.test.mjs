@@ -1086,7 +1086,7 @@ test("commit composer has a keyboard accessible resize handle without remounting
 });
 
 test("diff navigation exposes hunk count, boundary controls and the Hunk view", async () => {
-  const { DiffNavigation } = await server.ssrLoadModule("/src/pages/changes/components/DiffLines.tsx");
+  const { DiffNavigation } = await server.ssrLoadModule("/src/pages/changes/components/DiffControls.tsx");
   const { default: DiffPanel } = await server.ssrLoadModule("/src/pages/changes/components/DiffPanel.tsx");
   for (const [current, count, disabled] of [
     [0, 0, 2],
@@ -1174,7 +1174,7 @@ test("editor preferences restore defaults safely and accept independent saved to
 });
 
 test("hunk actions offer Stage and Discard for unstaged changes and Unstage for staged changes", async () => {
-  const { HunkActions } = await server.ssrLoadModule("/src/pages/changes/components/DiffLines.tsx");
+  const { HunkActions } = await server.ssrLoadModule("/src/pages/changes/components/DiffControls.tsx");
   const unstaged = renderToStaticMarkup(createElement(HunkActions, { staged: false, disabled: false, onAction() {} }));
   assert.match(unstaged, /Scarta blocco/);
   assert.match(unstaged, /Stage del blocco/);
@@ -2308,7 +2308,7 @@ test("workspace restores each repository layout independently and collapses side
 });
 
 test("hunk tooltips distinguish staging from deletion and explain that unstage keeps file changes", async () => {
-  const { HunkActions } = await server.ssrLoadModule("/src/pages/changes/components/DiffLines.tsx");
+  const { HunkActions } = await server.ssrLoadModule("/src/pages/changes/components/DiffControls.tsx");
   const render = (staged) =>
     renderToStaticMarkup(createElement(HunkActions, { staged, disabled: false, onAction() {} }));
   assert.match(render(false), /title="Aggiungi solo questo blocco al prossimo commit"/);
@@ -3330,7 +3330,7 @@ test("word wrap toggle in the diff toolbar reflects the editor preference and wr
     assert.doesNotMatch(render(false), /<details/);
     assert.match(render(false, { selection: null }), /class="diff-wrap"[^>]*disabled=""/);
   }
-  const css = readFileSync(new URL("../pages/changes/components/DiffPanel.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../core/components/diff/DiffTable.css", import.meta.url), "utf8");
   assert.match(css, /\.diff-table\.wrap \.diff-code[^{]*\{\s*white-space: pre-wrap;\s*\}/);
   assert.match(css, /\.diff-code \{\s*white-space: pre;/);
 });
@@ -3739,7 +3739,7 @@ test("the explanation dialog shows loading, an error with retry and the rendered
 });
 
 test("the Markdown reader escapes HTML and keeps headings, lists and emphasis", async () => {
-  const { parseMarkdown, parseInline } = await server.ssrLoadModule("/src/pages/history/utils/markdown.ts");
+  const { parseMarkdown, parseInline } = await server.ssrLoadModule("/src/core/utils/markdown.ts");
   const blocks = parseMarkdown(
     "# Titolo\n\nTesto con **grassetto** e `codice`.\n\n- uno\n- due\n\n1. primo\n2. secondo\n\n```\nconst a = 1;\n```",
   );

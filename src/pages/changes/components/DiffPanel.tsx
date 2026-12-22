@@ -26,10 +26,10 @@ import {
   type FileDiff,
   type DiffLine,
   type LineSelection,
-} from "../utils/diff";
+} from "@/core/diff/diff";
 import { ignoresShortcuts } from "@/core/utils/keyboard";
 import type { FileSelection } from "@/core/git/worktree";
-import { highlightDiff, type HighlightedDiff } from "../utils/syntax";
+import { highlightDiff, type HighlightedDiff } from "@/core/diff/syntax";
 import "./DiffPanel.css";
 import ConflictResolution from "./ConflictResolution";
 import { fileActionErrors, runFileAction, type FileAction } from "../utils/file-actions";
@@ -40,7 +40,8 @@ import FileHistoryPanel, { FileBlameView } from "./FileHistoryPanel";
 import FileFind from "./FileFind";
 import { defaultEditorPreferences, type EditorPreferences } from "@/core/preferences/editor-preferences";
 import type { FileContent, HunkAction } from "../types/changes.types";
-import { CodeCell, CodeText, DiffNavigation, DiffOptions, HunkActions, LineSign, SplitBlockLine } from "./DiffLines";
+import { CodeCell, CodeText, LineSign, SplitBlockLine } from "@/core/components/diff/DiffLines";
+import { DiffNavigation, DiffOptions, HunkActions } from "./DiffControls";
 import { useDiffFiles } from "../hooks/use-diff-files";
 import { DiscardHunkDialog } from "./DiscardHunkDialog";
 

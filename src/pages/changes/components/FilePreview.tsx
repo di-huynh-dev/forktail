@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { useI18n } from "@/core/i18n/i18n";
-import { highlightedLines, languageForPath } from "../utils/syntax";
+import { highlightedLines, languageForPath } from "@/core/diff/syntax";
 import "./FilePreview.css";
 import type { FileContent } from "../types/changes.types";
 

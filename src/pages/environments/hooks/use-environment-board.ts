@@ -4,27 +4,19 @@ import gitApi from "@/core/services/git.api";
 import environmentsApi from "../services/api";
 import type { Comparison, EnvironmentDetail, EnvironmentRepository, EnvironmentRow } from "../types/environments.types";
 import {
+  loadProjectProfiles,
   profileOf,
+  projectProfilesKey,
   updateProfile,
   saveProductionBranch,
   type ProjectProfile,
   readProjectProfiles,
   writeProjectProfiles,
-  type ProjectProfiles,
-} from "../utils/project-profiles";
-import { runLimited } from "../utils/run-limited";
+} from "@/core/environments/project-profiles";
+import { runLimited } from "@/core/utils/run-limited";
 
-const storageKey = "forktail.projectProfiles";
 const parallelReads = 4;
 const emptyRow: EnvironmentRow = { status: null, loading: true, error: null, fetchError: null };
-
-function loadProfiles(): ProjectProfiles {
-  try {
-    return readProjectProfiles(localStorage.getItem(storageKey));
-  } catch {
-    return {};
-  }
-}
 
 export function useEnvironmentBoard({
   repositories,
@@ -40,7 +32,7 @@ export function useEnvironmentBoard({
   const [rows, setRows] = useState<Record<string, EnvironmentRow>>({});
   const [detail, setDetail] = useState<EnvironmentDetail | null>(null);
   const [fetching, setFetching] = useState(false);
-  const [saved, setSaved] = useState(loadProfiles);
+  const [saved, setSaved] = useState(loadProjectProfiles);
   const profiles = useRef(saved);
   const [saveError, setSaveError] = useState<string | null>(null);
   const reads = useRef(new Map<string, number>());
@@ -99,8 +91,8 @@ export function useEnvironmentBoard({
 
   function saveProfile(path: string, value: ProjectProfile | null) {
     try {
-      const next = updateProfile(readProjectProfiles(localStorage.getItem(storageKey)), path, value);
-      localStorage.setItem(storageKey, writeProjectProfiles(next));
+      const next = updateProfile(readProjectProfiles(localStorage.getItem(projectProfilesKey)), path, value);
+      localStorage.setItem(projectProfilesKey, writeProjectProfiles(next));
       profiles.current = next;
       setSaved(next);
       setSaveError(null);

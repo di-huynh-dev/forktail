@@ -1,7 +1,7 @@
 import { invoke } from "@/libs/tauri/tauri-core";
 import type { Comparison, EnvironmentCommit, EnvironmentStatus } from "../types/environments.types";
 
-import type { ProfileHints, ProjectProfile } from "../utils/project-profiles";
+import type { ProfileHints, ProjectProfile } from "@/core/environments/project-profiles";
 
 export type RemoteBranches = { name: string; branches: string[] };
 const environmentsApi = {
