@@ -79,6 +79,7 @@ export function GroupSwitcher({
   onSelectTab,
   onNew,
   onEdit,
+  onEnvironments,
 }: {
   state: RepoGroups;
   tabs: RepositoryTab[];
@@ -87,6 +88,7 @@ export function GroupSwitcher({
   onSelectTab: (path: string) => void;
   onNew: () => void;
   onEdit: (group: RepoGroup) => void;
+  onEnvironments: (() => void) | null;
 }) {
   const { t } = useI18n();
   const menuId = useId();
@@ -228,8 +230,31 @@ export function GroupSwitcher({
             <Icon name="square-pen" size={14} />
             <span>{t("groups.editMenu")}</span>
           </button>
+          <button
+            role="menuitem"
+            disabled={!onEnvironments}
+            title={onEnvironments ? undefined : t("environments.noRepositories")}
+            onClick={() => onEnvironments && pick(onEnvironments)}
+          >
+            <Icon name="cloud" size={14} />
+            <span>{t("environments.menu")}</span>
+          </button>
         </div>
       )}
+      <button
+        type="button"
+        className="environment-switch"
+        disabled={busy || !onEnvironments}
+        aria-label={t("environments.title")}
+        title={t(onEnvironments ? "environments.openHint" : "environments.noRepositories")}
+        onClick={() => {
+          setOpen(false);
+          onEnvironments?.();
+        }}
+      >
+        <Icon name="cloud" size={14} />
+        <span>{t("environments.title")}</span>
+      </button>
     </div>
   );
 }

@@ -43,6 +43,30 @@
   color: var(--muted);
   font: 400 11px var(--mono);
 }
+.environment-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 1359px) {
+  .environment-switch > span {
+    display: none;
+  }
+}
+@media (max-width: 959px) {
+  .group-switch-name {
+    display: none;
+  }
+}
 .group-switch-control:has(+ .repository-tabs) {
   align-self: stretch;
   padding-right: 8px;

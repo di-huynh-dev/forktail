@@ -17,6 +17,7 @@ export function AppHeader({
   switchGroup,
   activate,
   setGroupDialog,
+  openEnvironments,
   tabs,
   tabStatus,
   showOpen,
@@ -41,6 +42,7 @@ export function AppHeader({
   switchGroup: (id: string | null) => Promise<void>;
   activate: (path: string) => void;
   setGroupDialog: Dispatch<SetStateAction<{ group: RepoGroup | null } | null>>;
+  openEnvironments: (() => void) | null;
   tabs: RepositoryTab[];
   tabStatus: Record<string, TabStatus>;
   showOpen: boolean;
@@ -71,6 +73,7 @@ export function AppHeader({
           onSelectTab={activate}
           onNew={() => setGroupDialog({ group: null })}
           onEdit={(group) => setGroupDialog({ group })}
+          onEnvironments={openEnvironments}
         />
       )}
       {tabs.length ? (

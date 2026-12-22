@@ -1,0 +1,218 @@
+import { Fragment } from "react";
+import Skeleton from "@/core/components/feedback/Skeleton";
+import { useI18n } from "@/core/i18n/i18n";
+import { formatRelativeTime } from "@/core/utils/relative-time";
+import type {
+  Comparison,
+  EnvironmentDetail,
+  EnvironmentRepository,
+  EnvironmentRow,
+  EnvironmentStatus,
+} from "../types/environments.types";
+import "./EnvironmentTable.css";
+
+const sides = {
+  pendingStaging: ["development", "staging"],
+  pendingProduction: ["staging", "production"],
+  missingInDevelopment: ["production", "development"],
+} as const satisfies Record<Comparison, readonly ["development" | "staging" | "production", string]>;
+
+export default function EnvironmentTable({
+  repositories,
+  rows,
+  detail,
+  fetching,
+  onToggle,
+  onProduction,
+  onRetry,
+}: {
+  repositories: EnvironmentRepository[];
+  rows: Record<string, EnvironmentRow>;
+  detail: EnvironmentDetail | null;
+  fetching: boolean;
+  onToggle: (path: string, comparison: Comparison) => void;
+  onProduction: (path: string, branch: string) => void;
+  onRetry: (path: string) => void;
+}) {
+  const { t, message, locale } = useI18n();
+  const missing = (status: EnvironmentStatus, comparison: Comparison) => {
+    const side = sides[comparison].find((name) => !status[name]);
+    if (side === "development") return t("environments.noDevelopment");
+    return side === "staging" ? t("environments.noStaging") : t("environments.noProduction");
+  };
+  const describe = (status: EnvironmentStatus, comparison: Comparison) => {
+    const [source, target] = sides[comparison];
+    return t("environments.commitsMissing", {
+      count: status[comparison] ?? 0,
+      source: status[source] ?? "",
+      target: status[target] ?? "",
+    });
+  };
+  const count = (repository: EnvironmentRepository, status: EnvironmentStatus, comparison: Comparison) => {
+    const value = status[comparison];
+    if (value === null)
+      return (
+        <td className="environment-none" title={missing(status, comparison)}>
+          <span aria-hidden="true">–</span>
+          <span className="sr-only">{missing(status, comparison)}</span>
+        </td>
+      );
+    if (!value) return <td className="environment-none">0</td>;
+    const expanded = detail?.path === repository.path && detail.comparison === comparison;
+    return (
+      <td>
+        <button
+          type="button"
+          className={`environment-count${comparison === "missingInDevelopment" ? " is-warning" : ""}`}
+          aria-expanded={expanded}
+          aria-label={`${repository.name}: ${describe(status, comparison)}`}
+          title={describe(status, comparison)}
+          onClick={() => onToggle(repository.path, comparison)}
+        >
+          {value}
+        </button>
+      </td>
+    );
+  };
+  const cells = (repository: EnvironmentRepository, row: EnvironmentRow | undefined) => {
+    if (row?.error && !row.loading)
+      return (
+        <td colSpan={4}>
+          <div className="environment-error" role="alert">
+            <span>{message(row.error)}</span>
+            <button type="button" onClick={() => onRetry(repository.path)}>
+              {t("common.retry")}
+            </button>
+          </div>
+        </td>
+      );
+    if (!row?.status || row.loading)
+      return (
+        <td colSpan={4}>
+          <Skeleton rows={1} label={t("common.loading")} />
+        </td>
+      );
+    const status = row.status;
+    return (
+      <>
+        {count(repository, status, "pendingStaging")}
+        {!status.production && status.productionChoices.length > 1 ? (
+          <td colSpan={2} className="environment-question">
+            {t("environments.chooseProduction")}
+          </td>
+        ) : (
+          <>
+            {count(repository, status, "pendingProduction")}
+            {count(repository, status, "missingInDevelopment")}
+          </>
+        )}
+        <td className="environment-fetched">
+          {status.lastFetch === null
+            ? t("repository.neverFetched")
+            : formatRelativeTime(status.lastFetch * 1000, locale)}
+        </td>
+      </>
+    );
+  };
+  return (
+    <table className="environment-table" aria-busy={fetching}>
+      <thead>
+        <tr>
+          <th scope="col">{t("common.repository")}</th>
+          <th scope="col">{t("environments.columnStaging")}</th>
+          <th scope="col">{t("environments.columnProduction")}</th>
+          <th scope="col" title={t("environments.columnMissingHint")}>
+            {t("environments.columnMissing")}
+          </th>
+          <th scope="col">{t("environments.columnFetched")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {repositories.map((repository) => {
+          const row = rows[repository.path];
+          const status = row?.status;
+          const choices = status && status.productionChoices.length > 1 ? status.productionChoices : null;
+          const branches = [status?.development, status?.staging, choices ? null : status?.production].filter(Boolean);
+          const opened = detail?.path === repository.path && status && !row.loading ? detail : null;
+          return (
+            <Fragment key={repository.path}>
+              <tr>
+                <th scope="row" title={repository.path}>
+                  <span className="environment-name">{repository.name}</span>
+                  <span className="environment-branches">
+                    {branches.join(" → ")}
+                    {choices && (
+                      <span
+                        className="dialog-segments"
+                        role="group"
+                        aria-label={t("environments.productionBranchOf", { name: repository.name })}
+                      >
+                        {choices.map((branch) => (
+                          <button
+                            key={branch}
+                            type="button"
+                            aria-pressed={status?.production === branch}
+                            onClick={() => onProduction(repository.path, branch)}
+                          >
+                            {branch}
+                          </button>
+                        ))}
+                      </span>
+                    )}
+                  </span>
+                </th>
+                {cells(repository, row)}
+              </tr>
+              {row?.fetchError && (
+                <tr className="environment-detail">
+                  <td colSpan={5}>
+                    <div className="environment-error" role="alert">
+                      <span>
+                        <strong>{t("environments.fetchFailed")}</strong> {message(row.fetchError)}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {opened && status && (
+                <tr className="environment-detail">
+                  <td colSpan={5}>
+                    <div className="environment-commits">
+                      <p>{describe(status, opened.comparison)}</p>
+                      {opened.error ? (
+                        <div className="environment-error" role="alert">
+                          <span>{message(opened.error)}</span>
+                        </div>
+                      ) : !opened.commits ? (
+                        <Skeleton rows={3} label={t("common.loading")} />
+                      ) : (
+                        <ul tabIndex={0} aria-label={describe(status, opened.comparison)}>
+                          {opened.commits.map((commit) => (
+                            <li key={commit.id}>
+                              <code title={commit.id}>{commit.id.slice(0, 7)}</code>
+                              <span title={commit.subject}>{commit.subject}</span>
+                              <small>{commit.author}</small>
+                              <small>{formatRelativeTime(commit.timestamp * 1000, locale)}</small>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {opened.commits && opened.commits.length < (status[opened.comparison] ?? 0) && (
+                        <p>
+                          {t("environments.latestOf", {
+                            shown: opened.commits.length,
+                            count: status[opened.comparison] ?? 0,
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

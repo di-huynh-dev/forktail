@@ -1,0 +1,22 @@
+export type Comparison = "pendingStaging" | "pendingProduction" | "missingInDevelopment";
+export type EnvironmentStatus = Record<Comparison, number | null> & {
+  development: string | null;
+  staging: string | null;
+  production: string | null;
+  productionChoices: string[];
+  lastFetch: number | null;
+};
+export type EnvironmentCommit = { id: string; subject: string; author: string; timestamp: number };
+export type EnvironmentRepository = { path: string; name: string };
+export type EnvironmentRow = {
+  status: EnvironmentStatus | null;
+  loading: boolean;
+  error: string | null;
+  fetchError: string | null;
+};
+export type EnvironmentDetail = {
+  path: string;
+  comparison: Comparison;
+  commits: EnvironmentCommit[] | null;
+  error: string | null;
+};

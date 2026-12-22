@@ -1,0 +1,26 @@
+.git-dialog.environment-dialog {
+  width: min(860px, calc(100vw - 32px));
+  overflow: hidden;
+}
+.environment-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.environment-body {
+  min-height: 120px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.environment-dialog > :not(.environment-body) {
+  flex: none;
+}
+.git-dialog.environment-dialog p.dialog-note {
+  margin-top: 12px;
+}
+.git-dialog.environment-dialog footer {
+  margin-top: 12px;
+}
+.environment-dialog footer button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -13,6 +13,7 @@ mod conflicts;
 mod credentials;
 mod diagnostics;
 mod diff;
+mod environments;
 mod explanation_cache;
 mod external;
 mod file_history;
@@ -1038,6 +1039,31 @@ async fn repository_group_status(paths: Vec<String>) -> Vec<groups::GroupReposit
         }
     }
     statuses
+}
+
+#[tauri::command]
+async fn repository_environments(
+    path: String,
+    production: Option<String>,
+) -> Result<environments::EnvironmentStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        environments::read_status(std::path::Path::new(&path), production.as_deref())
+    })
+    .await
+    .map_err(|error| app_error!("environments.error.readFailed", error = error))?
+}
+
+#[tauri::command]
+async fn repository_environment_commits(
+    path: String,
+    production: Option<String>,
+    comparison: environments::Comparison,
+) -> Result<Vec<environments::EnvironmentCommit>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        environments::read_commits(std::path::Path::new(&path), production.as_deref(), comparison)
+    })
+    .await
+    .map_err(|error| app_error!("environments.error.readFailed", error = error))?
 }
 
 #[tauri::command]
@@ -2134,6 +2160,8 @@ pub fn run() {
             repository_push_info,
             repository_sync_status,
             repository_group_status,
+            repository_environments,
+            repository_environment_commits,
             find_repositories,
             repository_push,
             repository_push_rejection,

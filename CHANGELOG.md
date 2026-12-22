@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added an Environments view that shows, for each repository of a group, the commits waiting between dev, staging and production.
 - Introduced the Forktail desktop identity, app icons and dark theme.
 - Separated app preferences, credential storage and repository workflows under `.forktail/workflows.json`.
 - Disabled automatic updates for source builds.

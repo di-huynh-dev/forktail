@@ -1,0 +1,143 @@
+.environment-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.environment-table th,
+.environment-table td {
+  padding: 6px 8px;
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.environment-table th:first-child,
+.environment-table td[colspan] {
+  text-align: left;
+}
+.environment-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.environment-table tbody tr:not(.environment-detail) > * {
+  height: 44px;
+  border-top: 1px solid var(--divider);
+}
+.environment-table tbody th {
+  width: 100%;
+  max-width: 0;
+  font-weight: 600;
+}
+.environment-name,
+.environment-branches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.environment-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.environment-branches {
+  color: var(--muted);
+  font: 400 11px var(--mono);
+}
+.environment-branches .dialog-segments button {
+  padding: 1px 8px;
+  font-family: inherit;
+}
+.environment-count {
+  min-width: 36px;
+  padding: 3px 8px;
+  font: 600 12px var(--mono);
+}
+.environment-count.is-warning {
+  color: var(--yellow);
+}
+.environment-count[aria-expanded="true"] {
+  border-color: var(--accent-border);
+  background: var(--selected);
+}
+.environment-none,
+.environment-question,
+.environment-fetched {
+  color: var(--muted);
+}
+.environment-table .environment-none {
+  padding-right: 17px;
+  font-family: var(--mono);
+}
+.environment-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--red);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.environment-error > span {
+  flex: 1;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.environment-error button {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.environment-commits {
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  white-space: normal;
+}
+.git-dialog .environment-commits p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.environment-commits ul {
+  max-height: 220px;
+  margin: 6px 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.environment-commits li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.environment-commits li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.environment-commits code {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.environment-commits small {
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 720px) {
+  .environment-table thead th:last-child,
+  .environment-fetched,
+  .environment-commits li > small {
+    display: none;
+  }
+  .environment-commits li {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+}

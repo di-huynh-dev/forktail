@@ -252,6 +252,34 @@ test("choosing a push destination or a pull upstream keeps the toolbar buttons i
   assert.match(pull, /pull-options"/);
 });
 
+test("the environments board has its own button beside the group switcher", async () => {
+  const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
+  const { GroupSwitcher } = await server.ssrLoadModule("/src/pages/repositories/components/RepoGroupViews.tsx");
+  const render = (props) =>
+    renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { initialLanguage: "en" },
+        createElement(GroupSwitcher, {
+          state: { groups: [], activeId: null },
+          tabs: [],
+          busy: false,
+          onSwitch() {},
+          onSelectTab() {},
+          onNew() {},
+          onEdit() {},
+          onEnvironments() {},
+          ...props,
+        }),
+      ),
+    ).match(/<button[^>]*class="environment-switch"[^>]*>/)?.[0];
+  assert.match(render({}), /aria-label="Environments"/);
+  assert.doesNotMatch(render({}), /disabled/);
+  assert.match(render({ busy: true }), /disabled=""/);
+  assert.match(render({ onEnvironments: null }), /disabled=""/);
+  assert.match(render({ onEnvironments: null }), /title="Open a repository or a group to compare its environments\."/);
+});
+
 test("the sync tooltip uses the singular for a single commit", async () => {
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
   const { WorkspaceStatusBar } = await server.ssrLoadModule("/src/app/components/WorkspaceStatusBar.tsx");

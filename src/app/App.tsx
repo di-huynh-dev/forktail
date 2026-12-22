@@ -28,6 +28,8 @@ import { StartPanel } from "@/app/components/StartPanel";
 import { AppHeader } from "@/app/components/AppHeader";
 import { GroupPanel } from "@/pages/repositories/components/RepoGroupViews";
 import { GroupDialog } from "@/pages/repositories/components/RepoGroupDialog";
+import EnvironmentBoard from "@/pages/environments/components/EnvironmentBoard";
+import { nameOf } from "@/pages/repositories/utils/repo-names";
 import {
   activeGroup,
   followActivePath,
@@ -126,6 +128,7 @@ function App() {
   }, [groups]);
   const [groupDialog, setGroupDialog] = useState<{ group: RepoGroup | null } | null>(null);
   const [groupViewOpen, setGroupViewOpen] = useState(false);
+  const [environmentsOpen, setEnvironmentsOpen] = useState(false);
   const terminalCounts = useRef(new Map<string, number>());
   const reportTerminals = useCallback((path: string, count: number) => {
     if (count) terminalCounts.current.set(path, count);
@@ -160,6 +163,11 @@ function App() {
     if (!restoring) setGroups((current) => followActivePath(current, session.activePath));
   }, [restoring, session.activePath]);
   const tabs = visibleTabs(session.tabs, groups);
+  const environmentGroup = activeGroup(groups);
+  const environmentRepositories = (environmentGroup?.paths ?? tabs.map((tab) => tab.repository.path)).map((path) => ({
+    path,
+    name: nameOf(path, session.tabs),
+  }));
   const refreshRepository = useCallback(
     (path: string) =>
       setSession((current) => ({
@@ -603,6 +611,15 @@ function App() {
       disabledReason: t("groups.openRepositoryForView"),
       run: () => setGroupViewOpen((value) => !value),
     },
+    {
+      id: "environments",
+      label: t("environments.menu"),
+      group: t("groups.title"),
+      icon: "cloud",
+      disabled: busy || !environmentRepositories.length,
+      disabledReason: t("environments.noRepositories"),
+      run: () => setEnvironmentsOpen(true),
+    },
     ...groups.groups
       .filter((group) => group.id !== groups.activeId)
       .map((group) => ({
@@ -702,7 +719,7 @@ function App() {
         ]
       : []),
     ...paletteCommands.filter((command) =>
-      /^(zoom-|theme$|switch:|group-new|group-edit|group:|app-update$|diagnostics-)/.test(command.id),
+      /^(zoom-|theme$|switch:|group-new|group-edit|group:|environments$|app-update$|diagnostics-)/.test(command.id),
     ),
     { id: "settings", label: t("settings.title"), icon: "settings-2", run: () => openSettings() },
   ];
@@ -740,6 +757,7 @@ function App() {
         switchGroup={switchGroup}
         activate={activate}
         setGroupDialog={setGroupDialog}
+        openEnvironments={environmentRepositories.length ? () => setEnvironmentsOpen(true) : null}
         tabs={tabs}
         tabStatus={tabStatus}
         showOpen={showOpen}
@@ -880,6 +898,16 @@ function App() {
             tabs={session.tabs}
             onSave={saveGroup}
             onClose={() => setGroupDialog(null)}
+          />
+        )}
+        {environmentsOpen && (
+          <EnvironmentBoard
+            groupName={environmentGroup?.name ?? null}
+            repositories={environmentRepositories}
+            busyPaths={busyPaths}
+            onOperation={reportOperation}
+            onRefreshPath={refreshRepository}
+            onClose={() => setEnvironmentsOpen(false)}
           />
         )}
         {!session.tabs.length && !restoring && !recent.length && openMode === "open" && (
