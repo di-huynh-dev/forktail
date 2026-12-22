@@ -61,7 +61,7 @@ import { remoteWebUrl } from "@/pages/branches/utils/remote-web";
 import { branchDragHandlers } from "@/pages/history/utils/branch-drag";
 import { sortTagNames } from "@/core/git/tag-order";
 import type { WorkflowDefinition, WorkflowRunSnapshot } from "@/pages/workflows/utils/workflows";
-import type { PipelineJumpTarget } from "@/pages/pipelines/components/GitLabPipelines";
+import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
 import { setPipelinesViewVisible, useExternalPushDiscovery, usePipelineWatches } from "@/pages/pipelines/services/gitlab-notifications";
 import "@/pages/workflows/components/Workflows.css";
 import "./RepositoryWorkspace.css";

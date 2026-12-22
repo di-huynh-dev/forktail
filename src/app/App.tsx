@@ -38,7 +38,7 @@ import { readGitAccounts, type GitAccount, type RepositoryGitAccount } from "@/p
 import { activateRepositoryTab, addRepositoryTab, closeRepositoryTab, loadRepositoryPreferences, replaceRepositoryTab, rememberRepository, restoreRepositoryTabs, type Repository, type RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
 import type { PushedRefs } from "@/core/gitlab/gitlab";
 import { configurePipelineNotifier, watchPushedPipelines } from "@/pages/pipelines/services/gitlab-notifications";
-import type { PipelineJumpTarget } from "@/pages/pipelines/components/GitLabPipelines";
+import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
 
 function App() {
   const { t, message, language, locale } = useI18n();
