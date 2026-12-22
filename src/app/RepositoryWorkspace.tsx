@@ -21,7 +21,7 @@ import FilePickerDialog from "@/pages/changes/components/FilePickerDialog";
 import type { EditorPreferences } from "@/core/preferences/editor-preferences";
 import type { GitAccount, RepositoryGitAccount } from "@/pages/settings/utils/git-accounts";
 import GitAccountSelector from "@/pages/settings/components/GitAccountSelector";
-import type { SettingsSection } from "./ThemeSettings";
+import type { SettingsSection } from "./settings-sections";
 import { RepositoryLayoutProvider, LayoutDetails, useLayoutValue } from "@/core/preferences/LayoutPreferences";
 import ResizeHandle from "@/core/components/layout/ResizeHandle";
 import { moveRailItem, setRailOrder, useRailOrder, type RailItem } from "@/app/utils/rail-order";

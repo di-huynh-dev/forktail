@@ -5,7 +5,9 @@ import repositoriesApi from "@/pages/repositories/services/api";
 import { Channel, isTauri } from "@/libs/tauri/tauri-core";
 import "./App.css";
 import "@/core/theme/themes.css";
-import ThemeSettings, { themePaletteCommand, type SettingsSection } from "./ThemeSettings";
+import ThemeSettings from "./ThemeSettings";
+import type { SettingsSection } from "./settings-sections";
+import { themePaletteCommand } from "./ThemeChoices";
 import { applyTheme, savedTheme, systemDarkQuery } from "@/core/theme/themes";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -27,7 +29,8 @@ import { UPDATES_ENABLED, checkForUpdate, downloadAndInstallUpdate, formatVersio
 import { defaultZoom, readZoom, setAppliedZoom, stepZoom, zoomLevels, zoomShortcut } from "@/core/utils/zoom";
 
 import RepositoryTabs, { type TabStatus } from "@/pages/repositories/components/RepositoryTabs";
-import { GroupDialog, GroupPanel, GroupSwitcher } from "@/pages/repositories/components/RepoGroupViews";
+import { GroupPanel, GroupSwitcher } from "@/pages/repositories/components/RepoGroupViews";
+import { GroupDialog } from "@/pages/repositories/components/RepoGroupDialog";
 import { activeGroup, deleteRepoGroup, followActivePath, groupShortcut, groupTargetPath, isGrouped, readRepoGroups, saveRepoGroup, visibleTabs, type RepoGroup, type RepoGroups } from "@/pages/repositories/utils/repo-groups";
 import { codeStyleProperties, defaultEditorPreferences, readEditorPreferences, type EditorPreferences } from "@/core/preferences/editor-preferences";
 import { defaultPanelPreferences, readPanelPreferences, type PanelPreferences } from "@/app/utils/panel-preferences";

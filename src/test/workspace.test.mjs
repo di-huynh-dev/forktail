@@ -30,7 +30,7 @@ test('file actions use localized dialogs and a working-copy editor with explicit
 });
 
 test('commit graph exposes branch menus on commits, leaving working directory and stashes separate', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const history = { commits: [{ id: 'a'.repeat(40), parents: [], subject: 'Historical commit', author: 'Test', timestamp: 1780000000 }, { id: 'b'.repeat(40), parents: ['a'.repeat(40)], subject: 'Saved stash', author: 'Test', timestamp: 1780000001 }], refs: [{ kind: 'stash', name: 'stash@{0}', target: 'b'.repeat(40), current: false }], wip: { parent: 'a'.repeat(40), staged: 1, unstaged: 0, untracked: 0, conflicts: 0, files: 1 }, hasMore: false };
   const html = renderToStaticMarkup(createElement(CommitGraph, { history, selected: null, onSelect() {}, onCreateBranch() {} }));
   assert.match(html, /class="commit-subject commit-select"[^>]*aria-haspopup="menu"/);
@@ -312,7 +312,7 @@ test('workspace exposes sidebar resize handles and removes the graph-diff divide
 });
 
 test('stash list exposes Apply, Pop and Delete with immutable identities and escaped labels', async () => {
-  const { StashList } = await server.ssrLoadModule('/src/pages/branches/components/StashControls.tsx');
+  const { StashList } = await server.ssrLoadModule('/src/pages/branches/components/StashList.tsx');
   const { I18nProvider } = await server.ssrLoadModule('/src/core/i18n/i18n.tsx');
   const stashes = [{ id: 'a'.repeat(40), selector: 'stash@{0}', message: 'On main: <script>literal</script>' }, { id: 'b'.repeat(40), selector: 'stash@{1}', message: 'WIP on feature' }];
   const render = (busy = false, language = 'it', error = '') => renderToStaticMarkup(createElement(I18nProvider, { initialLanguage: language }, createElement(StashList, { stashes, busy, loading: false, error, onAction() {}, onRefresh() {} })));
@@ -329,7 +329,7 @@ test('stash list exposes Apply, Pop and Delete with immutable identities and esc
 });
 
 test('stash list marks picked stashes and offers to delete them together', async () => {
-  const { StashList } = await server.ssrLoadModule('/src/pages/branches/components/StashControls.tsx');
+  const { StashList } = await server.ssrLoadModule('/src/pages/branches/components/StashList.tsx');
   const { I18nProvider } = await server.ssrLoadModule('/src/core/i18n/i18n.tsx');
   const stashes = [{ id: 'a'.repeat(40), selector: 'stash@{0}', message: 'First' }, { id: 'b'.repeat(40), selector: 'stash@{1}', message: 'Second' }, { id: 'c'.repeat(40), selector: 'stash@{2}', message: 'Third' }];
   const render = (picked, language = 'it') => renderToStaticMarkup(createElement(I18nProvider, { initialLanguage: language }, createElement(StashList, { stashes, busy: false, loading: false, error: '', onAction() {}, onRefresh() {}, picked, onPick() {}, onDeletePicked() {}, onClearPicked() {} })));
@@ -343,7 +343,8 @@ test('stash list marks picked stashes and offers to delete them together', async
 });
 
 test('graph visibility controls hide badges without altering branch merge links', async () => {
-  const { CommitGraph, graphViewMenuItems } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
+  const { graphViewMenuItems } = await server.ssrLoadModule('/src/pages/history/components/GraphVisibility.tsx');
   const { GraphVisibilityButton } = await server.ssrLoadModule('/src/core/components/icon/WorkspaceControls.tsx');
   const history = { commits: [{ id: 'c'.repeat(40), parents: ['b'.repeat(40), 'a'.repeat(40)], subject: 'Branch merge', author: 'Author', timestamp: 1780000000 }], refs: [{ kind: 'local', name: 'main', target: 'c'.repeat(40), current: true }, { kind: 'tag', name: 'release-label', target: 'c'.repeat(40), current: false }, { kind: 'stash', name: 'stash@{0}', target: 'c'.repeat(40), current: false }], wip: null, hasMore: false };
   const render = (showTags, showStashes) => renderToStaticMarkup(createElement(CommitGraph, { history, selected: null, onSelect() {}, showTags, showStashes }));
@@ -367,7 +368,7 @@ test('graph visibility controls hide badges without altering branch merge links'
 });
 
 test('stash graph labels show names without selectors or branch prefixes and escape markup', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const base = 'a'.repeat(40), stash = 'b'.repeat(40);
   const history = {
     commits: [{ id: stash, parents: [base], subject: 'On main: lavoro <salvato>', author: 'Test', timestamp: 1780000000 }, { id: base, parents: [], subject: '', author: 'Test', timestamp: 1780000000 }],
@@ -392,7 +393,7 @@ test('stash graph labels show names without selectors or branch prefixes and esc
 });
 
 test('stash graph nodes use a dotted square and tray with a dotted parent link', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const base = 'a'.repeat(40), stash = 'b'.repeat(40);
   const commit = (id, parents, subject) => ({ id, parents, subject, author: 'Test', timestamp: 1780000000 });
   const history = { commits: [commit(stash, [base], 'Saved changes'), commit(base, [], 'Base commit')], refs: [{ kind: 'stash', name: 'stash@{0}', target: stash, current: false }], wip: { parent: base, staged: 0, unstaged: 1, untracked: 0, conflicts: 0, files: 1 }, hasMore: false };
@@ -408,7 +409,7 @@ test('stash graph nodes use a dotted square and tray with a dotted parent link',
 
 test('graph column preferences clamp widths, retain Commit and control actual table cells', async () => {
   const { readGraphColumns, columnWidth } = await server.ssrLoadModule('/src/pages/history/utils/graph-columns.ts');
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const defaults = readGraphColumns(null);
   assert.deepEqual(readGraphColumns('{broken'), defaults);
   assert.deepEqual(readGraphColumns('null'), defaults);
@@ -466,7 +467,7 @@ test('graph columns fit the panel: Commit takes spare room, then SHA hides and A
 
 test('theme choices expose every palette and apply all colors including light mode and graph lanes', async () => {
   const { themes, themeLanes, resolveTheme, savedTheme, applyTheme } = await server.ssrLoadModule('/src/core/theme/themes.ts');
-  const { ThemeChoices, themePaletteCommand } = await server.ssrLoadModule('/src/app/ThemeSettings.tsx');
+  const { ThemeChoices, themePaletteCommand } = await server.ssrLoadModule('/src/app/ThemeChoices.tsx');
   assert.equal(themes.length, 12);
   assert.equal(new Set(themes.map(theme => theme.id)).size, 12);
   for (const flavor of ['latte', 'frappe', 'macchiato', 'mocha']) assert(themes.some(theme => theme.id === `catppuccin-${flavor}`));
@@ -596,7 +597,8 @@ test('commit composer has a keyboard accessible resize handle without remounting
 });
 
 test('diff navigation exposes hunk count, boundary controls and the Hunk view', async () => {
-  const { DiffNavigation, default: DiffPanel } = await server.ssrLoadModule('/src/pages/changes/components/DiffPanel.tsx');
+  const { DiffNavigation } = await server.ssrLoadModule('/src/pages/changes/components/DiffLines.tsx');
+  const { default: DiffPanel } = await server.ssrLoadModule('/src/pages/changes/components/DiffPanel.tsx');
   for (const [current, count, disabled] of [[0, 0, 2], [0, 3, 1], [1, 3, 0], [2, 3, 1]]) {
     const html = renderToStaticMarkup(createElement(DiffNavigation, { current, count, onNavigate() {} }));
     assert.equal((html.match(/disabled=""/g) ?? []).length, disabled);
@@ -637,7 +639,7 @@ test('editor preferences restore defaults safely and accept independent saved to
 });
 
 test('hunk actions offer Stage and Discard for unstaged changes and Unstage for staged changes', async () => {
-  const { HunkActions } = await server.ssrLoadModule('/src/pages/changes/components/DiffPanel.tsx');
+  const { HunkActions } = await server.ssrLoadModule('/src/pages/changes/components/DiffLines.tsx');
   const unstaged = renderToStaticMarkup(createElement(HunkActions, { staged: false, disabled: false, onAction() {} }));
   assert.match(unstaged, /Scarta blocco/);
   assert.match(unstaged, /Stage del blocco/);
@@ -683,7 +685,8 @@ test('repository sidebar restores visibility and keeps a labelled reopen control
 });
 
 test('merged graph retains search, column controls, stash markers and copy SHA together', async () => {
-  const { default: HistoryGraph, CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { default: HistoryGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const toolbar = renderToStaticMarkup(createElement(HistoryGraph, { repositoryPath: '/example', refreshRevision: 0, onRefresh() {}, onHistory() {}, selected: null, onSelect() {}, onWorktree() {}, visibility: { tags: true, stashes: true }, onVisibilityChange() {} }));
   // Search lives in the palette; the graph keeps refresh and options next to its column headings.
   assert.doesNotMatch(toolbar, /aria-label="Cerca commit"/);
@@ -711,7 +714,7 @@ test('merged workspace retains active amend and branch creation with stash and t
 });
 
 test('cherry-pick preview lists the exact commit order and target branch', async () => {
-  const { CommitOperationDialog, CommitOperationProgress } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationControls.tsx');
+  const { CommitOperationDialog, CommitOperationProgress } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationDialogs.tsx');
   const request = { kind: 'cherry-pick', commits: [{ id: 'a'.repeat(40), subject: 'First selected' }, { id: 'b'.repeat(40), subject: 'Second selected' }], branch: 'feature/target', head: 'c'.repeat(40) };
   const html = renderToStaticMarkup(createElement(CommitOperationDialog, { request, busy: false, error: '', onClose() {}, onSubmit() {} }));
   assert.match(html, /Cherry-pick su feature\/target/);
@@ -727,7 +730,7 @@ test('cherry-pick preview lists the exact commit order and target branch', async
 });
 
 test('revert preview identifies the commit and requires explicit mainline choice for merges', async () => {
-  const { CommitOperationDialog, CommitOperationProgress } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationControls.tsx');
+  const { CommitOperationDialog, CommitOperationProgress } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationDialogs.tsx');
   const { I18nProvider, localizeMessage } = await server.ssrLoadModule('/src/core/i18n/i18n.tsx');
   const request = { kind: 'revert', commits: [{ id: 'a'.repeat(40), parents: ['b'.repeat(40)], subject: 'Undo <script> è' }], branch: 'feature/target', head: 'c'.repeat(40) };
   const props = { request, busy: false, error: '', onClose() {}, onSubmit() {} };
@@ -758,7 +761,7 @@ test('revert preview identifies the commit and requires explicit mainline choice
 });
 
 test('revert alone exposes commit menus without adding them to WIP or stashes', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const id = 'a'.repeat(40), stash = 'b'.repeat(40);
   const history = { commits: [{ id, parents: [], subject: 'Commit', author: 'Test', timestamp: 1780000000 }, { id: stash, parents: [id], subject: 'Stash', author: 'Test', timestamp: 1780000000 }], refs: [{ kind: 'stash', name: 'stash@{0}', target: stash, current: false }], wip: { parent: id, staged: 1, unstaged: 0, untracked: 0, conflicts: 0, files: 1 }, hasMore: false };
   const html = renderToStaticMarkup(createElement(CommitGraph, { history, selected: null, onSelect() {}, onRevert() {} }));
@@ -768,7 +771,7 @@ test('revert alone exposes commit menus without adding them to WIP or stashes', 
 });
 
 test('conflict resolver exposes current and incoming line choices and a whole-file entry point', async () => {
-  const { ConflictChoices } = await server.ssrLoadModule('/src/pages/changes/components/ConflictResolution.tsx');
+  const { ConflictChoices } = await server.ssrLoadModule('/src/pages/changes/components/ConflictChoices.tsx');
   const { conflictParts } = await server.ssrLoadModule('/src/pages/changes/utils/conflicts.ts');
   const parts = conflictParts('context\n<<<<<<< ours\n<script>ours</script>\n=======\ntheirs\n>>>>>>> incoming\n');
   const { conflictLabels, composeConflictLines, changedSpan, markHtml } = await server.ssrLoadModule('/src/pages/changes/utils/conflicts.ts');
@@ -1118,7 +1121,7 @@ test('workspace restores each repository layout independently and collapses side
 });
 
 test('hunk tooltips distinguish staging from deletion and explain that unstage keeps file changes', async () => {
-  const { HunkActions } = await server.ssrLoadModule('/src/pages/changes/components/DiffPanel.tsx');
+  const { HunkActions } = await server.ssrLoadModule('/src/pages/changes/components/DiffLines.tsx');
   const render = staged => renderToStaticMarkup(createElement(HunkActions, { staged, disabled: false, onAction() {} }));
   assert.match(render(false), /title="Aggiungi solo questo blocco al prossimo commit"/);
   assert.match(render(false), /title="Elimina le modifiche di questo blocco dalla directory di lavoro"/);
@@ -1126,7 +1129,7 @@ test('hunk tooltips distinguish staging from deletion and explain that unstage k
 });
 
 test('branch and tag badges have a dedicated hideable column, including with older saved preferences', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const id = 'a'.repeat(40);
   const history = { commits: [{ id, parents: [], subject: 'Commit message only', author: 'Author', timestamp: 1780000000 }], refs: [
     { kind: 'local', name: 'feature/column', target: id, current: true },
@@ -1175,7 +1178,7 @@ test('native column menu exposes checked states, preserves Commit and resets pre
 });
 
 test('merge symbols identify two-parent and octopus commits while multi-parent stashes retain their marker', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const commit = (id, parents) => ({ id, parents, subject: id, author: 'Test', timestamp: 1780000000 });
   const history = {
     commits: [commit('stash', ['merge', 'base']), commit('octopus', ['merge', 'base', 'other']), commit('merge', ['base', 'other']), commit('base', []), commit('other', [])],
@@ -1206,7 +1209,7 @@ test('column order restores valid preferences and reorders without losing hidden
 });
 
 test('long histories render only the rows near the viewport plus spacer rows', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const commits = Array.from({ length: 500 }, (_, index) => ({ id: `c${index}`, parents: index < 499 ? [`c${index + 1}`] : [], subject: `Commit ${index}`, author: 'Author', timestamp: 1780000000 - index }));
   const html = renderToStaticMarkup(createElement(CommitGraph, { history: { commits, refs: [], wip: null, hasMore: false }, selected: null, onSelect() {} }));
   assert.equal((html.match(/data-node="/g) ?? []).length, 80);
@@ -1217,7 +1220,7 @@ test('long histories render only the rows near the viewport plus spacer rows', a
 });
 
 test('saved column order aligns headers and body cells with the spanning graph moved to the end', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const history = { commits: [
     { id: 'a', parents: ['b'], subject: 'First', author: 'Author', timestamp: 1780000000 },
     { id: 'b', parents: [], subject: 'Second', author: 'Author', timestamp: 1780000000 },
@@ -1242,7 +1245,7 @@ test('saved column order aligns headers and body cells with the spanning graph m
 });
 
 test('graph emphasis preserves mainline, selected commits and stash markers while dimming side branches', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const commit = (id, parents) => ({ id, parents, subject: `Message ${id}`, author: 'Author', timestamp: 1780000000 });
   const history = { commits: [commit('head', ['base', 'side']), commit('stash', ['base']), commit('side', ['base']), commit('base', [])], refs: [
     { kind: 'local', name: 'working-branch', target: 'head', current: true },
@@ -1359,7 +1362,7 @@ test('the start page shortens repository folders and recognizes pasted paths and
 });
 
 test('current branch has an explicit badge and head marker while hidden branch badges disappear', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const history = { commits: [{ id: 'head', parents: [], subject: 'Shared commit', author: 'Test', timestamp: 1780000000 }], refs: [
     { name: 'feature', kind: 'local', target: 'head', current: false },
     { name: 'main', kind: 'local', target: 'head', current: true },
@@ -1377,7 +1380,7 @@ test('current branch has an explicit badge and head marker while hidden branch b
 
 
 test('working directory does not paint a permanent graph selection, while selected commits still do', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const history = { commits: [{ id: 'head', parents: [], subject: 'Saved work', author: 'Test', timestamp: 1780000000 }], refs: [{ name: 'main', kind: 'local', target: 'head', current: true }], wip: { parent: 'head', staged: 1, unstaged: 0, untracked: 0, conflicts: 0, files: 1 }, hasMore: false };
   const render = (selected, worktreeSelected = false) => renderToStaticMarkup(createElement(CommitGraph, { history, selected, worktreeSelected, onSelect() {}, onWorktree() {} }));
   assert.match(render(null), /wip-select"[^>]*aria-pressed="false"/);
@@ -1392,7 +1395,7 @@ test('working directory does not paint a permanent graph selection, while select
 });
 
 test('working directory keeps no edge to a branch hidden from history', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const history = { commits: [], refs: [{ name: 'main', kind: 'local', target: 'hidden', current: true }], wip: { parent: 'hidden', staged: 1, unstaged: 0, untracked: 0, conflicts: 0, files: 1 }, hasMore: false };
   const html = renderToStaticMarkup(createElement(CommitGraph, { history, selected: null, onSelect() {}, hiddenBranches: ['local:main'] }));
   assert.match(html, /wip-select/);
@@ -1448,7 +1451,7 @@ test('file actions copy complete paths and reveal the selected files without she
 });
 
 test('author photos replace commit nodes while preserving HEAD, stash and working directory markers', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const history = {
     commits: [
       { id: 'merge', parents: ['base', 'side'], subject: 'Merge', author: 'Ada Lovelace', authorEmail: 'Ada@example.com', timestamp: 1780000000 },
@@ -1647,7 +1650,7 @@ test('word wrap toggle in the diff toolbar reflects the editor preference and wr
   assert.match(css, /\.diff-code \{ white-space: pre;/);
 });
 test('graph branch labels expose checkout without making Git tags or HEAD aliases actionable', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const history = { commits: [{ id: 'a'.repeat(40), parents: [], subject: 'Main', author: 'Test', timestamp: 1780000000 }, { id: 'b'.repeat(40), parents: ['a'.repeat(40)], subject: 'Feature', author: 'Test', timestamp: 1780000001 }], refs: [
     { kind: 'local', name: 'main', target: 'a'.repeat(40), current: false },
     { kind: 'local', name: 'feature', target: 'b'.repeat(40), current: true },
@@ -1678,7 +1681,7 @@ test('disabled legacy commands remain visible and explained in both languages', 
 });
 
 test('merge picker keeps local and remote references distinct, searchable and escaped', async () => {
-  const { MergeDialog } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationControls.tsx');
+  const { MergeDialog } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationDialogs.tsx');
   const html = renderToStaticMarkup(createElement(MergeDialog, { request: { kind: 'merge', branch: 'main', head: 'a'.repeat(40), commits: [], sources: [{ ref: 'refs/heads/feature', name: 'feature<&>', remote: false }, { ref: 'refs/remotes/origin/feature', name: 'origin/feature', remote: true }] }, busy: false, error: '', onClose() {}, onSubmit() {} }));
   assert.doesNotMatch(html, /<select/);
   assert.match(html, /role="combobox" aria-label="Branch da unire"/);
@@ -1725,7 +1728,7 @@ test('dialog backdrops preserve inside drags and respect cancellation guards', a
 
 test('invalid saved graph aids keep defaults while explicit false stays disabled', async () => {
   const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const id = 'a'.repeat(40);
   const history = { commits: [{ id, parents: [], subject: 'Test', author: 'Test', timestamp: 1780000000 }], refs: [{ kind: 'local', name: 'main', target: id, current: true }, { kind: 'remote', name: 'origin/main', target: id, current: false }], wip: null, hasMore: false };
   try {
@@ -1739,7 +1742,7 @@ test('invalid saved graph aids keep defaults while explicit false stays disabled
 });
 
 test('a merge blocked by local changes explains why and offers stash and merge', async () => {
-  const { MergeBlockedDialog } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationControls.tsx');
+  const { MergeBlockedDialog } = await server.ssrLoadModule('/src/pages/history/components/CommitOperationDialogs.tsx');
   const html = renderToStaticMarkup(createElement(MergeBlockedDialog, { blocked: { mode: 'no-ff', request: { kind: 'merge', branch: 'main', head: 'a'.repeat(40), commits: [], onto: 'refs/heads/feature<&>' } }, busy: false, error: '', onClose() {}, onShowChanges() {}, onStashAndMerge() {} }));
   assert.match(html, /class="git-dialog"/);
   assert.match(html, /class="dialog-note is-warning"/);
@@ -1775,8 +1778,8 @@ test('job logs render as escaped text with refresh, follow and truncation contro
 });
 
 test('tag dialogs offer lightweight and annotated tags, tag pushes and scoped deletion in both languages', async () => {
-  const { TagDialog, PushTagsDialog, DeleteTagDialog } = await server.ssrLoadModule('/src/pages/branches/components/TagControls.tsx');
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { TagDialog, PushTagsDialog, DeleteTagDialog } = await server.ssrLoadModule('/src/pages/branches/components/TagDialogs.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const { I18nProvider, catalogs } = await server.ssrLoadModule('/src/core/i18n/i18n.tsx');
   const props = { repositoryPath: '/example/project', busy: false, operation: { current: false }, onBusyChange() {}, onClose() {}, onRefresh() {} };
   const commit = 'c'.repeat(40);
@@ -1799,7 +1802,7 @@ test('tag dialogs offer lightweight and annotated tags, tag pushes and scoped de
     assert.match(deletion, /class="dialog-danger"/);
     assert.match(deletion, language === 'it' ? /Elimina il tag v1\.0\.0/ : /Delete tag v1\.0\.0/);
   }
-  const source = readFileSync(new URL('../pages/branches/components/TagControls.tsx', import.meta.url), 'utf8');
+  const source = ['TagControls', 'TagDialogs'].map((name) => readFileSync(new URL(`../pages/branches/components/${name}.tsx`, import.meta.url), 'utf8')).join('\n');
   for (const [, key] of source.matchAll(/"((?:tag|common|push)\.[\w.]+)"/g)) for (const language of ['it', 'en']) assert.ok(catalogs[language][key], `${language}: ${key}`);
   const id = 'd'.repeat(40);
   const history = { commits: [{ id, parents: [], subject: 'Release', author: 'Test', timestamp: 1780000000 }], refs: [{ name: 'v1', kind: 'tag', target: id, current: false, annotated: true }], wip: null, hasMore: false };
@@ -1808,7 +1811,7 @@ test('tag dialogs offer lightweight and annotated tags, tag pushes and scoped de
 });
 
 test('the graph menu explains one commit or the whole selection', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const { I18nProvider } = await server.ssrLoadModule('/src/core/i18n/i18n.tsx');
   const ids = ['a'.repeat(40), 'b'.repeat(40)];
   const history = { commits: ids.map((id, index) => ({ id, parents: index ? [ids[0]] : [], subject: `Commit ${index + 1}`, author: 'Test', timestamp: 1780000000 + index })), refs: [], wip: null, hasMore: false };
@@ -1820,7 +1823,7 @@ test('the graph menu explains one commit or the whole selection', async () => {
   assert.match(withExplain, /class="commit-subject commit-select" aria-haspopup="menu"/);
   // The multi-select hint appears even when cherry-pick is not offered.
   assert.match(withExplain, /class="commit-selection-hint"/);
-  const source = readFileSync(new URL('../pages/history/components/HistoryGraph.tsx', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../pages/history/components/CommitGraph.tsx', import.meta.url), 'utf8');
   assert.match(source, /commits\.length > 1 \? t\("graph\.menu\.explainCount", \{ count: commits\.length \}\) : t\("graph\.menu\.explainCommit"\)/);
   assert.match(source, /action: \(\) => onExplain\(commits\.map\(\(commit\) => commit\.id\)\)/);
 });
@@ -1932,7 +1935,7 @@ test('commit composer frees the summary input and groups AI tools into a labeled
 });
 
 test('WIP row displays WIP chip, semantic counters and compact diff-stat', async () => {
-  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/HistoryGraph.tsx');
+  const { CommitGraph } = await server.ssrLoadModule('/src/pages/history/components/CommitGraph.tsx');
   const { I18nProvider } = await server.ssrLoadModule('/src/core/i18n/i18n.tsx');
   const history = {
     commits: [{ id: 'a'.repeat(40), parents: [], subject: 'Initial commit', author: 'Test', timestamp: 1780000000 }],
