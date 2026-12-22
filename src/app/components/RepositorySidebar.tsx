@@ -14,6 +14,7 @@ import type { BranchRequest } from "@/pages/branches/components/BranchDialog";
 import type useWorktrees from "@/pages/branches/components/WorktreeControls";
 import type useStashes from "@/pages/branches/components/StashControls";
 import type useTags from "@/pages/branches/components/TagControls";
+import type { useBranchMenus } from "@/app/hooks/use-branch-menus";
 
 export function RepositorySidebar({ sidebarId, overlayOpen, sidebarOpen, sidebarFloats, closeFloatingSidebar, workspace, showGroup, groupView, toggleSidebar, bare, setGitlabDialog, history, visibility, showBranchMenu, pickedBranches, branchDrag, mergeDisabled, mutating, setPickedBranches, setBranchRequest, setWorktreeSelected, setSelectedCommit, setCommitFile, checkoutReference, branchTargets, canDelete, setDeleteBranches, setVisibility, showReferenceViewMenu, setRemoteDialog, refTree, remoteList, fetchRemotes, initialBranch, stash, worktrees, tags, tagsDescending, setTagsDescending, selectedCommit }: {
   sidebarId: string;
@@ -31,7 +32,7 @@ export function RepositorySidebar({ sidebarId, overlayOpen, sidebarOpen, sidebar
   visibility: GraphVisibility;
   showBranchMenu: (event: MouseEvent, kind: "local" | "remote", name: string) => void;
   pickedBranches: BranchKey[];
-  branchDrag: (kind: "local" | "remote", name: string) => {};
+  branchDrag: ReturnType<typeof useBranchMenus>["branchDrag"];
   mergeDisabled: boolean;
   mutating: boolean;
   setPickedBranches: Dispatch<SetStateAction<BranchKey[]>>;

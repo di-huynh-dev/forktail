@@ -2,7 +2,7 @@
 // The repository lives in a temporary folder with a local bare "origin": fetch, pull and push work offline,
 // and before every fetch or pull a fake colleague publishes a new commit, so there is always something to pull.
 // Two more tabs show layout edge cases: a repository with many parallel branches and 200 changed files,
-// and one with no commits yet. Another one is a fork with several remotes (origin, upstream, two colleagues). Settings changed in this mode stay in memory (src/sandbox.ts).
+// and one with no commits yet. Another one is a fork with several remotes (origin, upstream, two colleagues). Settings changed in this mode stay in memory (src/app/sandbox.ts).
 // The "privato" remote of the first repository is served over HTTP with a login (prova / segreta),
 // so a push or fetch towards it opens the credentials dialog.
 // `--senza-app` only builds the repositories.
