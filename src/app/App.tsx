@@ -2,13 +2,12 @@ import { useI18n } from "@/core/i18n/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import gitApi from "@/core/services/git.api";
 import repositoriesApi from "@/pages/repositories/services/api";
-import { Channel, isTauri } from "@/libs/tauri/tauri-core";
+import { isTauri } from "@/libs/tauri/tauri-core";
 import "./App.css";
 import "@/core/theme/themes.css";
 import ThemeSettings from "./ThemeSettings";
 import type { SettingsSection } from "./settings-sections";
 import { themePaletteCommand } from "./ThemeChoices";
-import { applyTheme, savedTheme, systemDarkQuery } from "@/core/theme/themes";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
@@ -19,30 +18,31 @@ import { formatRelativeTime } from "@/core/utils/relative-time";
 import { FileViewProvider } from "@/core/preferences/FileViewPreferences";
 import RepositoryWorkspace from "./RepositoryWorkspace";
 import BrandMark from "@/core/components/layout/BrandMark";
-import CloneForm, { type CloneDraft, type StartCloneParams } from "@/pages/repositories/components/CloneForm";
-import { applyCloneProgress, cloneName, type ActiveCloneJob, type CloneProgressEvent } from "@/pages/repositories/utils/clone-helpers";
-import StartPage from "@/pages/repositories/components/StartPage";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import CommandPalette, { modifierKey, type Command } from "@/core/components/command-palette/CommandPalette";
-import { exportDiagnosticsLog, openDiagnosticsLog, revealDiagnosticsLog, saveExtendedLogging, useExtendedLogging } from "@/libs/tauri/diagnostics";
-import { UPDATES_ENABLED, checkForUpdate, downloadAndInstallUpdate, formatVersion, openReleasesPage, restartToUpdate, startAutoUpdatePolling, useAppUpdate } from "@/core/services/app-updater";
-import { defaultZoom, readZoom, setAppliedZoom, stepZoom, zoomLevels, zoomShortcut } from "@/core/utils/zoom";
+import { UPDATES_ENABLED } from "@/core/services/app-updater";
+import { defaultZoom, stepZoom, zoomLevels } from "@/core/utils/zoom";
 
-import RepositoryTabs, { type TabStatus } from "@/pages/repositories/components/RepositoryTabs";
-import { GroupPanel, GroupSwitcher } from "@/pages/repositories/components/RepoGroupViews";
+import type { TabStatus } from "@/pages/repositories/components/RepositoryTabs";
+import { StartPanel } from "@/app/components/StartPanel";
+import { AppHeader } from "@/app/components/AppHeader";
+import { GroupPanel } from "@/pages/repositories/components/RepoGroupViews";
 import { GroupDialog } from "@/pages/repositories/components/RepoGroupDialog";
-import { activeGroup, deleteRepoGroup, followActivePath, groupShortcut, groupTargetPath, isGrouped, readRepoGroups, saveRepoGroup, visibleTabs, type RepoGroup, type RepoGroups } from "@/pages/repositories/utils/repo-groups";
-import { codeStyleProperties, defaultEditorPreferences, readEditorPreferences, type EditorPreferences } from "@/core/preferences/editor-preferences";
-import { defaultPanelPreferences, readPanelPreferences, type PanelPreferences } from "@/app/utils/panel-preferences";
+import { activeGroup, followActivePath, readRepoGroups, visibleTabs, type RepoGroup, type RepoGroups } from "@/pages/repositories/utils/repo-groups";
 import { readGitAccounts, type GitAccount, type RepositoryGitAccount } from "@/pages/settings/utils/git-accounts";
 import { activateRepositoryTab, addRepositoryTab, closeRepositoryTab, loadRepositoryPreferences, replaceRepositoryTab, rememberRepository, restoreRepositoryTabs, type Repository, type RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
 import type { PushedRefs } from "@/core/gitlab/gitlab";
 import { configurePipelineNotifier, watchPushedPipelines } from "@/pages/pipelines/services/gitlab-notifications";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
+import { useDiagnosticsCommands } from "@/app/hooks/use-diagnostics-commands";
+import { useUpdateActions } from "@/app/hooks/use-update-actions";
+import { useAppShortcuts } from "@/app/hooks/use-app-shortcuts";
+import { useGroupActions } from "@/app/hooks/use-group-actions";
+import { useCloneJob } from "@/app/hooks/use-clone-job";
+import { useAppPreferences } from "@/app/hooks/use-app-preferences";
 
 function App() {
   const { t, message, language, locale } = useI18n();
-  const [theme, setTheme] = useState(savedTheme);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const openSettings = useCallback((section: SettingsSection = "general") => { setSettingsSection(section); setSettingsOpen(true); }, []);
@@ -54,55 +54,8 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem("forktail.gitAccounts", JSON.stringify(gitAccounts)); } catch { /* Account profiles remain usable for this session. */ }
   }, [gitAccounts]);
-  const [editorPreferences, setEditorPreferences] = useState<EditorPreferences>(() => {
-    try { return readEditorPreferences(localStorage.getItem("forktail.editorPreferences")); }
-    catch { return defaultEditorPreferences; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem("forktail.editorPreferences", JSON.stringify(editorPreferences)); }
-    catch { /* Editor settings also work without storage. */ }
-  }, [editorPreferences]);
-  useEffect(() => {
-    for (const [name, value] of Object.entries(codeStyleProperties(editorPreferences))) document.documentElement.style.setProperty(name, value);
-  }, [editorPreferences]);
-  const [panelPreferences, setPanelPreferences] = useState<PanelPreferences>(() => {
-    try { return readPanelPreferences(localStorage.getItem("forktail.panelPreferences")); }
-    catch { return defaultPanelPreferences; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem("forktail.panelPreferences", JSON.stringify(panelPreferences)); }
-    catch { /* Panel preference also works without storage. */ }
-  }, [panelPreferences]);
-  useEffect(() => {
-    applyTheme(theme);
-    try { localStorage.setItem("forktail.theme", theme); } catch { /* Theme selection works without storage. */ }
-    if (theme !== "system" || typeof matchMedia !== "function") return;
-    const query = matchMedia(systemDarkQuery);
-    const follow = () => applyTheme("system");
-    query.addEventListener("change", follow);
-    return () => query.removeEventListener("change", follow);
-  }, [theme]);
   const desktop = isTauri();
-  const [zoom, setZoom] = useState(() => {
-    try { return readZoom(localStorage.getItem("forktail.zoom")); } catch { return defaultZoom; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem("forktail.zoom", String(zoom)); } catch { /* Zoom works without storage. */ }
-    setAppliedZoom(desktop ? zoom : defaultZoom);
-    document.documentElement.style.setProperty("--app-zoom", String(zoom));
-    if (desktop) getCurrentWebview().setZoom(zoom).catch((error) => showToast({ text: String(error), error: true }));
-    else document.documentElement.style.setProperty("zoom", zoom === defaultZoom ? "" : String(zoom));
-  }, [desktop, zoom]);
-  useEffect(() => {
-    const keys = (event: KeyboardEvent) => {
-      const direction = zoomShortcut(event, modifierKey === "⌘");
-      if (direction === null) return;
-      event.preventDefault(); event.stopPropagation();
-      setZoom((current) => direction === 0 ? defaultZoom : stepZoom(current, direction));
-    };
-    window.addEventListener("keydown", keys, true);
-    return () => window.removeEventListener("keydown", keys, true);
-  }, []);
+  const { theme, setTheme, editorPreferences, setEditorPreferences, panelPreferences, setPanelPreferences, zoom, setZoom } = useAppPreferences({ desktop });
   const [preferences] = useState(loadRepositoryPreferences);
   const [session, setSession] = useState<RepositoryTabsState>({ tabs: [], activePath: null });
   const [recent, setRecent] = useState(preferences.recent);
@@ -110,25 +63,6 @@ function App() {
   const [restoreFailures, setRestoreFailures] = useState<{ path: string; error: string }[]>([]);
   const [showOpen, setShowOpen] = useState(true);
   const [openMode, setOpenMode] = useState<"open" | "clone" | "init">("open");
-  const [cloneDraft, setCloneDraft] = useState<CloneDraft>({
-    url: "",
-    parent: "",
-    name: "",
-    branch: "",
-    shallow: false,
-    recurseSubmodules: false,
-    initBranch: "main",
-  });
-  const [activeClone, setActiveClone] = useState<ActiveCloneJob | null>(null);
-  const [cloneError, setCloneError] = useState("");
-  const activeCloneRef = useRef<ActiveCloneJob | null>(null);
-  activeCloneRef.current = activeClone;
-  const showOpenRef = useRef(showOpen);
-  showOpenRef.current = showOpen;
-  const openModeRef = useRef(openMode);
-  openModeRef.current = openMode;
-  const tabsCountRef = useRef(0);
-  tabsCountRef.current = session.tabs.length;
   const [path, setPath] = useState(preferences.lastPath);
   const [openingBusy, setOpeningBusy] = useState(false);
   const [dropping, setDropping] = useState(false);
@@ -208,6 +142,7 @@ function App() {
     setSession((current) => addRepositoryTab(current, result)); setShowOpen(false); setPath(result.path); setError("");
     setRecent((current) => rememberRepository(current.filter((entry) => entry.path !== requestedPath), result));
   }
+  const { cloneDraft, setCloneDraft, activeClone, cloneError, setCloneError, activeCloneRef, startClone, cancelActiveClone } = useCloneJob({ showOpen, openMode, session, desktop, acceptRepository, setSession, setRecent, setShowOpen, setPath, setOpenMode });
   const [pipelineJump, setPipelineJump] = useState<(PipelineJumpTarget & { repositoryPath: string }) | null>(null);
   const pipelineJumpSeq = useRef(0);
   const clearPipelineJump = useCallback(() => setPipelineJump(null), []);
@@ -252,78 +187,6 @@ function App() {
       setPath(repository.path); setRecent((current) => rememberRepository(current, repository)); refreshRepository(repository.path);
     }
   }
-  /** ⌘W / Ctrl+W: closes the active tab; closing the last one shows the repository picker. */
-  const closeActiveTab = useRef(() => {});
-  closeActiveTab.current = () => {
-    if (busy || document.querySelector("dialog[open]")) return;
-    if (showOpen) { if (session.activePath) setShowOpen(false); return; }
-    if (session.activePath) closeTab(session.activePath);
-  };
-  useEffect(() => {
-    // On macOS the app menu owns ⌘W and forwards it as an event; elsewhere the webview gets Ctrl+W.
-    const keys = (event: KeyboardEvent) => {
-      if (modifierKey === "⌘" || !event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== "w") return;
-      event.preventDefault(); event.stopPropagation();
-      closeActiveTab.current();
-    };
-    window.addEventListener("keydown", keys, true);
-    if (!desktop) return () => window.removeEventListener("keydown", keys, true);
-    let active = true, stop: (() => void) | undefined;
-    void listen("close-tab", () => closeActiveTab.current())
-      .then((unlisten) => { if (active) stop = unlisten; else unlisten(); }).catch((error) => showToast({ text: String(error), error: true }));
-    return () => { active = false; stop?.(); window.removeEventListener("keydown", keys, true); };
-  }, [desktop]);
-  useEffect(() => {
-    // ⌘N / Ctrl+N: opens the repository picker as a new tab. Preventing the default also stops WebView2 from opening a new window on Windows.
-    const keys = (event: KeyboardEvent) => {
-      const mac = modifierKey === "⌘";
-      if (event.defaultPrevented || event.altKey || event.shiftKey || (mac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "n") return;
-      event.preventDefault(); event.stopPropagation();
-      if (busy || event.repeat || document.querySelector("dialog[open]")) return;
-      setShowOpen(true);
-    };
-    window.addEventListener("keydown", keys, true);
-    return () => window.removeEventListener("keydown", keys, true);
-  }, [busy]);
-  useEffect(() => {
-    // A Windows console stealing focus can trigger another refresh as soon as it closes.
-    const windows = navigator.platform.startsWith("Win");
-    let lastFocusRefresh = -Infinity;
-    const refresh = () => {
-      if (!session.activePath || showOpen) return;
-      const now = performance.now();
-      if (windows && now - lastFocusRefresh < 1500) return;
-      lastFocusRefresh = now;
-      refreshRepository(session.activePath);
-    };
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [session.activePath, showOpen, refreshRepository]);
-  useEffect(() => {
-    const keys = (event: KeyboardEvent) => {
-      if (busy || !session.tabs.length || event.defaultPrevented || !event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof Element && event.target.closest("dialog[open]"))) return;
-      const backwards = event.key === "PageUp" || (event.key === "Tab" && event.shiftKey);
-      if (!["Tab", "PageUp", "PageDown"].includes(event.key)) return;
-      event.preventDefault(); event.stopPropagation();
-      const cycle = tabs.length ? tabs : session.tabs;
-      const index = cycle.findIndex((tab) => tab.repository.path === session.activePath);
-      activate(cycle[(index + (backwards ? -1 : 1) + cycle.length) % cycle.length].repository.path);
-    };
-    window.addEventListener("keydown", keys, true);
-    return () => window.removeEventListener("keydown", keys, true);
-  }, [busy, session, groups]);
-  useEffect(() => {
-    const keys = (event: KeyboardEvent) => {
-      const index = groupShortcut(event);
-      if (index === null || busy || event.defaultPrevented || document.querySelector("dialog[open]")) return;
-      if (index > groups.groups.length || (index === groups.groups.length && !session.tabs.some((tab) => !isGrouped(groups, tab.repository.path)))) return;
-      event.preventDefault(); event.stopPropagation();
-      void switchGroup(groups.groups[index]?.id ?? null);
-    };
-    window.addEventListener("keydown", keys, true);
-    return () => window.removeEventListener("keydown", keys, true);
-  }, [busy, session, groups]);
-
   useEffect(() => {
     if (!desktop) return;
     let active = true, stop: (() => void) | undefined;
@@ -341,48 +204,9 @@ function App() {
     catch (error) { showToast({ text: String(error), error: true }); }
   }
 
-  /** Shows a group's tab bar, opening its repositories that are not open yet; the others stay loaded. */
-  async function switchGroup(id: string | null) {
-    if (busy || opening.current) return;
-    const group = groups.groups.find((entry) => entry.id === id) ?? null;
-    let tabsNow = session.tabs;
-    const missing = group?.paths.filter((path) => !tabsNow.some((tab) => tab.repository.path === path)) ?? [];
-    if (missing.length && desktop) {
-      opening.current = true; setOpeningBusy(true);
-      try {
-        const results = await Promise.allSettled(missing.map((path) => repositoriesApi.open({ path, defaultPath: null, language })));
-        const opened = results.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []);
-        const failures = results.flatMap((result, index) => result.status === "rejected" ? [`${missing[index]}: ${message(String(result.reason))}`] : []);
-        tabsNow = [...tabsNow, ...opened.filter((repository) => !tabsNow.some((tab) => tab.repository.path === repository.path)).map((repository) => ({ repository, revision: 0 }))];
-        setSession((current) => opened.reduce((state, repository) => state.tabs.some((tab) => tab.repository.path === repository.path) ? state : { ...state, tabs: [...state.tabs, { repository, revision: 0 }] }, current));
-        if (failures.length) showToast({ error: true, title: t("groups.someRepositoriesUnavailable"), text: failures.join("\n") });
-      } finally { opening.current = false; setOpeningBusy(false); }
-    }
-    const next = { ...groups, activeId: group?.id ?? null };
-    setGroups(next);
-    const target = groupTargetPath(group, next, tabsNow);
-    if (target) { setSession((current) => activateRepositoryTab(current, target)); setShowOpen(false); setPath(target); }
-    else setShowOpen(true);
-  }
-  function selectGroupRepository(path: string) {
-    if (session.tabs.some((tab) => tab.repository.path === path)) activate(path);
-    else void openRepository(false, path);
-  }
-  function saveGroup(value: { id?: string; name: string; paths: string[] }) {
-    const next = saveRepoGroup(groups, value);
-    setGroupDialog(null);
-    if (next === groups) return;
-    setGroups(next);
-    // Like picking it in the switcher: its repositories open and its tab bar shows.
-    setPendingGroup({ id: value.id ?? next.activeId });
-  }
-  function deleteGroup(group: RepoGroup) {
-    const before = groups;
-    setGroups(deleteRepoGroup(groups, group.id));
-    showToast({ text: t("groups.deleted", { name: group.name }), action: { label: "common.cancel", run: () => setGroups(before) } });
-  }
-  const [pendingGroup, setPendingGroup] = useState<{ id: string | null } | null>(null);
-  useEffect(() => { if (pendingGroup) { setPendingGroup(null); void switchGroup(pendingGroup.id); } }, [pendingGroup]);
+  const { switchGroup, selectGroupRepository, saveGroup, deleteGroup } = useGroupActions({ busy, opening, groups, session, desktop, setOpeningBusy, setSession, setGroups, setShowOpen, setPath, activate, openRepository, setGroupDialog });
+
+  useAppShortcuts({ busy, showOpen, session, setShowOpen, closeTab, desktop, refreshRepository, tabs, activate, groups, switchGroup });
 
   async function openRepository(browse: boolean, requestedPath = path) {
     if (opening.current || busy || !desktop) return;
@@ -394,98 +218,6 @@ function App() {
     finally { opening.current = false; setOpeningBusy(false); }
   }
 
-  async function startClone(params: StartCloneParams) {
-    if (activeCloneRef.current || !desktop) return;
-    try { localStorage.setItem("forktail.lastCloneParent", params.parent); } catch { /* ignore */ }
-    const id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `clone-${Date.now()}`;
-    const destination = `${params.parent.replace(/[\\/]+$/, "")}/${params.name}`;
-    const initialJob: ActiveCloneJob = {
-      id,
-      url: params.url,
-      parent: params.parent,
-      name: params.name,
-      destination,
-      startedAt: Date.now(),
-      phase: "connecting",
-      percent: null,
-      received: null,
-      speed: null,
-      detail: "",
-      logs: [],
-      reachedPhaseOrder: 0,
-      cancelling: false,
-    };
-    setCloneError("");
-    setActiveClone(initialJob);
-    const onProgress = new Channel<CloneProgressEvent>();
-    onProgress.onmessage = (event) => {
-      setActiveClone((current) => current && current.id === id ? applyCloneProgress(current, event) : current);
-    };
-    try {
-      const result = await repositoriesApi.clone({
-        url: params.url,
-        parent: params.parent,
-        name: params.name,
-        options: {
-          branch: params.branch ?? null,
-          depth: params.depth ?? null,
-          recurseSubmodules: params.recurseSubmodules,
-        },
-        cloneId: id,
-        onProgress,
-      });
-      setActiveClone(null);
-      setCloneDraft((current) => ({ ...current, url: "", name: "", branch: "" }));
-      const watchingClone = (showOpenRef.current && openModeRef.current === "clone") || tabsCountRef.current === 0;
-      if (watchingClone) {
-        acceptRepository(result);
-      } else {
-        setSession((current) => current.tabs.some((tab) => tab.repository.path === result.path)
-          ? current
-          : { ...current, tabs: [...current.tabs, { repository: result, revision: 0 }] });
-        setRecent((current) => rememberRepository(current, result));
-        showToast({
-          text: t("clone.completed", { name: result.name }),
-          action: {
-            label: "common.open",
-            run: () => {
-              setSession((current) => activateRepositoryTab(current, result.path));
-              setShowOpen(false);
-              setPath(result.path);
-            },
-          },
-        });
-      }
-    } catch (cause) {
-      const text = String(cause);
-      setActiveClone(null);
-      if (text.includes("clone.error.cancelled")) {
-        showToast({ text: t("clone.cancelled") });
-        return;
-      }
-      setCloneError(text);
-      if (!showOpenRef.current || openModeRef.current !== "clone") {
-        showToast({
-          error: true,
-          title: t("clone.failedInBackground", { name: params.name }),
-          text: message(text),
-          action: {
-            label: "clone.viewDetails",
-            run: () => { setOpenMode("clone"); setShowOpen(true); },
-          },
-        });
-      }
-    }
-  }
-
-  function cancelActiveClone() {
-    const job = activeCloneRef.current;
-    if (!job || job.cancelling) return;
-    setActiveClone((current) => current && current.id === job.id ? { ...current, cancelling: true } : current);
-    void repositoriesApi.cancelClone({ cloneId: job.id }).catch(() => {});
-  }
 
   /** Opens a recent repository in place of the active tab, so the tab bar does not grow. */
   async function openRecentInTab(requestedPath: string, confirmed = false) {
@@ -518,56 +250,8 @@ function App() {
   }, [desktop, showOpen, busy]);
 
   const viewGroup = t("menu.view");
-  const extendedLogging = useExtendedLogging();
-  const appUpdate = useAppUpdate();
-  useEffect(() => startAutoUpdatePolling(), []);
-  const runUpdateDownload = useCallback(async () => {
-    const result = await downloadAndInstallUpdate();
-    if (result.phase === "ready") {
-      showToast({
-        text: t("updates.readyToast", { version: formatVersion(result.version ?? "") }),
-        action: { label: "updates.restart", run: () => void restartToUpdate() },
-      });
-    } else if (result.phase === "error") {
-      showToast({
-        error: true,
-        title: t("updates.installFailedTitle"),
-        text: result.error ?? t("updates.checkFailed"),
-        action: { label: "updates.openReleases", run: () => void openReleasesPage() },
-      });
-    }
-  }, [t]);
-  const runManualUpdateCheck = useCallback(async () => {
-    const result = await checkForUpdate({ silent: false });
-    if (result.phase === "available" && result.version) {
-      showToast({
-        text: t("updates.availableToast", { version: formatVersion(result.version) }),
-        action: { label: "updates.download", run: () => void runUpdateDownload() },
-      });
-    } else if (result.phase === "up-to-date") {
-      showToast({ text: result.currentVersion ? t("updates.upToDateVersion", { version: formatVersion(result.currentVersion) }) : t("updates.upToDate") });
-    } else if (result.phase === "error") {
-      showToast({
-        error: true,
-        title: t("updates.checkFailedTitle"),
-        text: result.error ?? t("updates.checkFailed"),
-        action: { label: "updates.openReleases", run: () => void openReleasesPage() },
-      });
-    }
-  }, [t, runUpdateDownload]);
-  const updateCommand: Command = appUpdate.phase === "ready"
-    ? { id: "app-update", label: t("updates.restartToUpdate"), group: viewGroup, icon: "refresh-cw", disabled: !desktop, run: () => void restartToUpdate() }
-    : appUpdate.phase === "available" && appUpdate.version
-      ? { id: "app-update", label: t("updates.updateTo", { version: formatVersion(appUpdate.version) }), group: viewGroup, icon: "arrow-down-to-line", disabled: !desktop, run: () => void runUpdateDownload() }
-      : { id: "app-update", label: t("updates.checkForUpdates"), group: viewGroup, icon: "refresh-cw", disabled: !desktop || appUpdate.phase === "checking" || appUpdate.phase === "downloading", disabledReason: !desktop ? t("repository.openDesktopAppHint") : undefined, run: () => void runManualUpdateCheck() };
-  const diagnosticsGroup = t("diagnostics.group");
-  const diagnosticsFailed = (cause: unknown) => showToast({ text: message(String(cause)), error: true });
-  const diagnosticsCommands: Command[] = [
-    { id: "diagnostics-open", label: t("diagnostics.open"), group: diagnosticsGroup, icon: "file", disabled: !desktop, disabledReason: t("repository.openDesktopAppHint"), run: () => void openDiagnosticsLog().catch(diagnosticsFailed) },
-    { id: "diagnostics-reveal", label: t("diagnostics.reveal"), group: diagnosticsGroup, icon: "folder-open", disabled: !desktop, disabledReason: t("repository.openDesktopAppHint"), run: () => void revealDiagnosticsLog().catch(diagnosticsFailed) },
-    { id: "diagnostics-export", label: t("diagnostics.exportEllipsis"), group: diagnosticsGroup, icon: "arrow-down-to-line", disabled: !desktop, disabledReason: t("repository.openDesktopAppHint"), run: () => void exportDiagnosticsLog(language).then((path) => { if (path) showToast({ text: t("diagnostics.exported", { path }) }); }, diagnosticsFailed) },
-    { id: "diagnostics-extended", label: t(extendedLogging ? "diagnostics.disableExtended" : "diagnostics.enableExtended"), group: diagnosticsGroup, icon: "settings-2", disabled: !desktop, disabledReason: t("repository.openDesktopAppHint"), run: () => void saveExtendedLogging(!extendedLogging).then(() => showToast({ text: t(extendedLogging ? "diagnostics.extendedDisabled" : "diagnostics.extendedEnabled") }), diagnosticsFailed) },
-  ];
+  const { appUpdate, runUpdateDownload, updateCommand } = useUpdateActions({ viewGroup, desktop });
+  const { diagnosticsCommands } = useDiagnosticsCommands({ desktop });
   const paletteCommands: Command[] = [
     { id: "zoom-in", label: t("zoom.in"), group: viewGroup, icon: "plus", shortcut: [modifierKey, "+"], disabled: zoom >= zoomLevels[zoomLevels.length - 1], disabledReason: t("zoom.alreadyMax"), run: () => setZoom((current) => stepZoom(current, 1)) },
     { id: "zoom-out", label: t("zoom.out"), group: viewGroup, icon: "minus", shortcut: [modifierKey, "-"], disabled: zoom <= zoomLevels[0], disabledReason: t("zoom.alreadyMin"), run: () => setZoom((current) => stepZoom(current, -1)) },
@@ -609,93 +293,10 @@ function App() {
   return (
     <div className={`app-shell ${repository ? "workspace-shell" : ""}${macTitleBar ? " mac-title-bar" : ""}`}>
       {(settingsOpen || typeof document === "undefined") && <ThemeSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} selected={theme} onChange={setTheme} editorPreferences={editorPreferences} onEditorPreferencesChange={setEditorPreferences} panelPreferences={panelPreferences} onPanelPreferencesChange={setPanelPreferences} gitAccounts={gitAccounts} onGitAccountsChange={setGitAccounts} currentGitAccount={repository && !showOpen ? repositoryAccounts[repository.path] ?? null : null} repositoryPaths={[...new Set([...session.tabs.map((tab) => tab.repository.path), ...recent.map((entry) => entry.path)])]} initialSection={settingsSection} zoom={zoom} onZoomChange={setZoom} />}
-      <header className="app-header" data-tauri-drag-region>
-        {(session.tabs.length > 0 || groups.groups.length > 0) && <GroupSwitcher state={groups} tabs={session.tabs} busy={busy} onSwitch={(id) => void switchGroup(id)} onSelectTab={activate} onNew={() => setGroupDialog({ group: null })} onEdit={(group) => setGroupDialog({ group })} />}
-        {tabs.length ? <RepositoryTabs tabs={tabs} status={tabStatus} activePath={session.activePath} showOpen={showOpen} busy={busy} busyPaths={busyPaths} onSelect={activate} onClose={closeTab} onFetch={(paths) => void fetchRepositories(paths)} groupWorktrees={panelPreferences.groupWorktreeTabs} onGroupWorktreesChange={(groupWorktreeTabs) => setPanelPreferences((current) => ({ ...current, groupWorktreeTabs }))} /> : <strong className="app-wordmark">Forktail</strong>}
-        {activeClone && (
-          <button
-            type="button"
-            className="clone-tab-pill"
-            data-active={showOpen && openMode === "clone"}
-            aria-label={t("clone.tabTitle", { name: activeClone.name })}
-            title={`${activeClone.name} · ${activeClone.url}`}
-            onClick={() => { setOpenMode("clone"); setShowOpen(true); }}
-          >
-            <span className="clone-spinner" aria-hidden="true" />
-            <span className="clone-tab-pill-name">{activeClone.name}</span>
-            {activeClone.percent !== null && <span className="clone-tab-pill-pct">{activeClone.percent}%</span>}
-          </button>
-        )}
-        <button className="icon-button open-repository" disabled={busy} onClick={() => setShowOpen((value) => !value || !repository)} aria-label={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")} title={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")}><Icon name={showOpen && repository ? "x" : "plus"} /></button>
-        {panelPreferences.singleRowHeader ? <div id="workspace-toolbar-slot" className="header-toolbar-slot" data-tauri-drag-region /> : <div className="header-spacer" data-tauri-drag-region />}
-        {desktop && appUpdate.phase === "available" && appUpdate.version && (
-          <button type="button" className="update-pill" title={t("updates.updateTo", { version: formatVersion(appUpdate.version) })} onClick={() => void runUpdateDownload()}>
-            <Icon name="arrow-down-to-line" size={12} />
-            <span>{t("updates.updateShort", { version: formatVersion(appUpdate.version) })}</span>
-          </button>
-        )}
-        {desktop && appUpdate.phase === "downloading" && (
-          <button type="button" className="update-pill is-downloading" disabled aria-busy="true">
-            <span className="clone-spinner" aria-hidden="true" />
-            <span>{t("updates.downloadingShort")}</span>
-            {appUpdate.percent !== null && <span className="update-pill-pct">{appUpdate.percent}%</span>}
-          </button>
-        )}
-        {desktop && appUpdate.phase === "ready" && (
-          <button type="button" className="update-pill is-ready" title={t("updates.restartToUpdate")} onClick={() => void restartToUpdate()}>
-            <Icon name="refresh-cw" size={12} />
-            <span>{t("updates.restartToUpdate")}</span>
-          </button>
-        )}
-        {(!repository || showOpen) && desktop && appUpdate.currentVersion && appUpdate.phase !== "available" && appUpdate.phase !== "downloading" && appUpdate.phase !== "ready" && (
-          <button type="button" className="header-version-chip" title={t("updates.openAboutHint", { version: formatVersion(appUpdate.currentVersion) })} onClick={() => openSettings("about")}>
-            {formatVersion(appUpdate.currentVersion)}
-          </button>
-        )}
-        {(!repository || showOpen) && <button className="icon-button" aria-label={t("settings.title")} title={t("settings.title")} onClick={() => openSettings()}><Icon name="settings-2" />{(appUpdate.phase === "available" || appUpdate.phase === "ready") && <span className={`update-indicator-dot${appUpdate.phase === "ready" ? " is-ready" : ""}`} aria-hidden="true" />}</button>}
-      </header>
+      <AppHeader session={session} groups={groups} busy={busy} switchGroup={switchGroup} activate={activate} setGroupDialog={setGroupDialog} tabs={tabs} tabStatus={tabStatus} showOpen={showOpen} busyPaths={busyPaths} closeTab={closeTab} fetchRepositories={fetchRepositories} panelPreferences={panelPreferences} setPanelPreferences={setPanelPreferences} activeClone={activeClone} openMode={openMode} setOpenMode={setOpenMode} setShowOpen={setShowOpen} repository={repository} desktop={desktop} appUpdate={appUpdate} runUpdateDownload={runUpdateDownload} openSettings={openSettings} />
       <main className={repository ? "has-repository" : undefined}>
         {restoreFailures.length > 0 && <ToastSlot><aside className="session-warning" role="alert"><div><strong>{t("session.someRepositoriesUnavailable")}</strong><ul>{restoreFailures.map((failure) => <li key={failure.path}><code>{failure.path}</code><p>{message(failure.error)}</p></li>)}</ul></div><button className="icon-button" aria-label={t("common.close")} title={t("common.close")} onClick={() => setRestoreFailures([])}><Icon name="x" size={14} /></button></aside></ToastSlot>}
-        {showOpen && <section className={`open-panel${dropping ? " open-panel-dropping" : ""}`} aria-labelledby="open-title" aria-busy={busy}>
-          <div className={`start-header${openMode !== "open" ? " is-form" : ""}`}>
-            {openMode !== "open" && <button className="icon-button" disabled={busy} aria-label={t("start.back")} title={t("start.back")} onClick={() => setOpenMode("open")}><Icon name="arrow-left" /></button>}
-            <h1 id="open-title">{t(openMode === "init" ? "init.title" : openMode === "clone" ? (activeClone ? "clone.cloning" : "clone.fromUrl") : "start.title")}</h1>
-            {openMode === "open" ? (
-              <div className="start-actions" role="group" aria-label={t("common.repository")}>
-                <button disabled={busy} aria-pressed={false} onClick={() => setOpenMode("init")}><Icon name="file-plus" size={14} />{t("init.action")}</button>
-                <button disabled={busy} aria-pressed={false} onClick={() => { setCloneError(""); setOpenMode("clone"); }}><Icon name="arrow-down-to-line" size={14} />{activeClone ? t("clone.cloning") : t("start.clone")}</button>
-                <button className="primary" disabled={busy || !desktop} onClick={() => { setOpenMode("open"); void openRepository(true); }}><Icon name="folder-open" size={14} />{openingBusy ? t("repository.opening") : t("start.openFolder")}</button>
-              </div>
-            ) : !(openMode === "clone" && activeClone) ? (
-              <div className="mode-switch" role="group" aria-label={t("common.repository")}>
-                <button type="button" aria-pressed={openMode === "clone"} onClick={() => setOpenMode("clone")}><Icon name="arrow-down-to-line" size={13} />{t("start.clone")}</button>
-                <button type="button" aria-pressed={openMode === "init"} onClick={() => setOpenMode("init")}><Icon name="file-plus" size={13} />{t("init.action")}</button>
-              </div>
-            ) : null}
-          </div>
-          {restoring ? <p className="intro" role="status">{t("session.restoring")}</p> : openMode !== "open" ? (
-            <CloneForm
-              mode={openMode}
-              desktop={desktop}
-              recentPaths={[...session.tabs.map((tab) => tab.repository.path), ...recent.map((entry) => entry.path)]}
-              activeClone={activeClone}
-              draft={cloneDraft}
-              onDraftChange={setCloneDraft}
-              error={cloneError}
-              onClearError={() => setCloneError("")}
-              onStartClone={(params) => void startClone(params)}
-              onCancelClone={cancelActiveClone}
-              onContinueInBackground={repository ? () => setShowOpen(false) : null}
-              onBack={() => setOpenMode("open")}
-              onOpen={acceptRepository}
-            />
-          ) : <>
-          <StartPage recent={recent} tabs={session.tabs} status={tabStatus} busy={busy} desktop={desktop} onOpen={(target) => void openRepository(false, target)} onActivate={activate}
-            onClone={(url) => { setCloneError(""); setCloneDraft((current) => ({ ...current, url, name: cloneName(url) })); setOpenMode("clone"); }} onRemove={(target) => setRecent((current) => current.filter((item) => item.path !== target))} />
-          {!desktop && <p className="notice">{t("repository.openDesktopAppHint")}</p>}
-          {error && <div className="error" id="open-error" role="alert"><strong>{t("repository.error.openFailed")}</strong><p>{message(error)}</p></div>}
-          </>}
-        </section>}
+        {showOpen && <StartPanel dropping={dropping} busy={busy} openMode={openMode} setOpenMode={setOpenMode} activeClone={activeClone} setCloneError={setCloneError} desktop={desktop} openRepository={openRepository} openingBusy={openingBusy} restoring={restoring} session={session} recent={recent} cloneDraft={cloneDraft} setCloneDraft={setCloneDraft} cloneError={cloneError} startClone={startClone} cancelActiveClone={cancelActiveClone} repository={repository} setShowOpen={setShowOpen} acceptRepository={acceptRepository} tabStatus={tabStatus} activate={activate} setRecent={setRecent} error={error} />}
         {session.tabs.length > 0 && <FileViewProvider repositoryPath={session.activePath ?? session.tabs[0].repository.path}>
         {session.tabs.map((tab, index) => <div id={`repository-panel-${index}`} key={tab.repository.path} className="repository-workspace" role="tabpanel" aria-labelledby={`repository-tab-${index}`} hidden={showOpen || session.activePath !== tab.repository.path}>
           <RepositoryWorkspace groupViewOpen={groupViewOpen} onGroupViewChange={setGroupViewOpen} groupView={!showOpen && session.activePath === tab.repository.path ? <GroupPanel state={groups} tabs={session.tabs} activePath={session.activePath} busyPaths={busyPaths} revision={tab.revision} onSelect={selectGroupRepository} onSwitch={(id) => void switchGroup(id)} onNew={() => setGroupDialog({ group: null })} onEdit={(group) => setGroupDialog({ group })} onDelete={deleteGroup} onOperation={reportOperation} onRefreshPath={refreshRepository} /> : null} onTerminalStateChange={reportTerminals} active={!showOpen && session.activePath === tab.repository.path} onOperationChange={reportOperation} onStatusChange={reportStatus} paletteCommands={paletteCommands} onAccountStateChange={reportAccountState} onSettings={openSettings} editorPreferences={editorPreferences} onWordWrapChange={(wordWrap) => setEditorPreferences((current) => ({ ...current, wordWrap }))} commitPanelInMenu={panelPreferences.commitPanelInMenu} compactGraph={panelPreferences.compactGraph} headerToolbar={panelPreferences.singleRowHeader} gitAccounts={gitAccounts} repositoryPath={tab.repository.path} repositoryName={tab.repository.name} initialBranch={tab.repository.branch} gitDir={tab.repository.gitDir} bare={tab.repository.bare} refreshRevision={tab.revision} onRefresh={() => refreshRepository(tab.repository.path)} onOpen={() => setShowOpen(true)} onOpenRepository={selectGroupRepository} onOpenRepositoryInPlace={(path) => void openRecentInTab(path)} pipelineJump={pipelineJump?.repositoryPath === tab.repository.path ? pipelineJump : null} onPipelineJumpHandled={clearPipelineJump} />
