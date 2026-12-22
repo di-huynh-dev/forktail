@@ -1042,12 +1042,31 @@ async fn repository_group_status(paths: Vec<String>) -> Vec<groups::GroupReposit
 }
 
 #[tauri::command]
+async fn repository_environment_hints(
+    path: String,
+    profile: Option<environments::ProjectProfile>,
+) -> Result<environments::hints::Hints, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        environments::hints::read(std::path::Path::new(&path), profile.as_ref())
+    })
+    .await
+    .map_err(|error| app_error!("environments.error.readFailed", error = error))?
+}
+
+#[tauri::command]
+async fn repository_environment_options(path: String) -> Result<Vec<environments::RemoteBranches>, String> {
+    tauri::async_runtime::spawn_blocking(move || environments::profile_options(std::path::Path::new(&path)))
+        .await
+        .map_err(|error| app_error!("environments.error.readFailed", error = error))?
+}
+
+#[tauri::command]
 async fn repository_environments(
     path: String,
-    production: Option<String>,
+    profile: Option<environments::ProjectProfile>,
 ) -> Result<environments::EnvironmentStatus, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        environments::read_status(std::path::Path::new(&path), production.as_deref())
+        environments::read_status(std::path::Path::new(&path), profile.as_ref())
     })
     .await
     .map_err(|error| app_error!("environments.error.readFailed", error = error))?
@@ -1056,11 +1075,11 @@ async fn repository_environments(
 #[tauri::command]
 async fn repository_environment_commits(
     path: String,
-    production: Option<String>,
+    profile: Option<environments::ProjectProfile>,
     comparison: environments::Comparison,
 ) -> Result<Vec<environments::EnvironmentCommit>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        environments::read_commits(std::path::Path::new(&path), production.as_deref(), comparison)
+        environments::read_commits(std::path::Path::new(&path), profile.as_ref(), comparison)
     })
     .await
     .map_err(|error| app_error!("environments.error.readFailed", error = error))?
@@ -2160,6 +2179,8 @@ pub fn run() {
             repository_push_info,
             repository_sync_status,
             repository_group_status,
+            repository_environment_hints,
+            repository_environment_options,
             repository_environments,
             repository_environment_commits,
             find_repositories,

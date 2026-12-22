@@ -1,5 +1,7 @@
 export type Comparison = "pendingStaging" | "pendingProduction" | "missingInDevelopment";
 export type EnvironmentStatus = Record<Comparison, number | null> & {
+  remote: string;
+  shallow: boolean;
   development: string | null;
   staging: string | null;
   production: string | null;

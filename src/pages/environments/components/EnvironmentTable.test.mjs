@@ -36,6 +36,8 @@ async function render(props, language = "en") {
         rows: {},
         detail: null,
         fetching: false,
+        profiles: {},
+        onSave() {},
         onToggle() {},
         onProduction() {},
         onRetry() {},
@@ -51,7 +53,7 @@ test("a count is a button that names the repository, the amount and both branche
   });
   assert.match(html, /<button[^>]*aria-expanded="false"[^>]*aria-label="shop: 21 commits in dev but not in staging"/);
   assert.match(html, /aria-label="shop: 1 commit in staging but not in main"/);
-  assert.equal(html.match(/<button/g).length, 2);
+  assert.equal(html.match(/class="environment-count/g).length, 2);
   assert.match(html, /Never fetched/);
 });
 
@@ -119,7 +121,7 @@ test("a failed fetch keeps the last known numbers", async () => {
 test("rows still loading show a placeholder instead of a number", async () => {
   const html = await render({ rows: {} });
   assert.match(html, /class="skeleton/);
-  assert.doesNotMatch(html, /aria-expanded/);
+  assert.doesNotMatch(html, /class="environment-count|>0</);
 });
 
 test("opening a count lists its commits below the row and says when the list is cut", async () => {
@@ -151,4 +153,18 @@ test("the table is translated and never shows a raw key", async () => {
   );
   assert.match(html, /shop: 2 commit in dev ma non in staging/);
   assert.doesNotMatch(html, /environments\./);
+});
+
+test("shallow history never advertises a partial count or a clean comparison", async () => {
+  const html = await render({
+    rows: { [shop.path]: row({ status: status({ shallow: true, pendingStaging: 5, remote: "upstream" }) }) },
+  });
+  assert.match(html, /Shallow clone/);
+  assert.match(html, /upstream/);
+  assert.doesNotMatch(html, /environment-count|>0<|>5</);
+});
+test("the profile can be repaired on an unavailable row and save failures are visible", async () => {
+  const html = await render({ rows: { [shop.path]: row({ error: "Remote missing" }) }, saveError: shop.path });
+  assert.match(html, /Project profile for shop/);
+  assert.match(html, /Could not save the profile/);
 });

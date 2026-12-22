@@ -4,9 +4,11 @@ import gitApi from "@/core/services/git.api";
 import environmentsApi from "../services/api";
 import type { Comparison, EnvironmentDetail, EnvironmentRepository, EnvironmentRow } from "../types/environments.types";
 import {
-  productionOf,
-  readProjectProfiles,
+  profileOf,
+  updateProfile,
   saveProductionBranch,
+  type ProjectProfile,
+  readProjectProfiles,
   writeProjectProfiles,
   type ProjectProfiles,
 } from "../utils/project-profiles";
@@ -24,14 +26,6 @@ function loadProfiles(): ProjectProfiles {
   }
 }
 
-function storeProfiles(profiles: ProjectProfiles) {
-  try {
-    localStorage.setItem(storageKey, writeProjectProfiles(profiles));
-  } catch {
-    return;
-  }
-}
-
 export function useEnvironmentBoard({
   repositories,
   busyPaths,
@@ -46,7 +40,9 @@ export function useEnvironmentBoard({
   const [rows, setRows] = useState<Record<string, EnvironmentRow>>({});
   const [detail, setDetail] = useState<EnvironmentDetail | null>(null);
   const [fetching, setFetching] = useState(false);
-  const profiles = useRef(loadProfiles());
+  const [saved, setSaved] = useState(loadProfiles);
+  const profiles = useRef(saved);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const reads = useRef(new Map<string, number>());
   const detailRead = useRef(0);
 
@@ -62,7 +58,7 @@ export function useEnvironmentBoard({
       setDetail((current) => (current?.path === path ? null : current));
       patch(path, { loading: true });
       try {
-        const status = await environmentsApi.status({ path, production: productionOf(profiles.current, path) });
+        const status = await environmentsApi.status({ path, profile: profileOf(profiles.current, path) });
         if (reads.current.get(path) === read) patch(path, { status, loading: false, error: null });
       } catch (cause) {
         if (reads.current.get(path) === read) patch(path, { loading: false, error: String(cause) });
@@ -84,7 +80,11 @@ export function useEnvironmentBoard({
       onOperation(path, true);
       let fetchError: string | null = null;
       try {
-        await gitApi.fetch({ path, remote: null, prune: gitPreferences().autoPrune });
+        await gitApi.fetch({
+          path,
+          remote: profileOf(profiles.current, path)?.remote ?? null,
+          prune: gitPreferences().autoPrune,
+        });
       } catch (cause) {
         fetchError = String(cause);
       } finally {
@@ -97,15 +97,24 @@ export function useEnvironmentBoard({
     setFetching(false);
   }
 
+  function saveProfile(path: string, value: ProjectProfile | null) {
+    try {
+      const next = updateProfile(readProjectProfiles(localStorage.getItem(storageKey)), path, value);
+      localStorage.setItem(storageKey, writeProjectProfiles(next));
+      profiles.current = next;
+      setSaved(next);
+      setSaveError(null);
+      patch(path, { fetchError: null, status: null });
+      void load(path);
+      return true;
+    } catch {
+      setSaveError(path);
+      return false;
+    }
+  }
+
   function chooseProduction(path: string, branch: string) {
-    if (productionOf(profiles.current, path) === branch) return;
-    profiles.current = saveProductionBranch(profiles.current, path, branch);
-    storeProfiles(profiles.current);
-    setRows((current) => {
-      const row = current[path];
-      return row?.status ? { ...current, [path]: { ...row, status: { ...row.status, production: branch } } } : current;
-    });
-    void load(path);
+    saveProfile(path, saveProductionBranch(profiles.current, path, branch)[path]);
   }
 
   async function toggleDetail(path: string, comparison: Comparison) {
@@ -120,7 +129,7 @@ export function useEnvironmentBoard({
       const commits = await environmentsApi.commits({
         path,
         comparison,
-        production: productionOf(profiles.current, path),
+        profile: profileOf(profiles.current, path),
       });
       if (detailRead.current === read) setDetail((current) => current && { ...opened, commits });
     } catch (cause) {
@@ -128,5 +137,5 @@ export function useEnvironmentBoard({
     }
   }
 
-  return { rows, detail, fetching, load, fetchAll, chooseProduction, toggleDetail };
+  return { rows, detail, saved, saveProfile, saveError, fetching, load, fetchAll, chooseProduction, toggleDetail };
 }

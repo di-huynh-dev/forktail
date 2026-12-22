@@ -59,6 +59,9 @@ export default function EnvironmentBoard({
         <EnvironmentTable
           repositories={repositories}
           rows={board.rows}
+          profiles={board.saved}
+          saveError={board.saveError}
+          onSave={board.saveProfile}
           detail={board.detail}
           fetching={board.fetching}
           onToggle={(path, comparison) => void board.toggleDetail(path, comparison)}

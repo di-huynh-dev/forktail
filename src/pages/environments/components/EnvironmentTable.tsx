@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { useI18n } from "@/core/i18n/i18n";
 import { formatRelativeTime } from "@/core/utils/relative-time";
@@ -9,6 +9,8 @@ import type {
   EnvironmentRow,
   EnvironmentStatus,
 } from "../types/environments.types";
+import { profileOf, type ProjectProfile, type ProjectProfiles } from "../utils/project-profiles";
+import ProjectProfileEditor from "./ProjectProfileEditor";
 import "./EnvironmentTable.css";
 
 const sides = {
@@ -25,6 +27,9 @@ export default function EnvironmentTable({
   onToggle,
   onProduction,
   onRetry,
+  profiles,
+  onSave,
+  saveError,
 }: {
   repositories: EnvironmentRepository[];
   rows: Record<string, EnvironmentRow>;
@@ -32,8 +37,12 @@ export default function EnvironmentTable({
   fetching: boolean;
   onToggle: (path: string, comparison: Comparison) => void;
   onProduction: (path: string, branch: string) => void;
+  profiles: ProjectProfiles;
+  saveError: string | null;
+  onSave: (path: string, profile: ProjectProfile | null) => boolean;
   onRetry: (path: string) => void;
 }) {
+  const [editing, setEditing] = useState<string | null>(null);
   const { t, message, locale } = useI18n();
   const missing = (status: EnvironmentStatus, comparison: Comparison) => {
     const side = sides[comparison].find((name) => !status[name]);
@@ -93,6 +102,12 @@ export default function EnvironmentTable({
         </td>
       );
     const status = row.status;
+    if (status.shallow)
+      return (
+        <td colSpan={4} className="profile-warning">
+          {t("environments.shallow")}
+        </td>
+      );
     return (
       <>
         {count(repository, status, "pendingStaging")}
@@ -131,16 +146,38 @@ export default function EnvironmentTable({
         {repositories.map((repository) => {
           const row = rows[repository.path];
           const status = row?.status;
-          const choices = status && status.productionChoices.length > 1 ? status.productionChoices : null;
-          const branches = [status?.development, status?.staging, choices ? null : status?.production].filter(Boolean);
+          const activeProfile = profileOf(profiles, repository.path);
+          const choices =
+            status &&
+            status.productionChoices.length > 1 &&
+            !status.productionChoices.some((b) => b === status.development || b === status.staging)
+              ? status.productionChoices
+              : null;
+          const branches = status
+            ? [status.development ?? "–", status.staging ?? "–", ...(choices ? [] : [status.production ?? "–"])]
+            : [];
           const opened = detail?.path === repository.path && status && !row.loading ? detail : null;
           return (
             <Fragment key={repository.path}>
               <tr>
                 <th scope="row" title={repository.path}>
-                  <span className="environment-name">{repository.name}</span>
+                  <div className="profile-name">
+                    <span className="environment-name">{repository.name}</span>
+                    <button
+                      type="button"
+                      aria-expanded={editing === repository.path}
+                      aria-label={t("environments.editProfile", { name: repository.name })}
+                      disabled={fetching}
+                      onClick={() => setEditing(editing === repository.path ? null : repository.path)}
+                    >
+                      {t("environments.profile")}
+                    </button>
+                  </div>
                   <span className="environment-branches">
-                    {branches.join(" → ")}
+                    <span className="profile-refs" title={branches.join(" → ")}>
+                      {status?.remote && <>{status.remote} · </>}
+                      {branches.join(" → ")}
+                    </span>
                     {choices && (
                       <span
                         className="dialog-segments"
@@ -151,6 +188,7 @@ export default function EnvironmentTable({
                           <button
                             key={branch}
                             type="button"
+                            disabled={fetching || editing === repository.path}
                             aria-pressed={status?.production === branch}
                             onClick={() => onProduction(repository.path, branch)}
                           >
@@ -163,6 +201,28 @@ export default function EnvironmentTable({
                 </th>
                 {cells(repository, row)}
               </tr>
+              {editing === repository.path && (
+                <tr className="environment-detail">
+                  <td colSpan={5}>
+                    <ProjectProfileEditor
+                      repository={repository}
+                      profile={activeProfile}
+                      busy={fetching}
+                      onClose={() => setEditing(null)}
+                      onSave={(value) => {
+                        if (onSave(repository.path, value)) setEditing(null);
+                      }}
+                    />
+                  </td>
+                </tr>
+              )}
+              {saveError === repository.path && (
+                <tr className="environment-detail">
+                  <td colSpan={5} role="alert">
+                    {t("environments.saveFailed")}
+                  </td>
+                </tr>
+              )}
               {row?.fetchError && (
                 <tr className="environment-detail">
                   <td colSpan={5}>
