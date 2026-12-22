@@ -1,135 +1,17 @@
-import { useEffect, useSyncExternalStore } from "react";
-import gitApi from "@/core/services/git.api";
+import { useSyncExternalStore } from "react";
 import pipelinesApi from "./api";
-import { isTauri } from "@/libs/tauri/tauri-core";
-import {
-  accountPushPipelines,
-  activeStatus,
-  type GitLabConnection,
-  formatPipelineDuration,
-  gitLabError,
-  gitlabNotificationPreferences,
-  pipelinesForPush,
-  pollDelay,
-  type GitLabRemote,
-  type PipelinePage,
-  type PushedRefs,
-  shouldNotifyPipelineStatus,
-  type GitLabTarget,
-  type Pipeline,
-  type PipelineDetail,
-  type PipelineJob,
-} from "@/core/gitlab/gitlab";
-import { getGitLabPreferences, useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import { showToast } from "@/core/components/feedback/Toasts";
-
-export type WatchedPipeline = {
-  key: string;
-  targetKey: string;
-  repositoryPath: string;
-  target: GitLabTarget;
-  projectLabel: string;
-  pipelineId: number;
-  iid: number | null;
-  ref: string;
-  title: string | null;
-  status: string;
-  addedAt: number;
-  lastCheckedAt: number;
-  retryAt: number;
-  failures: number;
-};
-
-export type PipelineWatchInput = {
-  targetKey: string;
-  repositoryPath: string;
-  target: GitLabTarget;
-  projectLabel: string;
-  pipelineId: number;
-  iid: number | null;
-  ref: string;
-  title: string | null;
-  status: string;
-};
-
-export type PipelineAlert = {
-  id: string;
-  repositoryPath: string;
-  pipelineId: number;
-  iid: number | null;
-  ref: string;
-  title: string | null;
-  projectLabel: string;
-  outcome: "success" | "failed";
-  failedJob: PipelineJob | null;
-  duration: number | null;
-  passedJobs: number;
-  totalJobs: number;
-  finishedAt: number;
-};
-
-export type PipelineNavigationRequest = {
-  repositoryPath: string;
-  pipelineId: number;
-  job?: PipelineJob | null;
-};
-
-export type PipelineWatchSnapshot = {
-  watched: WatchedPipeline[];
-  unreadByRepo: Record<string, PipelineAlert[]>;
-};
-
-type Translator = (key: string, parameters?: Record<string, string | number>) => string;
-type Navigator = (request: PipelineNavigationRequest) => void;
+import { activeStatus, gitLabError, gitlabNotificationPreferences, pollDelay, shouldNotifyPipelineStatus, type GitLabTarget, type Pipeline, type PipelineDetail } from "@/core/gitlab/gitlab";
+import { getGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
+import type { WatchedPipeline, PipelineWatchInput, PipelineWatchSnapshot } from "../types/pipeline-watch.types";
+import { pipelineWatchKey, summarizePipelineAlert } from "../utils/pipeline-alerts";
+import { deliverNotification, requestNotificationPermission } from "./pipeline-alert-delivery";
 
 const MAX_CONSECUTIVE_POLL_FAILURES = 5;
 const RECENT_OBSERVATION_MS = 12000;
 
-export function pipelineWatchKey(targetKey: string, pipelineId: number) {
-  return `${targetKey}|${pipelineId}`;
-}
-
-export function summarizePipelineAlert(
-  watch: Pick<WatchedPipeline, "repositoryPath" | "pipelineId" | "iid" | "ref" | "title" | "projectLabel">,
-  detail: PipelineDetail | null,
-  outcome: "success" | "failed",
-  now = Date.now(),
-): PipelineAlert {
-  const pipeline = detail?.pipeline;
-  const jobs = detail?.jobs ?? [];
-  const triggers = detail?.triggers ?? [];
-  const allStatuses = [
-    ...jobs.map((job) => job.status),
-    ...triggers.map((job) => job.downstream_pipeline?.status ?? job.status),
-  ];
-  const passedJobs = allStatuses.filter((status) => status === "success").length;
-  const failedJob = outcome === "failed"
-    ? (jobs.find((job) => job.status === "failed" && !job.allow_failure)
-      ?? jobs.find((job) => job.status === "failed")
-      ?? null)
-    : null;
-  return {
-    id: `${watch.repositoryPath}|${watch.pipelineId}|${now}`,
-    repositoryPath: watch.repositoryPath,
-    pipelineId: watch.pipelineId,
-    iid: pipeline?.iid ?? watch.iid,
-    ref: pipeline?.ref ?? watch.ref,
-    title: pipeline?.title ?? watch.title,
-    projectLabel: watch.projectLabel,
-    outcome,
-    failedJob,
-    duration: pipeline?.duration ?? null,
-    passedJobs,
-    totalJobs: allStatuses.length,
-    finishedAt: now,
-  };
-}
-
 let snapshot: PipelineWatchSnapshot = { watched: [], unreadByRepo: {} };
 const listeners = new Set<() => void>();
 const visibleRepos = new Set<string>();
-let translator: Translator = (key) => key;
-let navigatorHandler: Navigator | null = null;
 let pollTimer: number | null = null;
 let polling = false;
 
@@ -141,11 +23,6 @@ function updateSnapshot(next: PipelineWatchSnapshot) {
   snapshot = next;
   emit();
   schedulePoll();
-}
-
-export function configurePipelineNotifier(options: { translate?: Translator; navigate?: Navigator | null }) {
-  if (options.translate) translator = options.translate;
-  if ("navigate" in options) navigatorHandler = options.navigate ?? null;
 }
 
 export function setPipelinesViewVisible(repositoryPath: string, visible: boolean) {
@@ -178,7 +55,7 @@ function rememberStopped(key: string) {
   window.setTimeout(() => recentlyStopped.delete(key), 120000);
 }
 
-function watchDiscovered(target: GitLabTarget, projectLabel: string, items: Pipeline[]) {
+export function watchDiscovered(target: GitLabTarget, projectLabel: string, items: Pipeline[]) {
   const targetKey = JSON.stringify(target);
   const finished: Pipeline[] = [];
   const { mode } = gitlabNotificationPreferences(getGitLabPreferences());
@@ -195,120 +72,6 @@ function watchDiscovered(target: GitLabTarget, projectLabel: string, items: Pipe
     if (!activeStatus(item.status)) finished.push(item);
   }
   if (finished.length) syncObservedPipelineList(targetKey, finished, projectLabel);
-}
-
-// Discover pushes from any client without installing Git hooks or reading shell history.
-export function useExternalPushDiscovery(path: string) {
-  const prefs = useGitLabPreferences();
-  const enabled = gitlabNotificationPreferences(prefs).autoWatch && prefs.connections.length > 0;
-  const accounts = JSON.stringify(prefs.connections);
-  const bindings = JSON.stringify(prefs.repositories[path]?.bindings ?? {});
-  useEffect(() => {
-    if (!enabled || !isTauri()) return;
-    const connections: GitLabConnection[] = JSON.parse(accounts);
-    const mapping: Record<string, string> = JSON.parse(bindings);
-    const instances = connections.map((account) => account.instance);
-    const started = Date.now();
-    const cursors = new Map<string, number>();
-    const retryAt = new Map<string, number>();
-    let stopped = false;
-    let timer: number;
-    let remotes: GitLabRemote[] = [];
-    let refreshAt = 0;
-
-    async function check() {
-      try {
-        if (Date.now() >= refreshAt) {
-          remotes = await gitApi.gitlabRemotes({ path, instances });
-          refreshAt = Date.now() + 300000;
-        }
-        const checked = new Set<string>();
-        for (const remote of remotes) {
-          if (stopped) return;
-          const instance = mapping[remote.name] ?? remote.instance;
-          const username = connections.find((account) => account.instance === instance)?.username;
-          if (!instance || !username || Date.now() < (retryAt.get(instance) ?? 0)) continue;
-          const project = JSON.stringify([instance, remote.project]);
-          if (checked.has(project)) continue;
-          checked.add(project);
-          const target = { path, remote: remote.name, instance };
-          const before = Date.now();
-          const since = cursors.get(project) ?? started;
-          const discovery = { username, createdAfter: new Date(since).toISOString() };
-          try {
-            let pageNumber: number | null = 1;
-            do {
-              const page: PipelinePage = await pipelinesApi.gitlabPipelines({
-                target, pageNumber, reference: "", status: "", discovery,
-              });
-              if (stopped) return;
-              watchDiscovered(target, remote.project, accountPushPipelines(page.items, username, since));
-              const last = page.items[page.items.length - 1];
-              pageNumber = last && Date.parse(last.created_at) >= since && page.nextPage && page.nextPage > pageNumber
-                ? page.nextPage : null;
-            } while (pageNumber !== null);
-            // Overlap requests to catch pipelines indexed after their creation time.
-            cursors.set(project, Math.max(started, before - 10000));
-          } catch (cause) {
-            const error = gitLabError(cause);
-            if (error.retryAfter) retryAt.set(instance, Date.now() + error.retryAfter * 1000);
-            if (["unauthorized", "glab_missing"].includes(error.code)) retryAt.set(instance, Date.now() + 300000);
-          }
-        }
-      } catch {
-        // The repository may be temporarily unavailable.
-      } finally {
-        if (!stopped) timer = window.setTimeout(check, 30000);
-      }
-    }
-
-    timer = window.setTimeout(check, 30000);
-    return () => { stopped = true; window.clearTimeout(timer); };
-  }, [path, enabled, accounts, bindings]);
-}
-
-export async function watchPushedPipelines(push: PushedRefs) {
-  const prefs = getGitLabPreferences();
-  const instances = prefs.connections.map((connection) => connection.instance);
-  const refs = Object.keys(push.refs);
-  if (!refs.length || !instances.length || !gitlabNotificationPreferences(prefs).autoWatch) return;
-  const remotes = await gitApi.gitlabRemotes({ path: push.path, instances });
-  const remote = remotes.find((item) => item.name === push.remote);
-  const instance = prefs.repositories[push.path]?.bindings[push.remote] ?? remote?.instance;
-  if (!remote || !instance || !instances.includes(instance)) return;
-  const target = { path: push.path, remote: push.remote, instance };
-  const enabled = () => {
-    const current = getGitLabPreferences();
-    return gitlabNotificationPreferences(current).autoWatch
-      && current.connections.some((connection) => connection.instance === instance);
-  };
-
-  // GitLab creates pipelines asynchronously. Keep retries bounded even when CI is skipped.
-  const pending = new Set(refs);
-  for (const delay of [1000, 3000, 6000, 12000, 20000, 30000]) {
-    await new Promise((resolve) => window.setTimeout(resolve, delay));
-    if (!enabled()) return;
-    try {
-      let pageNumber: number | null = 1;
-      while (pageNumber !== null && enabled()) {
-        const page: PipelinePage = await pipelinesApi.gitlabPipelines({
-          target, pageNumber, reference: refs.length === 1 ? refs[0] : "", status: "",
-        });
-        if (!enabled()) return;
-        const matches = pipelinesForPush(page.items, push);
-        for (const item of matches) pending.delete(item.ref);
-        watchDiscovered(target, remote.project, matches);
-        // Only page through recent launches when a bulk push can span multiple pages.
-        const last = page.items[page.items.length - 1];
-        pageNumber = pending.size && refs.length > 1 && last && Date.parse(last.created_at) >= push.startedAt - 1000
-          && page.nextPage && page.nextPage > pageNumber ? page.nextPage : null;
-      }
-      if (!pending.size) return;
-    } catch (cause) {
-      const error = gitLabError(cause);
-      if (error.retryAfter || ["unauthorized", "forbidden", "not_found", "glab_missing"].includes(error.code)) return;
-    }
-  }
 }
 
 export function watchPipeline(input: PipelineWatchInput): boolean {
@@ -367,97 +130,6 @@ export function toggleWatchPipeline(input: PipelineWatchInput): boolean {
     return false;
   }
   return watchPipeline(input);
-}
-
-function reportNotificationError(error: unknown) {
-  const key = error === "notification_denied" ? "pipelines.notify.denied" : "pipelines.notify.deliveryFailed";
-  showToast({ error: true, text: translator(key) });
-}
-
-export function requestNotificationPermission() {
-  if (typeof window === "undefined") return;
-  if (isTauri()) {
-    void pipelinesApi.requestNotificationPermission().catch(reportNotificationError);
-    return;
-  }
-  if (typeof Notification !== "undefined" && Notification.permission === "default") {
-    void Notification.requestPermission().catch(() => undefined);
-  }
-}
-
-function sendOsNotification(title: string, body: string, critical: boolean) {
-  if (typeof window === "undefined") return;
-  if (isTauri()) {
-    void pipelinesApi.sendDesktopNotification({
-      title,
-      body,
-      urgency: critical ? "critical" : "normal",
-    }).catch(reportNotificationError);
-    return;
-  }
-  if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-    try {
-      new Notification(title, { body });
-    } catch {
-      /* Ignore browser notification restrictions. */
-    }
-  }
-}
-
-function deliverNotification(alert: PipelineAlert) {
-  const id = alert.iid ?? alert.pipelineId;
-  const isFailed = alert.outcome === "failed";
-  const toastTitle = translator(
-    isFailed ? "pipelines.notify.failedTitle" : "pipelines.notify.passedTitle",
-    { id },
-  );
-  const parts: string[] = [];
-  if (alert.projectLabel) parts.push(alert.projectLabel);
-  if (alert.ref) parts.push(alert.ref);
-  if (isFailed && alert.failedJob) {
-    parts.push(translator("pipelines.notify.failedJob", { name: alert.failedJob.name }));
-  } else if (alert.totalJobs > 0) {
-    parts.push(translator("pipelines.progressCompleted", { done: alert.passedJobs, total: alert.totalJobs }));
-  }
-  if (alert.duration != null) {
-    parts.push(formatPipelineDuration(alert.duration));
-  }
-  const toastBody = parts.join(" · ");
-
-  showToast({
-    error: isFailed,
-    title: toastTitle,
-    text: toastBody,
-    action: navigatorHandler
-      ? {
-          label: isFailed && alert.failedJob ? "pipelines.notify.openLog" : "pipelines.notify.openPipeline",
-          run: () => {
-            navigatorHandler?.({
-              repositoryPath: alert.repositoryPath,
-              pipelineId: alert.pipelineId,
-              job: isFailed ? alert.failedJob : null,
-            });
-          },
-        }
-      : undefined,
-  });
-
-  const prefs = gitlabNotificationPreferences(getGitLabPreferences());
-  if (prefs.os) {
-    const osTitle = alert.projectLabel ? `${toastTitle} · ${alert.projectLabel}` : toastTitle;
-    const osParts: string[] = [];
-    if (alert.ref) osParts.push(alert.ref);
-    if (isFailed && alert.failedJob) {
-      osParts.push(translator("pipelines.notify.failedJob", { name: alert.failedJob.name }));
-    } else if (alert.title) {
-      osParts.push(alert.title);
-    }
-    if (!isFailed && alert.totalJobs > 0) {
-      osParts.push(translator("pipelines.progressCompleted", { done: alert.passedJobs, total: alert.totalJobs }));
-    }
-    if (alert.duration != null) osParts.push(formatPipelineDuration(alert.duration));
-    sendOsNotification(osTitle, osParts.join(" · "), isFailed);
-  }
 }
 
 function finalizeWatch(entry: WatchedPipeline, status: string, detail: PipelineDetail | null) {

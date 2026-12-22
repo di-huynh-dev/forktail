@@ -1,59 +1,26 @@
 import { useI18n } from "@/core/i18n/i18n";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { aheadBehind, refBadgeWidth, refsFitWidth, type RefSync } from "../utils/ref-labels";
-import { columnMenuItems, columnWidth, fitGraphColumns, graphColumns, readGraphColumnOrder, readGraphColumns, reorderGraphColumns, type GraphColumnId } from "../utils/graph-columns";
-import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
-import { LogicalPosition } from "@tauri-apps/api/dpi";
-import { toWindowPoint } from "@/core/utils/zoom";
-import { folderName, isWorktreeNode, worktreeNodeId, type Worktree } from "@/core/git/worktrees";
-import { branchColorIndex, firstParentIds, graphEdgePath, layoutGraph, remoteBranchName, selectCommits, strandNames } from "@/core/git/graph";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { refBadgeWidth } from "../utils/ref-labels";
+import { fitGraphColumns, type GraphColumnId } from "../utils/graph-columns";
+import { type MenuOptions } from "@tauri-apps/api/menu";
+import { folderName, isWorktreeNode, type Worktree } from "@/core/git/worktrees";
+import { branchColorIndex, selectCommits } from "@/core/git/graph";
 import { ignoresShortcuts, modifierKey, nextItemIndex } from "@/core/utils/keyboard";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import CopyButton from "@/core/components/button/CopyButton";
 import GraphAvatar from "./GraphAvatar";
 import { formatRelativeTime, timePeriod } from "@/core/utils/relative-time";
-import { showToast } from "@/core/components/feedback/Toasts";
 import { setGraphPreferences, useGraphPreferences, type GraphPreferences } from "@/core/preferences/graph-preferences";
-import { branchDragHandlers } from "../utils/branch-drag";
-import { resetModeNames, type Commit, type GitRef, type History, type ResetMode, type StashAction, type WorktreeSource } from "@/core/types/git.types";
+import { type Commit, type GitRef, type History, type ResetMode, type StashAction, type WorktreeSource } from "@/core/types/git.types";
 import { RefBadge, RefList } from "./RefBadges";
+import { autoMerge, colors, emptyHiddenBranches, emptyLitIds, emptyWorktrees, fullDateFormatFor, headerCapWidth, initialRows, multiSelectKey, overscanRows, readMultiSelectLearned, rowHeights, sideOpacity } from "../utils/graph-rendering";
+import { useOffscreenStrands } from "../hooks/use-offscreen-strands";
+import { GraphCanvas } from "./GraphCanvas";
+import { useGraphModel } from "../hooks/use-graph-model";
+import { useGraphMenus } from "../hooks/use-graph-menus";
+import { useGraphColumns } from "../hooks/use-graph-columns";
+import { GraphHeader } from "./GraphHeader";
 
-// Commits and lines off the current branch stay in their own color, only slightly softer.
-export const sideOpacity = .8;
-
-export const colors = ["var(--lane-0)", "var(--lane-1)", "var(--lane-2)", "var(--lane-3)", "var(--lane-4)", "var(--lane-5)", "var(--lane-6)"];
-
-export const rowHeights = { regular: 36, compact: 30 };
-
-export const overscanRows = 20, initialRows = 60;
-
-export const autoMerge = /^Merge (branch|branches|remote-tracking branch|pull request|tag) /;
-
-// Fits refresh, the hidden count and the gear, so the end column never changes width.
-export const headerCapWidth = 112;
-
-// The multi-select hint teaches once: after the first multi-selection it lives in the keyboard guide.
-export const multiSelectKey = "forktail.multiSelectLearned";
-
-export function readMultiSelectLearned() { try { return localStorage.getItem(multiSelectKey) === "1"; } catch { return false; } }
-
-export const emptyHiddenBranches: string[] = [];
-
-export const emptyWorktrees: Worktree[] = [];
-
-export const emptyLitIds = new Set<string>();
-
-export const fullDateFormats = new Map<string, Intl.DateTimeFormat>();
-
-export function fullDateFormatFor(locale: string) {
-  let format = fullDateFormats.get(locale);
-  if (!format) {
-    format = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" });
-    fullDateFormats.set(locale, format);
-  }
-  return format;
-}
 
 export const CommitGraph = memo(function CommitGraph({ branchMenuItems, onStashAction, stashDisabled = false, onCheckoutRef, onMerge, mergeItems, mergeDisabled = false, active = true, history, selected, worktreeSelected = false, onSelect, onWorktree, onCreateBranch, onCherryPick, onRevert, onRebase, onReword, onSquash, onDrop, onExplain, commitOperationDisabled, branchDisabled = false, showTags = true, showStashes = true, hiddenBranches = emptyHiddenBranches, columnMenuExtras = [], repositoryPath = "", avatars = false, authorAvatars = {}, onToggleAvatars, compact = false, onCheckoutCommit, onTag, onTagMenu, onReset, onLoadMore, matches = null, tools, worktrees = emptyWorktrees, onOpenWorktree, onCreateWorktree }: { branchMenuItems?: (kind: "local" | "remote", name: string) => MenuOptions["items"]; worktrees?: Worktree[]; onOpenWorktree?: (path: string) => void; onCreateWorktree?: (source: WorktreeSource) => void; matches?: Set<string> | null; tools?: ReactNode; onStashAction?: (id: string, action: StashAction) => void; stashDisabled?: boolean; onCheckoutRef?: (reference: GitRef) => void; onMerge?: (reference: GitRef, x: number, y: number) => void; mergeItems?: (reference: GitRef) => NonNullable<MenuOptions["items"]>; mergeDisabled?: boolean; compact?: boolean; onCheckoutCommit?: (id: string) => void; onTag?: (id: string) => void; onTagMenu?: (name: string, x: number, y: number) => void; onReset?: (id: string, mode: ResetMode) => void; onLoadMore?: () => void; avatars?: boolean; authorAvatars?: Record<string, string>; onToggleAvatars?: () => void; active?: boolean; repositoryPath?: string; showTags?: boolean; showStashes?: boolean; hiddenBranches?: string[]; columnMenuExtras?: NonNullable<MenuOptions["items"]>; history: History; selected: string | null; worktreeSelected?: boolean; onSelect: (id: string) => void; onWorktree?: () => void; onCreateBranch?: (id: string) => void; onCherryPick?: (commits: Commit[]) => void; onRevert?: (commit: Commit) => void; onRebase?: (onto: string, interactive: boolean) => void; onReword?: (id: string) => void; onSquash?: (ids: string[]) => void; onDrop?: (ids: string[], onto: string) => void; onExplain?: (ids: string[]) => void; commitOperationDisabled?: boolean; branchDisabled?: boolean }) {
   const { t, locale, message } = useI18n();
@@ -68,34 +35,7 @@ export const CommitGraph = memo(function CommitGraph({ branchMenuItems, onStashA
   const toggleAid = (key: keyof GraphPreferences) => setGraphPreferences({ [key]: !aids[key] });
   // Only the rows near the viewport are rendered; spacer rows keep the scroll height.
   const [viewport, setViewport] = useState({ top: 0, height: 0, width: 0 });
-  const [columns, setColumns] = useState(() => {
-    try { return readGraphColumns(localStorage.getItem(`forktail.graphColumns:${repositoryPath}`)); }
-    catch { return readGraphColumns(null); }
-  });
-  const [columnOrder, setColumnOrder] = useState(() => {
-    try { return readGraphColumnOrder(localStorage.getItem(`forktail.graphColumnOrder:${repositoryPath}`)); }
-    catch { return readGraphColumnOrder(null); }
-  });
-  const [columnDrag, setColumnDrag] = useState<{ id: GraphColumnId; target: GraphColumnId | null; after: boolean } | null>(null);
-  const dragging = useRef<{ id: GraphColumnId; pointer: number; x: number; active: boolean; target: GraphColumnId | null; after: boolean } | null>(null);
-  const [columnAnnouncement, setColumnAnnouncement] = useState("");
-  const headerRef = useRef<HTMLTableSectionElement>(null);
-  const resize = useRef<{ id: GraphColumnId; x: number; width: number } | null>(null);
-  useEffect(() => {
-    try { localStorage.setItem(`forktail.graphColumns:${repositoryPath}`, JSON.stringify(columns)); }
-    catch { /* Column controls also work without storage. */ }
-  }, [columns, repositoryPath]);
-  useEffect(() => {
-    try { localStorage.setItem(`forktail.graphColumnOrder:${repositoryPath}`, JSON.stringify(columnOrder)); }
-    catch { /* Reordering also works without storage. */ }
-  }, [columnOrder, repositoryPath]);
-  const visible = columnOrder.map((id) => graphColumns.find((column) => column.id === id)!).filter((column) => columns[column.id].visible);
-  function moveColumn(source: GraphColumnId, target: GraphColumnId, after: boolean) {
-    const next = reorderGraphColumns(columnOrder, source, target, after);
-    setColumnOrder(next);
-    setColumnAnnouncement(t("graph.column.moved", { name: t(graphColumns.find((column) => column.id === source)!.label), position: next.filter((id) => columns[id].visible).indexOf(source) + 1 }));
-    requestAnimationFrame(() => headerRef.current?.querySelector<HTMLElement>(`th[data-column="${source}"]`)?.focus({ preventScroll: true }));
-  }
+  const { columns, setColumns, setColumnOrder, columnDrag, setColumnDrag, dragging, columnAnnouncement, headerRef, resize, visible, moveColumn } = useGraphColumns({ repositoryPath });
   const [picked, setPicked] = useState<{ ids: string[]; anchor: string } | null>(null);
   const stashIds = useMemo(() => new Set(history.refs.filter((reference) => reference.kind === "stash").map((reference) => reference.target)), [history.refs]);
   const { order, orderSet } = useMemo(() => {
@@ -115,219 +55,15 @@ export const CommitGraph = memo(function CommitGraph({ branchMenuItems, onStashA
     const next = selectCommits(pickedIds.length ? { ids: pickedIds, anchor: picked?.anchor ?? selected! } : null, id, order, !!event && (event.metaKey || event.ctrlKey), !!event?.shiftKey);
     setPicked(next); onSelect(next.ids.includes(id) ? id : next.ids[next.ids.length - 1]);
   }
-  const menu = useRef<Menu | null>(null);
-  const menuRequest = useRef(0);
-  const [menuError, setMenuError] = useState<{ title: string; detail: string } | null>(null);
-  useEffect(() => () => { ++menuRequest.current; void menu.current?.close().catch(() => {}); }, []);
-  useEffect(() => {
-    if (active) return;
-    ++menuRequest.current; void menu.current?.close().catch(() => {}); menu.current = null;
-    dragging.current = null; setColumnDrag(null);
-  }, [active]);
-  async function showMenu(items: MenuOptions["items"], left: number, top: number, title: string) {
-    if (!active) return;
-    const request = ++menuRequest.current;
-    const previous = menu.current; menu.current = null;
-    setMenuError(null);
-    try {
-      await previous?.close();
-      const next = await Menu.new({ items });
-      if (request !== menuRequest.current) { await next.close(); return; }
-      menu.current = next;
-      await next.popup(new LogicalPosition(...toWindowPoint(left, top)));
-    } catch (cause) { if (request === menuRequest.current) setMenuError({ title, detail: String(cause) }); }
-  }
-  const currentRef = history.refs.find((reference) => reference.kind === "local" && reference.current);
-  const mergeable = (reference: GitRef) => !!currentRef && ((reference.kind === "local" && !reference.current) || (reference.kind === "remote" && !reference.name.endsWith("/HEAD")));
-  const refDragHandlers = (reference: GitRef): HTMLAttributes<HTMLSpanElement> | undefined => onMerge && !mergeDisabled && mergeable(reference) ? branchDragHandlers(t("merge.sourceIntoBranch", { source: reference.name, branch: currentRef!.name }), (x, y) => onMerge(reference, x, y)) : undefined;
-  // Rewording rewrites the checked-out branch, so it is offered only for commits in its history.
-  function onCurrentBranch(id: string) {
-    const parents = new Map(history.commits.map((commit) => [commit.id, commit.parents]));
-    const head = history.refs.find((reference) => reference.kind === "head")?.target;
-    const pending = head ? [head] : [];
-    const seen = new Set<string>();
-    while (pending.length) {
-      const next = pending.pop()!;
-      if (next === id) return true;
-      if (seen.has(next)) continue;
-      seen.add(next); pending.push(...(parents.get(next) ?? []));
-    }
-    return false;
-  }
-  /** Selects the commit (or keeps the multi-selection) and returns its menu, or null when there is none. */
-  function commitMenuItems(id: string): MenuOptions["items"] | null {
-    if (!onCreateBranch && !onCherryPick && !onRevert && !onRebase && !onExplain) return null;
-    const ids = pickedIds.includes(id) ? pickedIds : [id];
-    const commits = history.commits.filter((commit) => ids.includes(commit.id) && !stashIds.has(commit.id)).reverse();
-    setPicked({ ids, anchor: picked?.anchor ?? id }); onSelect(id);
-    const commit = history.commits.find((item) => item.id === id);
-    const github = history.githubRepository;
-    // Squash and drop rewrite the checked-out branch and don't handle merge commits.
-    const rewritable = commits.length > 0 && commits.every((item) => item.parents.length < 2 && onCurrentBranch(item.id));
-    const parentOfFirst = commits.length === 1 ? history.commits.find((item) => item.id === commits[0].parents[0]) : undefined;
-    const squashable = rewritable && (commits.length === 1
-      ? commits[0].parents.length === 1 && (parentOfFirst?.parents.length ?? 1) < 2
-      : commits.every((item, index) => index === 0 || item.parents[0] === commits[index - 1].id));
-    const rewriteItems: MenuOptions["items"] = [
-      ...(onDrop ? [{ id: "drop-commits", text: commits.length > 1 ? t("graph.menu.dropCount", { count: commits.length }) : t("graph.menu.dropCommit"), enabled: !commitOperationDisabled && rewritable && commits[0].parents.length === 1, action: () => onDrop(commits.map((item) => item.id), commits[0].parents[0]) }] : []),
-      ...(onRebase ? [{ id: "rebase", text: t("graph.menu.rebaseOnto"), enabled: !commitOperationDisabled && commits.length === 1 && commits[0].parents.length < 2, action: () => onRebase(id, false) }, { id: "interactive-rebase", text: t("graph.menu.interactiveRebase"), enabled: !commitOperationDisabled && commits.length === 1 && commits[0].parents.length < 2, action: () => onRebase(id, true) }] : []),
-      ...(onReset && (onDrop || onRebase) ? [{ item: "Separator" as const }] : []),
-      ...(onReset ? [{ id: "reset-here", text: t("graph.menu.resetTo"), enabled: !commitOperationDisabled && commits.length === 1, items: resetModeNames.map((mode) => ({ id: `reset-${mode}`, text: t(`reset.${mode}Description`), action: () => onReset(id, mode) })) }] : []),
-    ];
-    return [
-      ...(onCheckoutCommit ? [{ id: "checkout-commit", text: t("graph.menu.checkoutCommit"), enabled: !branchDisabled && commits.length === 1, action: () => onCheckoutCommit(id) }] : []),
-      ...(onCreateBranch ? [{ id: "create-branch-here", text: t("graph.menu.createBranchHere"), enabled: !branchDisabled, action: () => onCreateBranch(id) }] : []),
-      ...(onTag ? [{ id: "create-tag-here", text: t("graph.menu.createTagHere"), enabled: !branchDisabled && commits.length === 1, action: () => onTag(id) }] : []),
-      ...(onCreateWorktree ? [{ id: "create-worktree", text: t("graph.menu.createWorktree"), items: [
-        ...history.refs.filter((reference) => reference.target === id && (reference.kind === "local" || (reference.kind === "remote" && !reference.name.endsWith("/HEAD")))).map((reference) => ({ id: `create-worktree:${reference.kind}:${reference.name}`, text: t("worktrees.createFrom", { name: reference.name }), action: () => onCreateWorktree({ kind: reference.kind as "local" | "remote", name: reference.name }) })),
-        { id: "create-worktree-here", text: t("graph.menu.createWorktreeHere"), enabled: commits.length === 1, action: () => onCreateWorktree({ kind: "commit", name: id }) },
-      ] }] : []),
-      { item: "Separator" as const },
-      ...(onCherryPick ? [{ id: "cherry-pick", text: commits.length > 1 ? t("graph.menu.cherryPickCount", { count: commits.length }) : t("graph.menu.cherryPickCommit"), enabled: !commitOperationDisabled && commits.length > 0 && commits.every((commit) => commit.parents.length < 2), action: () => onCherryPick(commits) }] : []),
-      ...(onRevert ? [{ id: "revert-commit", text: t("revert.commit"), enabled: !commitOperationDisabled && commits.length === 1, action: () => onRevert(commits[0]) }] : []),
-      ...(mergeItems ? history.refs.filter((reference) => reference.target === id && mergeable(reference)).flatMap(mergeItems) : []),
-      { item: "Separator" as const },
-      ...(onReword ? [{ id: "reword-commit", text: t("graph.menu.editMessage"), enabled: !commitOperationDisabled && commits.length === 1 && onCurrentBranch(id), action: () => onReword(id) }] : []),
-      ...(onSquash ? [{ id: "squash-commits", text: commits.length > 1 ? t("graph.menu.squashCount", { count: commits.length }) : t("graph.menu.squashIntoParent"), enabled: !commitOperationDisabled && squashable, action: () => onSquash(commits.map((item) => item.id)) }] : []),
-      // Drop, rebase and reset sit one step deeper, under the branch they rewrite.
-      ...(rewriteItems.length ? [{ id: "rewrite-branch", text: t("graph.menu.rewriteBranch", { branch: currentRef?.name ?? "HEAD" }), items: rewriteItems }] : []),
-      { item: "Separator" as const },
-      ...(onExplain ? [{ id: "explain-commits", text: commits.length > 1 ? t("graph.menu.explainCount", { count: commits.length }) : t("graph.menu.explainCommit"), enabled: commits.length > 0, action: () => onExplain(commits.map((commit) => commit.id)) }] : []),
-      { id: "copy-sha", text: t("commit.copySha"), action: () => void navigator.clipboard.writeText(id).then(() => showToast({ text: t("graph.shaCopied") }), () => showToast({ text: t("graph.error.copySha"), error: true })) },
-      ...(commit ? [{ id: "copy-message", text: t("graph.menu.copyMessage"), action: () => void navigator.clipboard.writeText(commit.subject).then(() => showToast({ text: t("graph.messageCopied") }), () => showToast({ text: t("graph.error.copyMessage"), error: true })) }] : []),
-      { id: "open-github", text: t("graph.openOnGithub"), enabled: !!github, action: () => void openUrl(`https://github.com/${github}/commit/${id}`).catch((cause) => showToast({ text: String(cause), error: true })) },
-    ];
-  }
-  function showCommitMenu(id: string, left: number, top: number) {
-    const items = commitMenuItems(id);
-    if (items) return showMenu(items, left, top, t("graph.error.commitMenu"));
-  }
-  // A branch label opens the branch's own menu; the commit it points at stays one step away.
-  function showRefMenu(reference: GitRef, id: string, left: number, top: number) {
-    if (!branchMenuItems || (reference.kind !== "local" && reference.kind !== "remote")) return showCommitMenu(id, left, top);
-    const commit = commitMenuItems(id);
-    return showMenu([
-      ...(branchMenuItems(reference.kind, reference.name) ?? []),
-      ...(commit ? [{ item: "Separator" as const }, { id: "commit-actions", text: t("graph.menu.commitActions", { id: id.slice(0, 7) }), items: commit }] : []),
-    ], left, top, t("graph.error.commitMenu"));
-  }
-  function showStashMenu(id: string, left: number, top: number) {
-    if (!onStashAction) return;
-    onSelect(id);
-    return showMenu([
-      { id: "apply-stash", text: t("stash.apply"), enabled: !stashDisabled, action: () => onStashAction(id, "apply") },
-      { id: "pop-stash", text: t("stash.pop"), enabled: !stashDisabled, action: () => onStashAction(id, "pop") },
-      { item: "Separator" as const },
-      { id: "delete-stash", text: t("stash.delete"), enabled: !stashDisabled, action: () => onStashAction(id, "drop") },
-    ], left, top, t("graph.error.stashMenu"));
-  }
-  function showColumnMenu(left: number, top: number) {
-    return showMenu([
-      ...columnMenuItems(columns, t, (id) => setColumns((current) => ({ ...current, [id]: { ...current[id], visible: !current[id].visible } })), () => { setColumns(readGraphColumns(null)); setColumnOrder(readGraphColumnOrder(null)); }, fit.squeezed),
-      { item: "Separator" as const },
-      ...(onToggleAvatars ? [{ id: "author-photos", text: t("settings.graph.authorAvatars"), checked: avatars, action: onToggleAvatars }] : []),
-      { id: "time-separators", text: t("settings.graph.timeSeparators"), checked: timeSeparators, action: () => toggleAid("timeSeparators") },
-      { id: "aid-hover", text: t("settings.graph.hoverHighlight"), checked: aids.hover, action: () => toggleAid("hover") },
-      { id: "aid-ref-links", text: t("settings.graph.refLinks"), checked: aids.refLinks, action: () => toggleAid("refLinks") },
-      { id: "aid-fuse-remotes", text: t("settings.graph.fuseRemotes"), checked: aids.fuseRemotes, action: () => toggleAid("fuseRemotes") },
-      ...columnMenuExtras,
-    ], left, top, t("graph.error.columnMenu"));
-  }
   const fullDateFormat = fullDateFormatFor(locale);
   const wip = history.wip;
   const dirty = !!wip && wip.files > 0;
   const wipSelected = worktreeSelected && selected === null;
-  const graphModel = useMemo(() => {
-    const commitIds = new Set(history.commits.map((commit) => commit.id));
-    const nodes = [
-      ...(dirty ? [{ id: "work-in-progress", parents: wip.parent && commitIds.has(wip.parent) ? [wip.parent] : [] }] : []),
-      // Other worktrees with changes get their own WIP row, linked to the commit they have checked out.
-      ...worktrees.filter((worktree) => commitIds.has(worktree.head)).map((worktree) => ({ id: worktreeNodeId(worktree.path), parents: [worktree.head] })),
-      ...history.commits,
-    ];
-    // Rows above the first commit: the working directory and the other worktrees' WIP rows.
-    const lead = nodes.length - history.commits.length;
-    const worktreeByNode = new Map(worktrees.map((worktree) => [worktreeNodeId(worktree.path), worktree]));
-    const currentBranch = history.refs.find((reference) => reference.kind === "local" && reference.current);
-    const currentBranchTarget = currentBranch?.target;
-    const head = currentBranchTarget ?? history.refs.find((reference) => reference.kind === "head")?.target ?? history.wip?.parent ?? null;
-    const focusedIds = firstParentIds(history.commits, head);
-    const layout = layoutGraph(nodes, dirty && wip.parent === head ? new Set([...focusedIds, "work-in-progress"]) : focusedIds);
-    const positions = new Map(nodes.map((node, index) => [node.id, index]));
-    const strandTips = new Map<number, number>();
-    for (let index = 0; index < layout.rows.length; index++) {
-      const color = layout.rows[index].color;
-      if (!strandTips.has(color)) strandTips.set(color, index);
-    }
-    const hiddenSet = new Set(hiddenBranches);
-    const allRefs = new Map<string, GitRef[]>();
-    // Hidden branches do not name lines either, so main's merged history stays grey instead of taking their color.
-    for (const reference of history.refs) {
-      if (hiddenSet.has(`${reference.kind}:${reference.name}`)) continue;
-      let list = allRefs.get(reference.target);
-      if (!list) allRefs.set(reference.target, list = []);
-      list.push(reference);
-    }
-    const remotes = [...new Set(history.refs.filter((reference) => reference.kind === "remote").map((reference) => reference.name.split("/")[0]))];
-    const names = strandNames(nodes, layout.rows, allRefs, remotes);
-    const headPos = head ? positions.get(head) : undefined;
-    const headStrand = headPos !== undefined ? layout.rows[headPos].color : null;
-    if (headStrand !== null && !names.has(headStrand)) names.set(headStrand, currentBranch?.name ?? "HEAD");
-    const subjects = new Map(history.commits.map((commit) => [commit.id, commit.subject]));
-    const refsByTarget = new Map<string, GitRef[]>();
-    for (const reference of history.refs) {
-      if (hiddenSet.has(`${reference.kind}:${reference.name}`)) continue;
-      if ((reference.kind === "tag" && !showTags) || (reference.kind === "stash" && !showStashes)) continue;
-      if (reference.kind === "head" && reference.target === currentBranchTarget) continue;
-      let refs = refsByTarget.get(reference.target);
-      if (!refs) refsByTarget.set(reference.target, refs = []);
-      const subject = reference.kind === "stash" ? subjects.get(reference.target) : undefined;
-      const displayReference = subject ? { ...reference, name: subject.replace(/^On [^:]+: /, "") || subject } : reference;
-      if (reference.current) refs.unshift(displayReference); else refs.push(displayReference);
-    }
-    // Each local branch against the remote branch it tracks, or else its copy on a remote (origin first): same commit, commits apart, or never pushed.
-    const copies = new Map<string, GitRef[]>();
-    const remotesByName = new Map<string, GitRef>();
-    for (const reference of history.refs) if (reference.kind === "remote" && !reference.name.endsWith("/HEAD")) {
-      remotesByName.set(reference.name, reference);
-      const name = remoteBranchName(reference.name, remotes);
-      let list = copies.get(name);
-      if (!list) copies.set(name, list = []);
-      list.push(reference);
-    }
-    const syncs = new Map<string, RefSync>();
-    if (remotes.length) for (const local of history.refs) {
-      if (local.kind !== "local") continue;
-      const tracked = local.upstream ? remotesByName.get(local.upstream) : undefined;
-      const localCopies = copies.get(local.name);
-      const copy = tracked ?? localCopies?.find((reference) => reference.name.startsWith("origin/")) ?? localCopies?.[0];
-      if (!copy) { syncs.set(local.name, { state: "unpublished" }); continue; }
-      if (copy.target === local.target) { syncs.set(local.name, { state: "synced", remote: copy.name }); continue; }
-      const counts = aheadBehind(history.commits, local.target, copy.target);
-      if (counts && (counts[0] || counts[1])) syncs.set(local.name, { state: "diverged", remote: copy.name, ahead: counts[0], behind: counts[1] });
-    }
-    // A local branch and its remote on the same commit read as one label.
-    if (aids.fuseRemotes) {
-      const syncedRemotes = new Set<string>();
-      for (const [target, refs] of refsByTarget) {
-        const locals = new Set(refs.filter((reference) => reference.kind === "local").map((reference) => reference.name));
-        if (!locals.size) continue;
-        const kept = refs.filter((reference) => {
-          if (reference.kind !== "remote" || reference.name.endsWith("/HEAD")) return true;
-          const name = remoteBranchName(reference.name, remotes);
-          if (!locals.has(name) || syncedRemotes.has(`${target}:${name}`)) return true;
-          syncedRemotes.add(`${target}:${name}`);
-          return false;
-        });
-        refsByTarget.set(target, kept);
-      }
-    }
-    return { nodes, lead, worktreeByNode, head, focusedIds, layout, positions, strandTips, allRefs, names, refsByTarget, syncs };
-  }, [history, dirty, wip, worktrees, hiddenBranches, showTags, showStashes, aids.fuseRemotes]);
-  const { nodes, lead, worktreeByNode, head, focusedIds, layout, positions, strandTips, allRefs, names, refsByTarget, syncs } = graphModel;
+  const { nodes, lead, worktreeByNode, head, focusedIds, layout, positions, strandTips, allRefs, names, refsByTarget, syncs } = useGraphModel({ history, worktrees, hiddenBranches, showTags, showStashes, aids });
   // The saved widths are preferences: the columns are fitted to the panel so Author and When stay on screen.
   const fit = fitGraphColumns(visible.map((column) => column.id), columns, viewport.width, tools ? headerCapWidth : 0, x(layout.lanes - 1) + 16);
   const shown = visible.filter((column) => fit.widths[column.id] !== undefined);
+  const { menuError, setMenuError, currentRef, refDragHandlers, showCommitMenu, showRefMenu, showStashMenu, showColumnMenu } = useGraphMenus({ active, dragging, setColumnDrag, history, onMerge, mergeDisabled, onCreateBranch, onCherryPick, onRevert, onRebase, onExplain, pickedIds, stashIds, setPicked, picked, onSelect, onDrop, commitOperationDisabled, onReset, onCheckoutCommit, branchDisabled, onTag, onCreateWorktree, mergeItems, onReword, onSquash, branchMenuItems, onStashAction, stashDisabled, columns, setColumns, setColumnOrder, fit, onToggleAvatars, avatars, timeSeparators, toggleAid, aids, columnMenuExtras });
   // Period labels sit in the When column, whose short text leaves room; the Commit column takes them only when When is hidden.
   const periodInDate = shown.some((column) => column.id === "date");
   const widthOf = (id: GraphColumnId) => fit.widths[id] ?? columns[id].width;
@@ -368,77 +104,7 @@ export const CommitGraph = memo(function CommitGraph({ branchMenuItems, onStashA
     const id = nodes[index].id;
     if (id === "work-in-progress") onWorktree?.(); else if (isWorktreeNode(id)) return; else if (stashIds.has(id)) onSelect(id); else selectCommit(id, event);
   }
-  const edgeElements: ReactNode[] = [];
-  for (let index = 0; index < end; index++) {
-    const node = nodes[index];
-    const row = layout.rows[index];
-    const parents = row.parents;
-    for (let parentIndex = 0; parentIndex < parents.length; parentIndex++) {
-      const endRow = positions.get(node.parents[parentIndex]);
-      if ((endRow ?? nodes.length) < start) continue;
-      const parent = parents[parentIndex];
-      const startX = x(row.lane);
-      const endX = x(parent.lane);
-      const startY = index * rowHeight + rowHeight / 2;
-      const endY = endRow === undefined ? nodes.length * rowHeight : endRow * rowHeight + rowHeight / 2;
-      const path = graphEdgePath({ x: startX, y: startY }, x(parent.via), { x: endX, y: endY }, rowHeight / 2);
-      edgeElements.push(<path key={`${node.id}:${parentIndex}`} d={path} stroke={paint(parent.color)} strokeWidth="2" fill="none" opacity={hoverStrand !== null ? parent.color === hoverStrand ? 1 : .2 : !focusedIds.size || ((focusedIds.has(node.id) || (node.id === "work-in-progress" && node.parents[0] === head)) && parentIndex === 0) ? 1 : sideOpacity} strokeDasharray={stashIds.has(node.id) ? "1 3" : node.id === "work-in-progress" || isWorktreeNode(node.id) ? "4 4" : undefined} strokeLinecap={stashIds.has(node.id) ? "round" : undefined} />);
-    }
-  }
-  const refLinkElements: ReactNode[] = [];
-  if (refsBesideGraph) {
-    for (let index = start; index < end; index++) {
-      const node = nodes[index];
-      if (!refsByTarget.get(node.id)?.some((reference) => reference.kind !== "tag")) continue;
-      const cy = index * rowHeight + rowHeight / 2;
-      refLinkElements.push(<line key={`link:${node.id}`} className="graph-ref-link" x1={x(layout.rows[index].lane) + (node.id === head ? 8 : nodeRadius + 2)} y1={cy} x2={graphWidth} y2={cy} stroke={paint(layout.rows[index].color)} strokeWidth="1.5" opacity={nodeOpacity(node.id)} />);
-    }
-  }
-  const nodeElements: ReactNode[] = [];
-  for (let index = start; index < end; index++) {
-    const node = nodes[index];
-    const row = layout.rows[index];
-    const isWip = node.id === "work-in-progress" || isWorktreeNode(node.id);
-    // Hovering a node names its author and the branch its strand belongs to.
-    const branch = names.get(row.color);
-    const tooltip = [history.commits[index - lead]?.author, branch !== undefined ? `${t("graph.ref.branch")}: ${branch}` : undefined].filter(Boolean).join("\n");
-    const onContextMenu = (event: MouseEvent<SVGElement>) => {
-      event.stopPropagation();
-      if (isWip || (!onCreateBranch && !onCherryPick && !onRevert && !onRebase && !onExplain)) return;
-      event.preventDefault(); void showCommitMenu(node.id, event.clientX, event.clientY);
-    };
-    if (stashIds.has(node.id)) {
-      nodeElements.push(<g key={node.id} className="graph-stash-node" opacity={nodeOpacity(node.id)} transform={`translate(${x(row.lane)} ${index * rowHeight + rowHeight / 2})`} style={{ cursor: "pointer" }} onContextMenu={onStashAction ? (event) => { event.preventDefault(); event.stopPropagation(); void showStashMenu(node.id, event.clientX, event.clientY); } : undefined}>
-        <title>Stash</title>
-        <rect x="-11" y="-11" width="22" height="22" rx="1" fill="var(--bg)" stroke={paint(row.color)} strokeWidth="2" strokeDasharray="1 3" strokeLinecap="round" />
-        <path d="M-7 0l3-4h8l3 4v5H-7Zm0 0h4l1 2h4l1-2h4" fill="none" stroke={paint(row.color)} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-      </g>);
-    } else if (!isWip && node.parents.length > 1) {
-      // Merges carry their own glyph so they stand out from ordinary commits (automatic merges a bit smaller).
-      const auto = autoMerge.test(history.commits[index - lead]?.subject ?? "");
-      const radius = (avatars ? 11 : 7) - (auto ? 1 : 0), glyph = Math.round(radius * 1.3);
-      nodeElements.push(<g key={node.id} className="graph-merge-node" opacity={nodeOpacity(node.id)} transform={`translate(${x(row.lane)} ${index * rowHeight + rowHeight / 2})`} style={{ cursor: "pointer", color: paint(row.color) }} onContextMenu={onContextMenu}>
-        <title>{`Merge\n${tooltip}`}</title>
-        <circle r={radius} fill="currentColor" stroke="var(--bg)" strokeWidth="1.5" />
-        <g transform={`translate(${-glyph / 2} ${-glyph / 2})`} style={{ color: "var(--bg)" }}><Icon name="git-merge" size={glyph} /></g>
-      </g>);
-    } else if (avatars && !isWip) {
-      const commit = history.commits[index - lead];
-      nodeElements.push(<g key={node.id} className="graph-avatar-node" opacity={nodeOpacity(node.id)} transform={`translate(${x(row.lane)} ${index * rowHeight + rowHeight / 2})`} style={{ cursor: "pointer", color: paint(row.color) }} onContextMenu={onContextMenu}>
-        <title>{tooltip}</title>
-        <GraphAvatar author={commit.author} url={authorAvatars[commit.authorEmail?.trim().toLowerCase() ?? ""]} />
-      </g>);
-    } else {
-      nodeElements.push(<circle key={node.id} opacity={nodeOpacity(node.id)} cx={x(row.lane)} cy={index * rowHeight + rowHeight / 2} r={isWip ? 6 : nodeRadius} stroke={paint(row.color)} strokeWidth={isWip ? 1.5 : 2} fill={isWip ? "var(--bg)" : paint(row.color)} strokeDasharray={isWip ? "3 2" : undefined} style={{ cursor: "pointer" }} onContextMenu={onContextMenu}>{!isWip && <title>{tooltip}</title>}</circle>);
-    }
-  }
-  const headRow = head ? positions.get(head) : undefined;
-  const graphSvg = <svg aria-hidden="true" width={graphWidth} height={(end - start) * rowHeight} viewBox={`0 ${start * rowHeight} ${graphWidth} ${(end - start) * rowHeight}`}>
-    {edgeElements}
-    {head && headRow !== undefined && inView(headRow, headRow) && <circle className="graph-head-ring" cx={x(layout.rows[headRow].lane)} cy={headRow * rowHeight + rowHeight / 2} r={avatars ? Math.min(9, rowHeight / 2 - 4) : 6.5} fill="none" stroke={paint(layout.rows[headRow].color)} strokeWidth="1.5" opacity={nodeOpacity(head)}><title>{t("graph.youAreHere")}</title></circle>}
-    {refLinkElements}
-    {nodeElements}
-  </svg>;
+  const graphSvg = <GraphCanvas end={end} nodes={nodes} layout={layout} positions={positions} start={start} x={x} rowHeight={rowHeight} paint={paint} hoverStrand={hoverStrand} focusedIds={focusedIds} head={head} stashIds={stashIds} refsBesideGraph={refsBesideGraph} refsByTarget={refsByTarget} nodeRadius={nodeRadius} graphWidth={graphWidth} nodeOpacity={nodeOpacity} names={names} history={history} lead={lead} onCreateBranch={onCreateBranch} onCherryPick={onCherryPick} onRevert={onRevert} onRebase={onRebase} onExplain={onExplain} showCommitMenu={showCommitMenu} onStashAction={onStashAction} showStashMenu={showStashMenu} avatars={avatars} authorAvatars={authorAvatars} inView={inView} />;
 
   const graphScroll = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -485,29 +151,7 @@ export const CommitGraph = memo(function CommitGraph({ branchMenuItems, onStashA
     const button = graphScroll.current?.querySelector<HTMLButtonElement>(`tr[data-node="${CSS.escape(pendingFocus.current)}"] .commit-select`);
     if (button) { pendingFocus.current = null; button.focus({ preventScroll: true }); }
   });
-  // Branches whose tip scrolled above the viewport keep their name in a band under the header.
-  const firstVisible = Math.floor(viewport.top / rowHeight);
-  const offscreen = useMemo(() => {
-    const items: { strand: number; name: string; tip: number; lane: number }[] = [];
-    if (firstVisible <= 0) return items;
-    const seen = new Set<number>();
-    const limit = Math.min(firstVisible, nodes.length);
-    for (let index = 0; index < limit; index++) {
-      const parents = layout.rows[index].parents;
-      for (let parentIndex = 0; parentIndex < parents.length; parentIndex++) {
-        const parent = parents[parentIndex];
-        const target = positions.get(nodes[index].parents[parentIndex]) ?? nodes.length;
-        if (target < firstVisible || seen.has(parent.color)) continue;
-        seen.add(parent.color);
-        // A line with no branch at its tip still gets a handle: its tag, or the tip's short SHA.
-        const tip = strandTips.get(parent.color) ?? -1;
-        const name = names.get(parent.color) ?? (tip < 0 ? undefined : allRefs.get(nodes[tip].id)?.find((reference) => reference.kind === "tag")?.name ?? (nodes[tip].id === "work-in-progress" ? undefined : nodes[tip].id.slice(0, 7)));
-        if (name !== undefined) items.push({ strand: parent.color, name, tip, lane: parent.via });
-      }
-    }
-    items.sort((a, b) => a.lane - b.lane);
-    return items;
-  }, [firstVisible, nodes, layout, positions, strandTips, names, allRefs]);
+  const { offscreen } = useOffscreenStrands({ viewport, rowHeight, nodes, layout, positions, strandTips, names, allRefs });
 
   return <>
     {(((onCherryPick || onExplain) && (!multiSelectLearned || pickedIds.length > 1)) || (tools && !nodes.length)) && <div className="commit-graph-bar">{(onCherryPick || onExplain) && (!multiSelectLearned || pickedIds.length > 1) && <p className="commit-selection-hint">{multiSelectLearned ? t("graph.selectedCount", { count: pickedIds.length }) : t("graph.multiSelectHint", { modifier: modifierKey })}{!multiSelectLearned && pickedIds.length > 1 && ` · ${t("graph.selectedCount", { count: pickedIds.length })}`}</p>}{!nodes.length && tools}</div>}
@@ -536,70 +180,7 @@ export const CommitGraph = memo(function CommitGraph({ branchMenuItems, onStashA
       <table className="commit-table quiet-merges" onMouseLeave={() => { setHoverStrand(null); setHoverRow(null); }} style={{ width: `max(100%, ${shown.reduce((total, column) => total + widthOf(column.id), tools ? headerCapWidth : 0)}px)` }}>
         <colgroup>{shown.map((column) => <col key={column.id} style={{ width: widthOf(column.id) }} />)}{tools && <col style={{ width: headerCapWidth }} />}</colgroup>
         <caption className="sr-only">{t("graph.description")}</caption>
-        <thead ref={headerRef} onContextMenu={(event) => {
-          event.preventDefault(); event.stopPropagation(); void showColumnMenu(event.clientX, event.clientY);
-        }}><tr>{shown.map((column) => <th key={column.id} scope="col" data-column={column.id} tabIndex={0} aria-haspopup="menu" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title={`${t("graph.column.reorderHint")} · ${t("graph.column.headerHint")}`} className={columnDrag?.id === column.id ? "column-dragging" : columnDrag?.target === column.id ? columnDrag.after ? "column-drop-after" : "column-drop-before" : undefined} onPointerDown={(event) => {
-          if (event.button !== 0 || (event.target instanceof Element && event.target.closest(".graph-column-resizer"))) return;
-          event.currentTarget.focus({ preventScroll: true });
-          dragging.current = { id: column.id, pointer: event.pointerId, x: event.clientX, active: false, target: null, after: false };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }} onPointerMove={(event) => {
-          const drag = dragging.current;
-          if (!drag) return;
-          if (!drag.active && Math.abs(event.clientX - drag.x) < 6) return;
-          drag.active = true;
-          const scroll = event.currentTarget.closest<HTMLElement>(".graph-scroll")!;
-          const viewport = scroll.getBoundingClientRect();
-          if (event.clientX < viewport.left + 28) scroll.scrollLeft -= 16;
-          else if (event.clientX > viewport.right - 28) scroll.scrollLeft += 16;
-          const headers = Array.from(headerRef.current!.querySelectorAll<HTMLTableCellElement>("th[data-column]"));
-          const target = headers.find((cell) => {
-            const bounds = cell.getBoundingClientRect();
-            return event.clientX >= bounds.left && event.clientX < bounds.right && event.clientY >= bounds.top - 24 && event.clientY <= bounds.bottom + 24;
-          });
-          drag.target = (target?.dataset.column as GraphColumnId | undefined) ?? null;
-          const bounds = target?.getBoundingClientRect();
-          drag.after = !!bounds && event.clientX > bounds.left + bounds.width / 2;
-          setColumnDrag({ id: drag.id, target: drag.target, after: drag.after });
-        }} onPointerUp={(event) => {
-          const drag = dragging.current;
-          if (drag?.active && drag.target && drag.target !== drag.id) moveColumn(drag.id, drag.target, drag.after);
-          dragging.current = null; setColumnDrag(null);
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-        }} onPointerCancel={() => { dragging.current = null; setColumnDrag(null); }} onLostPointerCapture={() => { dragging.current = null; setColumnDrag(null); }} onKeyDown={(event) => {
-          if (event.key === "Escape" && dragging.current) {
-            event.preventDefault(); event.stopPropagation();
-            const pointer = dragging.current.pointer;
-            dragging.current = null; setColumnDrag(null);
-            if (event.currentTarget.hasPointerCapture(pointer)) event.currentTarget.releasePointerCapture(pointer);
-            return;
-          }
-          if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && ["ArrowLeft", "ArrowRight"].includes(event.key) && event.target === event.currentTarget) {
-            event.preventDefault(); event.stopPropagation();
-            const next = visible[visible.findIndex((item) => item.id === column.id) + (event.key === "ArrowLeft" ? -1 : 1)];
-            if (next) moveColumn(column.id, next.id, event.key === "ArrowRight");
-            return;
-          }
-          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
-            event.preventDefault(); event.stopPropagation(); const bounds = event.currentTarget.getBoundingClientRect();
-            void showColumnMenu(bounds.left, bounds.bottom);
-          }
-        }}>{fit.compactAuthor && column.id === "author" ? <span className="sr-only">{t(column.label)}</span> : t(column.label)}<span className="graph-column-resizer" role="separator" tabIndex={0} aria-orientation="vertical" aria-label={t("graph.column.resize", { name: t(column.label) })} aria-valuemin={column.min} aria-valuemax={1600} aria-valuenow={Math.round(columns[column.id].width)} onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          event.preventDefault(); event.stopPropagation();
-          resize.current = { id: column.id, x: event.clientX, width: event.currentTarget.parentElement!.getBoundingClientRect().width };
-          event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus();
-        }} onPointerMove={(event) => {
-          const drag = resize.current; if (!drag) return;
-          const width = columnWidth(drag.id, drag.width + event.clientX - drag.x);
-          setColumns((current) => ({ ...current, [drag.id]: { ...current[drag.id], width } }));
-        }} onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onLostPointerCapture={() => { resize.current = null; }} onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          event.preventDefault(); event.stopPropagation();
-          const width = event.key === "Home" ? column.min : event.key === "End" ? 1600 : columnWidth(column.id, columns[column.id].width + (event.key === "ArrowLeft" ? -10 : 10));
-          setColumns((current) => ({ ...current, [column.id]: { ...current[column.id], width } }));
-        }} title={column.id === "refs" ? t("graph.column.fitHint") : undefined} onDoubleClick={() => setColumns((current) => ({ ...current, [column.id]: { ...current[column.id], width: column.id === "refs" ? columnWidth("refs", Math.min(640, refsFitWidth([...refsByTarget.keys()].map(refWidths)))) : column.width } }))} /></th>)}{/* A header-only end column: it closes the row of headings and keeps the tools in a fixed slot; sticky within the table, so it never widens the scroll area. */}
-          {tools && <th className="graph-header-cap" scope="col" aria-label={t("graph.options")}><div>{tools}<button type="button" className="icon-button graph-column-menu" aria-haspopup="menu" aria-label={t("graph.options")} title={t("graph.options")} onClick={(event) => { const bounds = event.currentTarget.getBoundingClientRect(); void showColumnMenu(bounds.left, bounds.bottom); }}><Icon name="settings" size={14} /></button></div></th>}</tr></thead>
+        <GraphHeader headerRef={headerRef} showColumnMenu={showColumnMenu} shown={shown} columnDrag={columnDrag} dragging={dragging} setColumnDrag={setColumnDrag} moveColumn={moveColumn} visible={visible} fit={fit} columns={columns} resize={resize} setColumns={setColumns} refsByTarget={refsByTarget} refWidths={refWidths} tools={tools} />
         <tbody onMouseMove={(event) => {
           const row = Math.floor((event.clientY - event.currentTarget.getBoundingClientRect().top) / rowHeight);
           const hovered = row >= start && row < end ? row : null;

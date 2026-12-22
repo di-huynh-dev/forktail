@@ -1,8 +1,9 @@
 import { type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { setPipelinesViewVisible, useExternalPushDiscovery, usePipelineWatches } from "@/pages/pipelines/services/gitlab-notifications";
+import { setPipelinesViewVisible, usePipelineWatches } from "@/pages/pipelines/services/gitlab-notifications";
 import type { WorkflowDefinition, WorkflowRunSnapshot } from "@/pages/workflows/utils/workflows";
 import workflowsApi from "@/pages/workflows/services/api";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
+import { useExternalPushDiscovery } from "@/pages/pipelines/hooks/use-external-push-discovery";
 
 export function useWorkspaceViews({ repositoryPath, active, pipelineJump, bare, refreshRevision, workspace }: {
   repositoryPath: string;

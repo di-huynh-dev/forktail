@@ -1,7 +1,8 @@
 import { useI18n } from "@/core/i18n/i18n";
-import { useEffect, useId, useRef, type KeyboardEvent, type SyntheticEvent } from "react";
+import { useId, type KeyboardEvent, type SyntheticEvent } from "react";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import type { PushInfo, Rejection, RemoteCommit } from "../types/branches.types";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 
 export type Attempt = { source: PushInfo; remote: string; target: string; upstream: boolean };
 
@@ -17,9 +18,8 @@ export function RemoteCommits({ commits, total }: { commits: RemoteCommit[]; tot
   </ul>;
 }
 
-export function useModal(onCancel: () => void) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const element = dialog.current!; const previous = document.activeElement as HTMLElement | null; element.showModal(); element.querySelector<HTMLElement>("[data-autofocus]")?.focus(); return () => { element.close(); if (previous?.isConnected) previous.focus(); }; }, []);
+function useModal(onCancel: () => void) {
+  const dialog = useModalDialog();
   return { ref: dialog, onCancel: (event: SyntheticEvent) => { event.preventDefault(); onCancel(); }, onKeyDown: (event: KeyboardEvent) => event.stopPropagation() };
 }
 

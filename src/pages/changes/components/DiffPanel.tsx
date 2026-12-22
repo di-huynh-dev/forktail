@@ -4,7 +4,7 @@ import changesApi from "../services/api";
 import { Menu } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "@/core/utils/zoom";
-import { parsePatch, splitBlocks, splitColumns, expandHunks, nextHunkIndex, hunkAtScroll, diffScrollPosition, isSelectableDiffLine, selectableLineIndices, toggleSelectedLine, type DiffMode, type FileDiff, type DiffLine, type LineSelection } from "../utils/diff";
+import { splitBlocks, splitColumns, expandHunks, nextHunkIndex, hunkAtScroll, diffScrollPosition, isSelectableDiffLine, selectableLineIndices, toggleSelectedLine, type DiffMode, type FileDiff, type DiffLine, type LineSelection } from "../utils/diff";
 import { ignoresShortcuts } from "@/core/utils/keyboard";
 import type { FileSelection } from "@/core/git/worktree";
 import { highlightDiff, type HighlightedDiff } from "../utils/syntax";
@@ -19,6 +19,8 @@ import FileFind from "./FileFind";
 import { defaultEditorPreferences, type EditorPreferences } from "@/core/preferences/editor-preferences";
 import type { FileContent, HunkAction } from "../types/changes.types";
 import { CodeCell, CodeText, DiffNavigation, DiffOptions, HunkActions, LineSign, SplitBlockLine } from "./DiffLines";
+import { useDiffFiles } from "../hooks/use-diff-files";
+import { DiscardHunkDialog } from "./DiscardHunkDialog";
 
 const emptySyntax: HighlightedDiff = { old: new Map(), new: new Map() };
 const groupLabels = { staged: "changes.group.staged", unstaged: "changes.group.unstaged", conflicts: "changes.group.conflicts" };
@@ -112,53 +114,7 @@ export default function DiffPanel({ active = true, repositoryPath, selection, co
     if (active) showToast({ text: notice });
     setNotice("");
   }, [notice]);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let active = true;
-    setError("");
-    if (!selection) { setSnapshot(null); setBusy(false); return; }
-    setBusy(true);
-    (commitId ? changesApi.commitDiff({ path: repositoryPath, filePath: selection.path, commitId, ignoreWhitespace }) : changesApi.diff({ path: repositoryPath, filePath: selection.path, group: selection.group, ignoreWhitespace }))
-      .then((result) => { if (active) setSnapshot({ identity, ignoreWhitespace, diff: result }); })
-      .catch((cause) => { if (active) setError(String(cause)); })
-      .finally(() => { if (active) setBusy(false); });
-    return () => { active = false; };
-  }, [repositoryPath, selection?.path, selection?.group, commitId, refreshRevision, ignoreWhitespace]);
-  useEffect(() => {
-    if (!selection || !["code", "preview"].includes(view)) { setFileSnapshot(null); return; }
-    let active = true;
-    setError(""); setBusy(true);
-    changesApi.fileContent({ path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
-      .then((file) => { if (active) setFileSnapshot({ identity: fileIdentity, file }); })
-      .catch((cause) => { if (active) setError(String(cause)); })
-      .finally(() => { if (active) setBusy(false); });
-    return () => { active = false; };
-  }, [repositoryPath, selection?.path, selection?.group, commitId, refreshRevision, view]);
-  // The unified view reads the new side of the file to show the unchanged lines between hunks.
-  const [unifiedSnapshot, setUnifiedSnapshot] = useState<{ identity: string; content: string | null } | null>(null);
-  useEffect(() => {
-    if (!selection || view !== "diff" || mode !== "inline") { setUnifiedSnapshot(null); return; }
-    let active = true;
-    changesApi.fileContent({ path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
-      .then((file) => { if (active) setUnifiedSnapshot({ identity, content: file.content }); })
-      .catch(() => { if (active) setUnifiedSnapshot({ identity, content: null }); });
-    return () => { active = false; };
-  }, [repositoryPath, selection?.path, selection?.group, commitId, refreshRevision, view, mode]);
-  const hunks = useMemo(() => parsePatch(diff?.patch ?? ""), [diff]);
-  // A binary image has no text diff: the Diff tab shows the file's image instead (the new side; a deleted file has none).
-  const imageDiff = view === "diff" && !!diff?.binary && diff.image && diff.status !== "deleted";
-  const [imageSnapshot, setImageSnapshot] = useState<{ identity: string; dataUrl: string | null } | null>(null);
-  useEffect(() => {
-    if (!selection || !imageDiff) { setImageSnapshot(null); return; }
-    let active = true;
-    changesApi.fileContent({ path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
-      .then((file) => { if (active) setImageSnapshot({ identity: fileIdentity, dataUrl: file.image ? file.dataUrl : null }); })
-      .catch(() => { if (active) setImageSnapshot({ identity: fileIdentity, dataUrl: null }); });
-    return () => { active = false; };
-  }, [repositoryPath, selection?.path, selection?.group, commitId, refreshRevision, imageDiff]);
-  const diffImage = imageDiff && imageSnapshot?.identity === fileIdentity ? imageSnapshot.dataUrl : null;
-  const unifiedContent = mode === "inline" && unifiedSnapshot?.identity === identity ? unifiedSnapshot.content : null;
+  const { busy, error, hunks, diffImage, unifiedContent } = useDiffFiles({ selection, setSnapshot, commitId, repositoryPath, ignoreWhitespace, identity, refreshRevision, view, setFileSnapshot, fileIdentity, mode, diff });
   const shownHunks = useMemo(() => (unifiedContent === null ? null : expandHunks(hunks, unifiedContent)) ?? hunks.map((hunk) => ({ ...hunk, before: [], after: [] })), [hunks, unifiedContent]);
   const syntax = useMemo(() => view === "diff" && editorPreferences.syntaxHighlighting ? highlightDiff(shownHunks.map((hunk) => ({ ...hunk, lines: [...hunk.before, ...hunk.lines, ...hunk.after] })), selection?.path ?? "", diff?.originalPath) : emptySyntax, [view, shownHunks, selection?.path, diff?.originalPath, editorPreferences.syntaxHighlighting]);
   const additions = hunks.reduce((total, hunk) => total + hunk.lines.filter((line) => line.kind === "added").length, 0);
@@ -291,11 +247,7 @@ export default function DiffPanel({ active = true, repositoryPath, selection, co
     {!embedded && <header className="diff-header" onContextMenu={selection ? showFileMenu : undefined}><Icon name="file" size={14} /><h2 id={`${diffId}-title`} title={selection?.path}>{selection?.path ?? t("diff.placeholderTitle")}</h2>{selection && <><span className="diff-group">{commitId ? `Commit ${commitId.slice(0, 7)}` : t(groupLabels[selection.group])}</span>{view === "diff" && !diff?.binary && <span className="diff-counts"><b>+{additions}</b><i>−{removals}</i></span>}<button className="icon-button" aria-label={t("file.openInExternalEditor")} title={t("file.openInExternalEditor")} disabled={diff?.status === "deleted"} onClick={() => void fileAction("editor")}><Icon name="square-arrow-out-up-right" size={14} /></button><button className="icon-button" aria-label={t("file.revealInFinder")} title={t("file.revealInFinder")} onClick={() => void fileAction("reveal")}><Icon name="folders" size={14} /></button><button className="icon-button" aria-label={t("file.copyFullPath")} title={t("file.copyFullPath")} onClick={() => void fileAction("copy")}><Icon name="copy" size={14} /></button><button className="close-diff icon-button" aria-label={t("diff.close")} title={t("diff.close")} onClick={onClose}><Icon name="x" size={14} /></button></>}</header>}
     {busy && selection && view === "diff" && <div className="diff-loading" role="status">{t("diff.readingDifferences")}</div>}
     {actionError && <div className="error diff-error" role="alert">{message(actionError)}</div>}
-    <dialog ref={discardDialog} className="discard-hunk-dialog" aria-labelledby={`${diffId}-discard-title`} onCancel={(event) => { event.preventDefault(); if (!pending) closeDiscard(); }}>
-      <header className="dialog-header"><span className="dialog-glyph"><Icon name="trash-2" size={14} /></span><h2 id={`${diffId}-discard-title`}>{discard?.lines?.length ? t("hunk.discardLinesConfirmTitle", { count: discard.lines.length }) : t("hunk.discardConfirmTitle")}</h2></header><p>{discard?.deletesNewFile ? t("hunk.discardNewFileDescription") : discard?.lines?.length ? t("hunk.discardLinesConfirmDescription", { count: discard.lines.length }) : t("hunk.discardConfirmDescription")}</p><code>{selection?.path}</code>
-      {actionError && <p role="alert">{message(actionError)}</p>}
-      <footer><button autoFocus={!!discard} disabled={pending} onClick={closeDiscard}>{t("common.cancel")}</button><button className="discard-hunk" disabled={pending || externalBusy} onClick={() => { if (discard) void actHunk("discard", discard.index, discard.patch, discard.lines); }}>{pending ? t("operation.inProgress") : discard?.lines?.length ? t("hunk.discardLines", { count: discard.lines.length }) : t("hunk.discard")}</button></footer>
-    </dialog>
+    <DiscardHunkDialog discardDialog={discardDialog} diffId={diffId} pending={pending} closeDiscard={closeDiscard} discard={discard} selection={selection} actionError={actionError} externalBusy={externalBusy} actHunk={actHunk} />
     {view === "diff" && selection && ignoreWhitespace && <div className="diff-notice" role="status">{t("diff.whitespaceIgnoredNotice")}{!commitId && selection.group !== "conflicts" && <> {t("hunk.filterActiveHint")}</>}</div>}
     {diff?.originalPath && <div className="diff-notice">{t("diff.renamedLabel")}{" "}<code>{diff.originalPath}</code> → <code>{diff.path}</code></div>}
     {!commitId && selection?.group === "conflicts" && (diff?.binary || diff?.image) && <div className="diff-notice conflict-notice" role="status"><strong>{t(diff.binary ? "diff.conflict.binary" : "diff.conflict.image")}</strong><span>{t("diff.conflict.externalToolHint")}</span></div>}

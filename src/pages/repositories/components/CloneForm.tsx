@@ -4,41 +4,14 @@ import repositoriesApi from "../services/api";
 import type { Repository } from "../utils/repository-session";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import {
-  cloneName,
-  folderBasename,
-  formatElapsed,
-  parseCloneUrlBadge,
-  recentParentFolders,
-  shortenHomePath,
-  stepState,
-  type ActiveCloneJob,
-  type CloneStep,
-} from "../utils/clone-helpers";
+import { cloneName, parseCloneUrlBadge, recentParentFolders, type ActiveCloneJob } from "../utils/clone-helpers";
 import "./CloneForm.css";
-import type { DestinationCheck } from "../types/repositories.types";
+import type { CloneDraft, DestinationCheck, StartCloneParams } from "../types/repositories.types";
+import { CloneProgress } from "./CloneProgress";
+import { CloneLocationFields } from "./CloneLocationFields";
+import { CloneDestinationPreview } from "./CloneDestinationPreview";
+import { CloneAdvancedOptions } from "./CloneAdvancedOptions";
 
-
-export type CloneDraft = {
-  url: string;
-  parent: string;
-  name: string;
-  branch: string;
-  shallow: boolean;
-  recurseSubmodules: boolean;
-  initBranch: string;
-};
-
-export type StartCloneParams = {
-  url: string;
-  parent: string;
-  name: string;
-  branch?: string;
-  depth?: number;
-  recurseSubmodules: boolean;
-};
-
-const CLONE_STEPS: CloneStep[] = ["connecting", "counting", "receiving", "resolving"];
 
 const EMPTY_DRAFT: CloneDraft = {
   url: "",
@@ -178,106 +151,7 @@ export default function CloneForm({
     const showLiveLine = activeClone.detail && activeClone.logs[activeClone.logs.length - 1] !== activeClone.detail;
 
     return (
-      <div className="clone-shell">
-        <div className="clone-card" role="status" aria-live="polite">
-          <div className="clone-progress-head">
-            <div className="clone-progress-repo">
-              <h2>
-                <span className="clone-spinner" aria-hidden="true" />
-                <span>{activeClone.name}</span>
-              </h2>
-              <p title={`${activeClone.url} → ${activeClone.destination}`}>
-                {activeClone.url} → {shortenHomePath(activeClone.destination)}
-              </p>
-            </div>
-            <span className="clone-timer" aria-label="Elapsed time">
-              {formatElapsed(now - activeClone.startedAt)}
-            </span>
-          </div>
-
-          <div>
-            <div className="clone-phase-row">
-              <span className="clone-phase-label">
-                {activeClone.cancelling ? t("clone.cancelling") : t(phaseKey)}
-              </span>
-              {stats && <span className="clone-phase-stats">{stats}</span>}
-            </div>
-            <div
-              className={`clone-bar-track${activeClone.percent === null ? " indeterminate" : ""}`}
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={activeClone.percent ?? undefined}
-            >
-              <div
-                className="clone-bar-fill"
-                style={activeClone.percent !== null ? { width: `${activeClone.percent}%` } : undefined}
-              />
-            </div>
-            <div className="clone-steps">
-              {CLONE_STEPS.map((step) => {
-                const state = stepState(activeClone, step);
-                return (
-                  <span key={step} className={`clone-step ${state}`}>
-                    {state === "done" ? (
-                      <Icon name="check" size={11} />
-                    ) : (
-                      <span className="clone-step-dot" aria-hidden="true" />
-                    )}
-                    <span>{t(`clone.step.${step}`)}</span>
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="clone-log-section">
-            <button
-              type="button"
-              className="clone-log-toggle"
-              aria-expanded={showLog}
-              onClick={() => setShowLog((value) => !value)}
-            >
-              <Icon name={showLog ? "chevron-down" : "chevron-right"} size={12} />
-              {t(showLog ? "clone.hideOutput" : "clone.showOutput")}
-            </button>
-            {showLog && (
-              <div className="clone-log-console" ref={logRef}>
-                {activeClone.logs.length === 0 && !showLiveLine ? (
-                  <div className="clone-log-line">{t("clone.waitingForServer")}</div>
-                ) : (
-                  <>
-                    {activeClone.logs.map((line, index) => (
-                      <div key={index} className="clone-log-line">{line}</div>
-                    ))}
-                    {showLiveLine && (
-                      <div className="clone-log-line live">{activeClone.detail}</div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="clone-footer">
-            <button
-              type="button"
-              className="clone-danger-btn"
-              disabled={activeClone.cancelling}
-              onClick={onCancelClone}
-            >
-              <Icon name="x" size={13} />
-              <span>{activeClone.cancelling ? t("clone.cancelling") : t("clone.cancel")}</span>
-            </button>
-            {onContinueInBackground && (
-              <button type="button" onClick={onContinueInBackground}>
-                <span>{t("clone.continueInBackground")}</span>
-                <Icon name="arrow-right" size={13} />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <CloneProgress activeClone={activeClone} now={now} phaseKey={phaseKey} stats={stats} showLog={showLog} setShowLog={setShowLog} logRef={logRef} showLiveLine={showLiveLine} onCancelClone={onCancelClone} onContinueInBackground={onContinueInBackground} />
     );
   }
 
@@ -374,71 +248,7 @@ export default function CloneForm({
               </div>
             )}
 
-            <div className="clone-location-grid">
-              <div className="clone-field">
-                <label htmlFor="clone-parent">{t("clone.destinationFolder")}</label>
-                <div className="clone-browse-row">
-                  <input
-                    id="clone-parent"
-                    type="text"
-                    required
-                    value={draft.parent}
-                    placeholder="/path/to/projects"
-                    spellCheck={false}
-                    autoComplete="off"
-                    onChange={(event) => {
-                      clearError();
-                      onDraftChange((current) => ({ ...current, parent: event.target.value }));
-                    }}
-                  />
-                  <button type="button" disabled={browsing || !desktop} onClick={() => void browse()}>
-                    <Icon name="folder-open" size={13} />
-                    {t("repository.browseFolders")}
-                  </button>
-                </div>
-                {parentSuggestions.length > 0 && (
-                  <div className="clone-recent-chips">
-                    <span className="clone-recent-label">{t("clone.recentFolders")}</span>
-                    {parentSuggestions.map((folder) => {
-                      const active = normalizedParent === folder;
-                      return (
-                        <button
-                          key={folder}
-                          type="button"
-                          className="clone-chip"
-                          aria-pressed={active}
-                          title={folder}
-                          onClick={() => {
-                            clearError();
-                            onDraftChange((current) => ({ ...current, parent: folder }));
-                          }}
-                        >
-                          {folderBasename(folder)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="clone-field">
-                <label htmlFor="clone-name">{t(mode === "init" ? "init.projectName" : "clone.folderName")}</label>
-                <input
-                  id="clone-name"
-                  type="text"
-                  required
-                  autoFocus={mode === "init"}
-                  value={draft.name}
-                  placeholder="my-repository"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={(event) => {
-                    clearError();
-                    onDraftChange((current) => ({ ...current, name: event.target.value }));
-                  }}
-                />
-              </div>
-            </div>
+            <CloneLocationFields draft={draft} clearError={clearError} onDraftChange={onDraftChange} browsing={browsing} desktop={desktop} browse={browse} parentSuggestions={parentSuggestions} normalizedParent={normalizedParent} mode={mode} />
 
             {mode === "init" && (
               <div className="clone-field">
@@ -456,72 +266,10 @@ export default function CloneForm({
               </div>
             )}
 
-            <div className={`clone-dest-preview${destClass}`}>
-              <span className="clone-dest-path">
-                {normalizedParent && draft.name.trim() ? (
-                  <>
-                    {shortenHomePath(normalizedParent)}/<strong>{draft.name.trim()}</strong>
-                  </>
-                ) : (
-                  t(mode === "init" ? "init.chooseLocation" : "clone.willOpenAutomatically")
-                )}
-              </span>
-              {destCheck && (
-                <span className={`clone-dest-status ${destCheck.status}`}>
-                  <Icon
-                    name={destCheck.status === "available" ? "check" : "triangle-alert"}
-                    size={12}
-                  />
-                  {t(
-                    destCheck.status === "available"
-                      ? "clone.destinationAvailable"
-                      : destCheck.status === "exists"
-                        ? "clone.destinationExists"
-                        : destCheck.status === "parentMissing"
-                          ? "clone.destinationParentMissing"
-                          : "clone.destinationInvalidName",
-                  )}
-                </span>
-              )}
-            </div>
+            <CloneDestinationPreview destClass={destClass} normalizedParent={normalizedParent} draft={draft} mode={mode} destCheck={destCheck} />
 
             {mode === "clone" && (
-              <details className="clone-advanced">
-                <summary>
-                  <Icon name="chevron-right" size={12} />
-                  {t("clone.advancedSummary")}
-                </summary>
-                <div className="clone-advanced-body">
-                  <div className="clone-field">
-                    <label htmlFor="clone-branch">{t("clone.branchLabel")}</label>
-                    <input
-                      id="clone-branch"
-                      type="text"
-                      value={draft.branch}
-                      placeholder={t("clone.branchPlaceholder")}
-                      autoComplete="off"
-                      spellCheck={false}
-                      onChange={(event) => onDraftChange((current) => ({ ...current, branch: event.target.value }))}
-                    />
-                  </div>
-                  <label className="clone-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={draft.shallow}
-                      onChange={(event) => onDraftChange((current) => ({ ...current, shallow: event.target.checked }))}
-                    />
-                    <span>{t("clone.shallowClone")}</span>
-                  </label>
-                  <label className="clone-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={draft.recurseSubmodules}
-                      onChange={(event) => onDraftChange((current) => ({ ...current, recurseSubmodules: event.target.checked }))}
-                    />
-                    <span>{t("clone.recurseSubmodules")}</span>
-                  </label>
-                </div>
-              </details>
+              <CloneAdvancedOptions draft={draft} onDraftChange={onDraftChange} />
             )}
 
             <div className="clone-footer">

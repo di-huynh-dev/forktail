@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { requestUndo } from "@/core/components/undo/UndoControls";
 import branchesApi from "../services/api";
 import { gitPreferences } from "@/core/preferences/git-preferences";
@@ -6,6 +6,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import type { TagDetails, TagRemotes } from "../types/branches.types";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 
 // Tags: create, annotate, push, delete and reveal in the graph.
 export type TagRequest = { action: "create"; commit: string } | { action: "edit"; name: string } | { action: "push"; name: string | null } | { action: "delete"; name: string };
@@ -23,16 +24,8 @@ export async function guarded(props: DialogProps, setError: (error: string) => v
   if (done) props.onClose();
 }
 
-export function useModal(onCancel: () => void, operation: { current: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    // showModal moves focus itself; destructive dialogs mark Cancel so it reliably gets it.
-    element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => { element.close(); if (previous?.isConnected) previous.focus(); };
-  }, []);
+function useModal(onCancel: () => void, operation: { current: boolean }) {
+  const dialog = useModalDialog();
   return { ref: dialog, onCancel: (event: { preventDefault(): void }) => { event.preventDefault(); if (!operation.current) onCancel(); }, onKeyDown: (event: { stopPropagation(): void }) => event.stopPropagation() };
 }
 

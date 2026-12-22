@@ -1,5 +1,6 @@
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import CloneForm, { type CloneDraft, type StartCloneParams } from "@/pages/repositories/components/CloneForm";
+import CloneForm from "@/pages/repositories/components/CloneForm";
+import type { CloneDraft, StartCloneParams } from "@/pages/repositories/types/repositories.types";
 import StartPage from "@/pages/repositories/components/StartPage";
 import { cloneName, type ActiveCloneJob } from "@/pages/repositories/utils/clone-helpers";
 import { useI18n } from "@/core/i18n/i18n";

@@ -32,7 +32,8 @@ import { activeGroup, followActivePath, readRepoGroups, visibleTabs, type RepoGr
 import { readGitAccounts, type GitAccount, type RepositoryGitAccount } from "@/pages/settings/utils/git-accounts";
 import { activateRepositoryTab, addRepositoryTab, closeRepositoryTab, loadRepositoryPreferences, replaceRepositoryTab, rememberRepository, restoreRepositoryTabs, type Repository, type RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
 import type { PushedRefs } from "@/core/gitlab/gitlab";
-import { configurePipelineNotifier, watchPushedPipelines } from "@/pages/pipelines/services/gitlab-notifications";
+import { configurePipelineNotifier } from "@/pages/pipelines/services/pipeline-alert-delivery";
+import { watchPushedPipelines } from "@/pages/pipelines/services/pushed-pipelines";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
 import { useDiagnosticsCommands } from "@/app/hooks/use-diagnostics-commands";
 import { useUpdateActions } from "@/app/hooks/use-update-actions";

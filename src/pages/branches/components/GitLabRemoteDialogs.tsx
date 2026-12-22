@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import branchesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
@@ -9,6 +9,7 @@ import { invalidRemoteName } from "./RemoteDialog";
 import { gitPreferences } from "@/core/preferences/git-preferences";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import type { MergeRequest, ProjectRemote, RemoteInfo } from "../types/branches.types";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 
 /** The GitLab project behind the repository's remotes, as the pipelines page picks it. */
 function useGitLabTarget(repositoryPath: string) {
@@ -46,17 +47,6 @@ function NotConnected({ loading, error, onSettings }: { loading: boolean; error:
   return <p className="dialog-note is-warning"><Icon name="info" size={14} /><span>{error ? t(`gitlab.error.${error.code}`) : t("gitlabRemotes.notConnected")} <button type="button" className="link-button" onClick={onSettings}>{t("gitlabRemotes.openSettings")}</button></span></p>;
 }
 
-function useModal() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    return () => { element.close(); if (previous?.isConnected) previous.focus(); };
-  }, []);
-  return dialog;
-}
-
 /** Forks the GitLab project into the user's namespace and adds the fork as a remote. */
 export function ForkDialog({ repositoryPath, remotes, busy, operation, onBusyChange, onClose, onRefresh, onDone, onSettings }: {
   repositoryPath: string; remotes: RemoteInfo[]; busy: boolean; operation: { current: boolean };
@@ -64,7 +54,7 @@ export function ForkDialog({ repositoryPath, remotes, busy, operation, onBusyCha
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useModal();
+  const dialog = useModalDialog();
   const gitlab = useGitLabTarget(repositoryPath);
   const taken = remotes.map((remote) => remote.name);
   const [name, setName] = useState("");
@@ -112,7 +102,7 @@ export function MergeRequestsDialog({ repositoryPath, remotes, busy, operation, 
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useModal();
+  const dialog = useModalDialog();
   const gitlab = useGitLabTarget(repositoryPath);
   const [requests, setRequests] = useState<MergeRequest[] | null>(null);
   const [error, setError] = useState("");

@@ -1,5 +1,5 @@
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
-import type { CloneDraft, StartCloneParams } from "@/pages/repositories/components/CloneForm";
+import type { CloneDraft, StartCloneParams } from "@/pages/repositories/types/repositories.types";
 import { applyCloneProgress, type ActiveCloneJob, type CloneProgressEvent } from "@/pages/repositories/utils/clone-helpers";
 import { Channel } from "@/libs/tauri/tauri-core";
 import repositoriesApi from "@/pages/repositories/services/api";

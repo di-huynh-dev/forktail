@@ -11,7 +11,7 @@ import { updateGitLabPreferences, useGitLabPreferences } from "@/core/gitlab/git
 import { updateGitHubPreferences, useGitHubPreferences } from "../utils/github-preferences";
 import { setPreferredPipelineSettingsProvider } from "./PipelineSettings";
 import { ProviderBadge, pipelineRefs, type PipelineProvider } from "./PipelineShared";
-import { isPipelineWatched, requestNotificationPermission, toggleWatchPipeline, usePipelineWatches, type WatchedPipeline } from "../services/gitlab-notifications";
+import { isPipelineWatched, toggleWatchPipeline, usePipelineWatches } from "../services/gitlab-notifications";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./GitLab.css";
 import type { GitRef } from "@/core/types/git.types";
@@ -28,6 +28,8 @@ import { PipelineBell } from "./PipelineBell";
 import { PipelineConnectCard } from "./PipelineConnectCard";
 import { GitLabPipelineList } from "./GitLabPipelineList";
 import { GitLabPipelineDetail } from "./GitLabPipelineDetail";
+import { requestNotificationPermission } from "../services/pipeline-alert-delivery";
+import type { WatchedPipeline } from "../types/pipeline-watch.types";
 
 export default function GitLabPipelines({ repositoryPath, branch, refs, visible, refreshRevision, jumpTarget = null, onJumpHandled, onSettings, onClose }: { repositoryPath: string; branch: string | null; refs: GitRef[]; visible: boolean; refreshRevision: number; jumpTarget?: PipelineJumpTarget | null; onJumpHandled?: () => void; onSettings: () => void; onClose: () => void }) {
   const { t, locale } = useI18n();

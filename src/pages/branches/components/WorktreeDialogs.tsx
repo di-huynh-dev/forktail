@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import branchesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
@@ -9,23 +9,11 @@ import { fuzzyMatch } from "@/core/utils/fuzzy";
 import { folderName, staleWorktrees, type Worktree } from "@/core/git/worktrees";
 import { sortTagNames } from "@/core/git/tag-order";
 import type { GitRef, WorktreeSource } from "@/core/types/git.types";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 
 export type Mode = "checkout" | "create" | "detach";
 
 export const lane = (name: string) => `var(--lane-${branchColorIndex(name)})`;
-
-export function useModal() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    // showModal moves focus itself; destructive dialogs mark Cancel so it reliably gets it.
-    element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => { element.close(); if (previous?.isConnected) previous.focus(); };
-  }, []);
-  return dialog;
-}
 
 export type DialogProps = { repositoryPath: string; busy: boolean; operation: { current: boolean }; onBusyChange: (busy: boolean) => void; onRefresh: () => void; onClose: () => void };
 
@@ -40,7 +28,7 @@ export async function perform(props: DialogProps, setError: (error: string) => v
 export function CreateWorktreeDialog({ source, refs, worktrees, onCreated, ...props }: DialogProps & { source: WorktreeSource | null; refs: GitRef[]; worktrees: Worktree[]; onCreated: (path: string, newTab: boolean | null) => void }) {
   const { t, message } = useI18n();
   const id = useId();
-  const dialog = useModal();
+  const dialog = useModalDialog();
   const inUse = useMemo(() => new Set(worktrees.map((worktree) => worktree.branch).filter((branch): branch is string => !!branch)), [worktrees]);
   const options = useMemo(() => {
     const list: WorktreeSource[] = [
@@ -136,7 +124,7 @@ export function CreateWorktreeDialog({ source, refs, worktrees, onCreated, ...pr
 export function RemoveWorktreeDialog({ worktree, ...props }: DialogProps & { worktree: Worktree }) {
   const { t, message } = useI18n();
   const id = useId();
-  const dialog = useModal();
+  const dialog = useModalDialog();
   const [branch, setBranch] = useState<"none" | "local" | "remote">("none");
   const [error, setError] = useState("");
   const changes = worktree.changes ?? 0;
@@ -168,7 +156,7 @@ export function RemoveWorktreeDialog({ worktree, ...props }: DialogProps & { wor
 export function LockWorktreeDialog({ worktree, ...props }: DialogProps & { worktree: Worktree }) {
   const { t, message } = useI18n();
   const id = useId();
-  const dialog = useModal();
+  const dialog = useModalDialog();
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const name = folderName(worktree.path);
@@ -195,7 +183,7 @@ export function LockWorktreeDialog({ worktree, ...props }: DialogProps & { workt
 export function PruneWorktreesDialog({ worktrees, ...props }: DialogProps & { worktrees: Worktree[] }) {
   const { t, message } = useI18n();
   const id = useId();
-  const dialog = useModal();
+  const dialog = useModalDialog();
   const [error, setError] = useState("");
   const missing = worktrees.filter((worktree) => worktree.prunable);
   const stale = staleWorktrees(worktrees);

@@ -1,9 +1,10 @@
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { Status } from "./PipelineShared";
 import { pipelineStatusKey, pipelineStatuses, type GitLabNotificationPreferences } from "@/core/gitlab/gitlab";
-import { type WatchedPipeline, unwatchPipeline } from "../services/gitlab-notifications";
+import { unwatchPipeline } from "../services/gitlab-notifications";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { WatchedPipeline } from "../types/pipeline-watch.types";
 
 export function PipelineBell({ bellRef, totalWatchCount, bellOpen, setBellOpen, repoWatches, focusWatched, otherWatches, notifyPrefs, saveNotifyPrefs }: {
   bellRef: RefObject<HTMLDivElement | null>;
