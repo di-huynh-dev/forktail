@@ -1,0 +1,865 @@
+<!doctype html>
+<html data-source-build lang="en" data-asset-base="./assets">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Forktail — Free Open-Source Git GUI Client (macOS, Windows, Linux)</title>
+    <meta
+      name="description"
+      content="Forktail is a free, open-source (GPL-3.0) native desktop Git GUI client built with Tauri 2 and Rust for macOS, Windows, and Linux. Multi-lane commit graph, line-level staging, side-by-side merge conflict resolver, reusable Git workflows, and GitHub Actions &amp; GitLab pipelines."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" type="image/svg+xml" href="./assets/forktail.svg" />
+    <link rel="canonical" href="https://di-huynh-dev.github.io/forktail/" />
+    <link rel="alternate" hreflang="en" href="https://di-huynh-dev.github.io/forktail/" />
+    <link rel="alternate" hreflang="it" href="https://di-huynh-dev.github.io/forktail/it/" />
+    <link rel="alternate" hreflang="x-default" href="https://di-huynh-dev.github.io/forktail/" />
+    <link rel="alternate" type="text/markdown" title="Forktail summary for LLMs and AI agents" href="./llms.txt" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Forktail" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="it_IT" />
+    <meta property="og:title" content="Forktail — Free Open-Source Git GUI Client (macOS, Windows, Linux)" />
+    <meta
+      property="og:description"
+      content="Stage individual lines, resolve merge conflicts side by side, automate branch promotions, and watch GitHub Actions &amp; GitLab pipelines. Native Tauri 2 + Rust Git client (GPL-3.0)."
+    />
+    <meta property="og:url" content="https://di-huynh-dev.github.io/forktail/" />
+    <meta property="og:image" content="https://di-huynh-dev.github.io/forktail/assets/og-image.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Forktail — Free Open-Source Git GUI Client" />
+    <meta
+      name="twitter:description"
+      content="Native Tauri 2 + Rust desktop Git client with commit graph, line-level staging, A/B conflict resolver, reusable Git workflows, and GitHub Actions &amp; GitLab pipelines. GPL-3.0."
+    />
+    <meta name="twitter:image" content="https://di-huynh-dev.github.io/forktail/assets/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://di-huynh-dev.github.io/forktail/#software",
+            "name": "Forktail",
+            "alternateName": "Forktail Git Client",
+            "description": "Free, open-source (GPL-3.0) native desktop Git GUI client built with Tauri 2 and Rust for macOS, Windows, and Linux. Features a multi-lane commit graph, line-level staging, side-by-side merge conflict resolver, reusable Git workflows with dry-run preview, Session Undo/Redo, and GitHub Actions & GitLab CI pipeline monitoring.",
+            "url": "https://di-huynh-dev.github.io/forktail/",
+            "applicationCategory": "DeveloperApplication",
+            "applicationSubCategory": "Git GUI Client",
+            "operatingSystem": ["macOS", "Windows", "Linux"],
+            "softwareVersion": "0.8.0",
+            "dateModified": "2026-12-22",
+            "releaseNotes": "https://github.com/di-huynh-dev/forktail/releases",
+            "downloadUrl": "https://di-huynh-dev.github.io/forktail/#download",
+            "installUrl": "https://di-huynh-dev.github.io/forktail/#download",
+            "codeRepository": "https://github.com/di-huynh-dev/forktail",
+            "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "softwareRequirements": "git CLI available in PATH",
+            "screenshot": [
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/graph-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/staging-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/workflows-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/conflict-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/gitlab-dark.png"
+            ],
+            "featureList": [
+              "Multi-lane commit graph with deterministic branch colors",
+              "Line-level staging, unstaging, and discard in inline, split, and hunk diffs",
+              "Built-in side-by-side A/B merge conflict resolver with live editable output",
+              "Reusable multi-step Git Workflows with pre-flight dry-run preview and conflict pause/resume",
+              "GitHub Actions workflow runs and GitLab CI pipelines with job graphs, live logs, and desktop alerts",
+              "Session Undo and Redo for local Git operations",
+              "Multi-repository groups, linked Git worktrees, and integrated PTY terminal tabs",
+              "Optional BYOK/local AI commit assistance (off by default)"
+            ],
+            "sameAs": [
+              "https://github.com/di-huynh-dev/forktail"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://di-huynh-dev.github.io/forktail/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Does Forktail use Electron?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Forktail is built with Tauri 2 and Rust using the operating system's native webview instead of bundling Chromium. Desktop installers are 3.9–6.0 MB on macOS, Windows, and Linux (.deb/.rpm)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Forktail compare to GitKraken, Fork, Sourcetree, or GitHub Desktop?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Forktail is 100% free and open source (GPL-3.0) with no account, subscription, or telemetry. Unlike Electron-based clients, it ships as a lightweight Tauri 2 + Rust app for macOS, Windows, and Linux, and works with GitHub, GitLab, Bitbucket, and self-hosted Git remotes while adding reusable multi-step Git Workflows, line-level staging, a built-in A/B conflict resolver, and GitHub Actions & GitLab CI pipelines."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why is Forktail free and open source?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Forktail is licensed under GPL-3.0. You can inspect the full Rust and TypeScript source code, build it yourself, and contribute improvements on GitHub."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Forktail collect telemetry or require an account?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Forktail works completely locally with your existing git CLI and OS credential store. Optional integrations (GitHub Actions via gh, GitLab via glab, or AI providers) only run when you explicitly configure them."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why do macOS or Windows show a warning on first launch?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Official Apple Developer ID notarization and Windows Authenticode certificates carry annual signing fees not yet configured for this open-source project. All releases are built transparently in GitHub Actions directly from tagged source commits."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do updates work after installation?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Automatic updates are disabled in source builds."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./">
+          <img src="./assets/forktail-dark.svg" alt="Forktail" width="120" height="26" />
+        </a>
+
+        <nav class="header-nav" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#workflows">Workflows</a>
+          <a href="./compare/">Compare</a>
+          <a href="#download"><span class="source-only">Source</span><span class="release-only">Download</span></a>
+          <a class="release-only" href="#changelog">What’s new</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div class="header-actions">
+          <a
+            class="version-pill"
+            data-release-version
+            href="https://github.com/di-huynh-dev/forktail/releases"
+            rel="noopener"
+          >Source</a>
+          <div class="lang-switch" aria-label="Language">
+            <span aria-current="page">EN</span>
+            <a href="./it/" hreflang="it">IT</a>
+          </div>
+          <a class="btn btn-ghost btn-sm header-github" href="https://github.com/di-huynh-dev/forktail" rel="noopener">GitHub</a>
+          <a class="btn btn-primary btn-sm" href="#download"><span class="source-only">Source</span><span class="release-only">Download</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-copy">
+            <h1>Git in flight.</h1>
+            <p class="hero-lead">One Git workspace for all your projects. Follow branches, stage individual lines and check GitHub Actions or GitLab pipelines without leaving the graph.</p>
+
+            <div class="hero-cta-row">
+              <a
+                id="hero-primary-download"
+                class="btn btn-primary"
+                href="#download"
+              ><span class="source-only">Source</span><span class="release-only">Download Forktail</span></a>
+              <a class="btn btn-ghost" href="https://github.com/di-huynh-dev/forktail">GitHub</a>
+            </div>
+
+            <div id="hero-arch-choice" class="hero-arch-choice" hidden>
+              <span>Choose Mac architecture:</span>
+              <a
+                data-mac-arch="arm64"
+                href="https://github.com/di-huynh-dev/forktail/releases"
+              >Apple Silicon (.dmg)</a>
+              <span>·</span>
+              <a
+                data-mac-arch="x64"
+                href="https://github.com/di-huynh-dev/forktail/releases"
+              >Intel (.dmg)</a>
+            </div>
+
+            <p class="hero-meta">
+              <span data-release-version>Source</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <span id="hero-meta-size">macOS · Windows · Linux</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <a class="hero-meta-link" href="https://github.com/di-huynh-dev/forktail" rel="noopener">Free &amp; open source (GPL-3.0)</a>
+            </p>
+          </div>
+
+          <div class="hero-showcase">
+            <div class="showcase-bar">
+              <div class="scene-tabs" role="tablist" aria-label="Application screens">
+                <button id="scene-tab-graph" type="button" class="scene-tab" role="tab" aria-selected="true" aria-controls="hero-showcase-panel" tabindex="0" data-scene-tab="graph">
+                  Commit graph
+                </button>
+                <button id="scene-tab-staging" type="button" class="scene-tab" role="tab" aria-selected="false" aria-controls="hero-showcase-panel" tabindex="-1" data-scene-tab="staging">
+                  Line staging
+                </button>
+                <button id="scene-tab-workflows" type="button" class="scene-tab" role="tab" aria-selected="false" aria-controls="hero-showcase-panel" tabindex="-1" data-scene-tab="workflows">
+                  Workflows
+                </button>
+                <button id="scene-tab-conflict" type="button" class="scene-tab" role="tab" aria-selected="false" aria-controls="hero-showcase-panel" tabindex="-1" data-scene-tab="conflict">
+                  Conflict resolver
+                </button>
+                <button id="scene-tab-gitlab" type="button" class="scene-tab" role="tab" aria-selected="false" aria-controls="hero-showcase-panel" tabindex="-1" data-scene-tab="gitlab">
+                  Pipelines
+                </button>
+              </div>
+
+              <div class="theme-toggle" role="group" aria-label="Screenshot theme">
+                <button type="button" class="theme-btn" aria-pressed="true" data-theme-toggle="dark">
+                  <span class="swatch swatch-dark" aria-hidden="true"></span>
+                  Forktail Dark
+                </button>
+                <button type="button" class="theme-btn" aria-pressed="false" data-theme-toggle="light">
+                  <span class="swatch swatch-light" aria-hidden="true"></span>
+                  GitHub Light
+                </button>
+              </div>
+            </div>
+
+            <div id="hero-showcase-panel" class="window-frame" role="tabpanel" aria-labelledby="scene-tab-graph">
+              <picture id="hero-picture">
+                <source type="image/webp" srcset="./assets/screenshots/graph-dark.webp" />
+                <img
+                  src="./assets/screenshots/graph-dark.png"
+                  alt="Forktail main workspace showing a multi-lane commit graph, local branches, tags, and staged and unstaged changes"
+                  width="1920"
+                  height="1200"
+                />
+              </picture>
+            </div>
+            <p id="hero-caption" class="showcase-caption">
+              Multi-lane commit graph with branch colors, WIP summary, and staged/unstaged changes.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Four Core Pillars -->
+      <section class="pillars" aria-label="Highlights">
+        <div class="container pillars-grid">
+          <div class="pillar">
+            <h2>Native &amp; lightweight</h2>
+            <p>
+              Built with Tauri 2 and Rust instead of Electron. Desktop installers are 3.9–6.0 MB
+              on macOS, Windows, and Linux (.deb/.rpm).
+            </p>
+          </div>
+          <div class="pillar">
+            <h2>Keyboard-first</h2>
+            <p>
+              Fuzzy Command Palette (<kbd>⌘P</kbd> / <kbd>Ctrl+P</kbd>) with <code>@</code> branch
+              search, <code>#</code> full-history commit search, and full shortcut coverage.
+            </p>
+          </div>
+          <div class="pillar">
+            <h2>Safe by default</h2>
+            <p>
+              Session Undo &amp; Redo reverses local commits, resets, merges, and checkouts — with
+              explicit confirmation before touching pushed history.
+            </p>
+          </div>
+          <div class="pillar">
+            <h2>Local-first &amp; GPL-3.0</h2>
+            <p>
+              No account required, no subscription, and no telemetry. Runs against your existing
+              <code>git</code> binary and system credential helpers.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature Walkthrough -->
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-header">
+            <h2>Built for real Git work, not just commits and pushes.</h2>
+            <p>
+              Every screen is designed to stay quiet, readable, and close to how Git actually works.
+            </p>
+          </div>
+
+          <div class="feature-rows">
+            <!-- 1. Line-level staging -->
+            <article class="feature-row">
+              <div class="feature-text">
+                <h3>Stage, unstage, or discard individual lines</h3>
+                <p>
+                  Inspect changes inline, side by side, or by hunk with syntax highlighting. Click
+                  or <kbd>Shift</kbd>-click gutter markers to pick exact lines without leaving the
+                  diff view.
+                </p>
+                <ul class="feature-list">
+                  <li style="--lane-dot: var(--lane-1)">Flat list or folder tree view with one-click folder staging</li>
+                  <li style="--lane-dot: var(--lane-1)">Works on modified, added, deleted, and untracked files</li>
+                  <li style="--lane-dot: var(--lane-1)">Integrated text editor, file preview, file history, and blame</li>
+                </ul>
+              </div>
+              <div class="feature-media">
+                <div class="window-frame">
+                  <picture data-scene="staging">
+                    <source type="image/webp" srcset="./assets/screenshots/staging-dark.webp" />
+                    <img
+                      src="./assets/screenshots/staging-dark.png"
+                      alt="Forktail split diff view with individual changed lines selected for staging"
+                      width="1920"
+                      height="1200"
+                      loading="lazy"
+                    />
+                  </picture>
+                </div>
+              </div>
+            </article>
+
+            <!-- 2. Forktail Workflows -->
+            <article id="workflows" class="feature-row reverse">
+              <div class="feature-text">
+                <div class="workflow-chain" aria-label="Example workflow chain">
+                  <span class="lane-chip" style="--chip-color: var(--lane-1)">dev</span>
+                  <span class="chain-arrow" aria-hidden="true">→</span>
+                  <span class="lane-chip" style="--chip-color: var(--lane-2)">staging</span>
+                  <span class="chain-arrow" aria-hidden="true">→</span>
+                  <span class="lane-chip filled" style="--chip-color: var(--lane-0)">main</span>
+                  <span class="chain-arrow" aria-hidden="true">→</span>
+                  <span class="lane-chip" style="--chip-color: var(--lane-5)">v2.5.0</span>
+                </div>
+                <h3>Automate repeatable Git flows with pre-flight dry runs</h3>
+                <p>
+                  Turn repetitive release trains into visual, multi-step workflows. Preview exact
+                  commit counts, fast-forward eligibility, and SemVer tag suggestions before
+                  anything runs.
+                </p>
+                <ul class="feature-list">
+                  <li style="--lane-dot: var(--lane-0)">7 typed steps: Promote branch, Fetch, Checkout, Merge, Push, Tag, and Local command</li>
+                  <li style="--lane-dot: var(--lane-0)">Auto-stash &amp; restore, return to starting branch, and pause/resume on conflicts</li>
+                  <li style="--lane-dot: var(--lane-0)">Share team workflows via <code>.forktail/workflows.json</code> with explicit shell trust approval</li>
+                </ul>
+              </div>
+              <div class="feature-media">
+                <div class="window-frame">
+                  <picture data-scene="workflows">
+                    <source type="image/webp" srcset="./assets/screenshots/workflows-dark.webp" />
+                    <img
+                      src="./assets/screenshots/workflows-dark.png"
+                      alt="Forktail Workflows pre-flight dry-run preview for promoting dev to staging to main and creating a release tag"
+                      width="1920"
+                      height="1200"
+                      loading="lazy"
+                    />
+                  </picture>
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. Merge conflict resolver -->
+            <article class="feature-row">
+              <div class="feature-text">
+                <h3>Resolve merge conflicts side by side</h3>
+                <p>
+                  Compare current and incoming changes in an A/B layout with per-block or per-line
+                  picks, a live editable output buffer, and progress tracking across every
+                  unresolved conflict.
+                </p>
+                <ul class="feature-list">
+                  <li style="--lane-dot: var(--lane-3)">Jump to the next open conflict with <kbd>Alt+↓</kbd> / <kbd>Alt+↑</kbd></li>
+                  <li style="--lane-dot: var(--lane-3)">Maximize to full window, search inside conflicts, and undo/redo edits</li>
+                  <li style="--lane-dot: var(--lane-3)">Seamless integration with merges, rebases, cherry-picks, and paused Workflows</li>
+                </ul>
+              </div>
+              <div class="feature-media">
+                <div class="window-frame">
+                  <picture data-scene="conflict">
+                    <source type="image/webp" srcset="./assets/screenshots/conflict-dark.webp" />
+                    <img
+                      src="./assets/screenshots/conflict-dark.png"
+                      alt="Forktail built-in side-by-side A/B merge conflict resolver with live merged output"
+                      width="1920"
+                      height="1200"
+                      loading="lazy"
+                    />
+                  </picture>
+                </div>
+              </div>
+            </article>
+
+            <!-- 4. GitHub Actions & GitLab pipelines -->
+            <article class="feature-row reverse">
+              <div class="feature-text">
+                <h3>Inspect GitHub Actions &amp; GitLab pipelines without leaving Git</h3>
+                <p>
+                  Monitor GitHub Actions workflow runs and GitLab CI pipelines in one workspace.
+                  Inspect job and stage flow graphs, follow live step checklists and ANSI job logs,
+                  trigger, cancel, or rerun jobs, check out GitLab merge requests, and arm the
+                  notification bell for native desktop alerts.
+                </p>
+                <ul class="feature-list">
+                  <li style="--lane-dot: var(--lane-5)">GitHub Actions workflow runs with <code>needs:</code> dependency graphs, live steps, <code>workflow_dispatch</code>, and rerun failed jobs</li>
+                  <li style="--lane-dot: var(--lane-5)">GitLab CI stage graph, live ANSI logs, merge requests, and background desktop notification bell</li>
+                  <li style="--lane-dot: var(--lane-5)">Uses your local GitHub CLI (<code>gh</code>) and GitLab CLI (<code>glab</code>) auth — no tokens stored by Forktail</li>
+                </ul>
+              </div>
+              <div class="feature-media">
+                <div class="window-frame">
+                  <picture data-scene="gitlab">
+                    <source type="image/webp" srcset="./assets/screenshots/gitlab-dark.webp" />
+                    <img
+                      src="./assets/screenshots/gitlab-dark.png"
+                      alt="Forktail GitLab pipelines stage flow graph with a failed integration test job log console open"
+                      width="1920"
+                      height="1200"
+                      loading="lazy"
+                    />
+                  </picture>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Additional Capabilities -->
+      <section class="section section-border">
+        <div class="container">
+          <div class="section-header">
+            <h2>Everything else you expect from a daily driver</h2>
+            <p>Quiet productivity features that stay out of your way until you need them.</p>
+          </div>
+
+          <div class="extras-grid">
+            <div class="extra-item">
+              <h3>Multi-repo groups &amp; worktrees</h3>
+              <p>
+                Group related microservices in a single switcher with batch fetch/pull, manage
+                linked Git worktrees, and open integrated PTY terminal tabs per repo.
+              </p>
+            </div>
+            <div class="extra-item">
+              <h3>Full commit history tools</h3>
+              <p>
+                Drag-to-merge, interactive rebase, cherry-pick, squash, reword, revert, reset,
+                signed commits, tags, stashes, and an activity diagnostics log.
+              </p>
+            </div>
+            <div class="extra-item">
+              <h3>Optional BYOK / local AI</h3>
+              <p>
+                Off by default. When enabled, generate commit messages, split changes with Commit
+                Composer, or explain commits via Codex CLI, OpenRouter (OS keychain), or Antigravity.
+              </p>
+            </div>
+            <div class="extra-item">
+              <h3>12 built-in themes</h3>
+              <p>
+                Follows your OS appearance automatically, or choose from 12 carefully contrasted
+                light and dark palettes plus English and Italian localization.
+              </p>
+              <div class="theme-swatches" aria-label="Sample built-in themes">
+                <span class="theme-tag"><i style="background:#e9a23b"></i>Forktail</span>
+                <span class="theme-tag"><i style="background:#4493f8"></i>GitHub</span>
+                <span class="theme-tag"><i style="background:#bd93f9"></i>Dracula</span>
+                <span class="theme-tag"><i style="background:#88c0d0"></i>Nord</span>
+                <span class="theme-tag"><i style="background:#cba6f7"></i>Catppuccin</span>
+                <span class="theme-tag"><i style="background:#fabd2f"></i>Gruvbox</span>
+                <span class="theme-tag"><i style="background:#7aa2f7"></i>Tokyo Night</span>
+              </div>
+            </div>
+            <div class="extra-item">
+              <h3>In-app update notifications</h3>
+              <p>Automatic updates are disabled in source builds.</p>
+            </div>
+            <div class="extra-item">
+              <h3>SSH &amp; credential management</h3>
+              <p>
+                Per-repository Git identities and SSH keys, HTTPS remotes over SSH, and live clone
+                progress in background tabs.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Download Section -->
+      <section id="download" class="section section-border">
+        <div class="container source-only"><h2>Build from source</h2>
+          <p><code>npm ci &amp;&amp; npm run tauri dev</code></p>
+          <a class="btn btn-primary" href="https://github.com/di-huynh-dev/forktail#build-from-source">Build instructions</a>
+        </div>
+        <div class="container">
+          <div class="section-header">
+            <h2>Download Forktail</h2>
+            <p>
+              Pre-built releases for macOS, Windows, and Linux. Requires <code>git</code> in your
+              <code>PATH</code>.
+            </p>
+          </div>
+
+          <div class="download-box">
+            <span id="download-macos" class="anchor-target" aria-hidden="true"></span>
+            <span id="download-windows" class="anchor-target" aria-hidden="true"></span>
+            <span id="download-linux" class="anchor-target" aria-hidden="true"></span>
+            <div class="download-top">
+              <div class="os-tabs" role="tablist" aria-label="Operating system">
+                <button id="os-tab-macos" type="button" class="os-tab" role="tab" aria-selected="true" aria-controls="os-panel-macos" tabindex="0" data-os-tab="macos">
+                  macOS
+                </button>
+                <button id="os-tab-windows" type="button" class="os-tab" role="tab" aria-selected="false" aria-controls="os-panel-windows" tabindex="-1" data-os-tab="windows">
+                  Windows
+                </button>
+                <button id="os-tab-linux" type="button" class="os-tab" role="tab" aria-selected="false" aria-controls="os-panel-linux" tabindex="-1" data-os-tab="linux">
+                  Linux
+                </button>
+              </div>
+
+              <div class="release-status">
+                <span id="release-status-text">Latest release: Source</span>
+                <a
+                  id="release-notes-link"
+                  href="https://github.com/di-huynh-dev/forktail/releases"
+                  rel="noopener"
+                >Release notes</a>
+              </div>
+            </div>
+
+            <!-- macOS panel -->
+            <div id="os-panel-macos" class="download-panel" role="tabpanel" aria-labelledby="os-tab-macos" data-os-panel="macos">
+              <h3 class="panel-heading">macOS</h3>
+              <div class="command-card">
+                <div class="command-head">
+                  <strong>Quick install via shell (Apple Silicon &amp; Intel)</strong>
+                  <a href="https://github.com/di-huynh-dev/forktail/blob/main/install.sh" rel="noopener">
+                    View install.sh
+                  </a>
+                </div>
+                <div class="command-line">
+                  <code>curl -fsSL https://raw.githubusercontent.com/di-huynh-dev/forktail/main/install.sh | sh</code>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    data-copy-command="curl -fsSL https://raw.githubusercontent.com/di-huynh-dev/forktail/main/install.sh | sh"
+                  >Copy</button>
+                </div>
+                <p class="command-note">
+                  Detects Apple Silicon or Intel automatically and installs <code>Forktail.app</code>
+                  into <code>/Applications</code> (or <code>~/Applications</code>).
+                </p>
+              </div>
+
+              <div class="asset-grid">
+                <div class="asset-card" data-asset-key="macosArm64">
+                  <div>
+                    <div class="asset-title">
+                      <strong>macOS — Apple Silicon</strong>
+                      <span class="asset-size" data-asset-size>—</span>
+                    </div>
+                    <p class="asset-file" data-asset-file>—</p>
+                  </div>
+                  <p class="asset-desc">For M1, M2, M3, M4 Macs (arm64).</p>
+                  <a
+                    class="btn btn-primary btn-sm"
+                    data-asset-link
+                    href="https://github.com/di-huynh-dev/forktail/releases"
+                  >Download</a>
+                </div>
+
+                <div class="asset-card" data-asset-key="macosX64">
+                  <div>
+                    <div class="asset-title">
+                      <strong>macOS — Intel</strong>
+                      <span class="asset-size" data-asset-size>—</span>
+                    </div>
+                    <p class="asset-file" data-asset-file>—</p>
+                  </div>
+                  <p class="asset-desc">For x86_64 Intel Macs.</p>
+                  <a
+                    class="btn btn-sm"
+                    data-asset-link
+                    href="https://github.com/di-huynh-dev/forktail/releases"
+                  >Download</a>
+                </div>
+              </div>
+
+              <div class="signing-notice">
+                <strong>Note on macOS notarization</strong>
+                <p>
+                  Forktail builds are not yet signed with a paid Apple Developer ID certificate.
+                  macOS Gatekeeper may warn on first launch after downloading a
+                  <code>.dmg</code> from a browser. After verifying the download came from
+                  <code>github.com/di-huynh-dev/forktail</code>, move <code>Forktail.app</code> to
+                  <code>/Applications</code> and choose <strong>Open Anyway</strong> in
+                  <strong>System Settings → Privacy &amp; Security</strong>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Windows panel -->
+            <div id="os-panel-windows" class="download-panel" role="tabpanel" aria-labelledby="os-tab-windows" data-os-panel="windows">
+              <h3 class="panel-heading">Windows</h3>
+              <div class="asset-grid">
+                <div class="asset-card" data-asset-key="windowsExe">
+                  <div>
+                    <div class="asset-title">
+                      <strong>Windows x64 Installer (.exe)</strong>
+                      <span class="asset-size" data-asset-size>—</span>
+                    </div>
+                    <p class="asset-file" data-asset-file>—</p>
+                  </div>
+                  <p class="asset-desc">Recommended NSIS installer for Windows 10 &amp; 11 (x64).</p>
+                  <a
+                    class="btn btn-primary btn-sm"
+                    data-asset-link
+                    href="https://github.com/di-huynh-dev/forktail/releases"
+                  >Download</a>
+                </div>
+
+                <div class="asset-card" data-asset-key="windowsMsi">
+                  <div>
+                    <div class="asset-title">
+                      <strong>Windows x64 Package (.msi)</strong>
+                      <span class="asset-size" data-asset-size>—</span>
+                    </div>
+                    <p class="asset-file" data-asset-file>—</p>
+                  </div>
+                  <p class="asset-desc">MSI package for Windows 10 &amp; 11 (x64).</p>
+                  <a
+                    class="btn btn-sm"
+                    data-asset-link
+                    href="https://github.com/di-huynh-dev/forktail/releases"
+                  >Download</a>
+                </div>
+              </div>
+
+              <div class="signing-notice">
+                <strong>Note on Windows SmartScreen</strong>
+                <p>
+                  Windows installers are not yet signed with an Authenticode publisher certificate.
+                  SmartScreen may show an “Unknown publisher” warning on first launch — choose
+                  <strong>More info → Run anyway</strong> after verifying the download came from
+                  <code>github.com/di-huynh-dev/forktail</code>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Linux panel -->
+            <div id="os-panel-linux" class="download-panel" role="tabpanel" aria-labelledby="os-tab-linux" data-os-panel="linux">
+              <h3 class="panel-heading">Linux</h3>
+              <div class="command-card">
+                <div class="command-head">
+                  <strong>Quick install AppImage (Linux x64)</strong>
+                  <a href="https://github.com/di-huynh-dev/forktail/blob/main/install.sh" rel="noopener">
+                    View install.sh
+                  </a>
+                </div>
+                <div class="command-line">
+                  <code>curl -fsSL https://raw.githubusercontent.com/di-huynh-dev/forktail/main/install.sh | sh</code>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    data-copy-command="curl -fsSL https://raw.githubusercontent.com/di-huynh-dev/forktail/main/install.sh | sh"
+                  >Copy</button>
+                </div>
+                <p class="command-note">
+                  Downloads the latest x86_64 AppImage into <code>~/.local/bin/forktail</code>.
+                </p>
+              </div>
+
+              <div class="asset-grid">
+                <div class="asset-card" data-asset-key="linuxDeb">
+                  <div>
+                    <div class="asset-title">
+                      <strong>Debian / Ubuntu (.deb)</strong>
+                      <span class="asset-size" data-asset-size>—</span>
+                    </div>
+                    <p class="asset-file" data-asset-file>—</p>
+                  </div>
+                  <p class="asset-desc">Native package for Debian, Ubuntu, Pop!_OS, Mint (x64).</p>
+                  <a
+                    class="btn btn-primary btn-sm"
+                    data-asset-link
+                    href="https://github.com/di-huynh-dev/forktail/releases"
+                  >Download</a>
+                </div>
+
+                <div class="asset-card" data-asset-key="linuxRpm">
+                  <div>
+                    <div class="asset-title">
+                      <strong>Fedora / RHEL (.rpm)</strong>
+                      <span class="asset-size" data-asset-size>—</span>
+                    </div>
+                    <p class="asset-file" data-asset-file>—</p>
+                  </div>
+                  <p class="asset-desc">Native package for Fedora, RHEL, Rocky, openSUSE (x64).</p>
+                  <a
+                    class="btn btn-sm"
+                    data-asset-link
+                    href="https://github.com/di-huynh-dev/forktail/releases"
+                  >Download</a>
+                </div>
+
+                <div class="asset-card" data-asset-key="linuxAppImage">
+                  <div>
+                    <div class="asset-title">
+                      <strong>Portable AppImage</strong>
+                      <span class="asset-size" data-asset-size>—</span>
+                    </div>
+                    <p class="asset-file" data-asset-file>—</p>
+                  </div>
+                  <p class="asset-desc">Self-contained Linux x64 bundle with runtime libraries.</p>
+                  <a
+                    class="btn btn-sm"
+                    data-asset-link
+                    href="https://github.com/di-huynh-dev/forktail/releases"
+                  >Download</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="download-footer">
+              <span>Want checksums, older versions, or source archives?</span>
+              <div>
+                <a href="https://github.com/di-huynh-dev/forktail/releases" rel="noopener">All releases on GitHub</a>
+                <span> · </span>
+                <a href="https://github.com/di-huynh-dev/forktail/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+                <span> · </span>
+                <a href="https://github.com/di-huynh-dev/forktail#build-from-source" rel="noopener">Build from source</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Releases / What's New -->
+      <section id="changelog" class="section section-border release-only">
+        <div class="container">
+          <div class="section-header-row">
+            <div class="section-header">
+              <h2>What’s new in Forktail</h2>
+              <p>Latest shipped releases, synced automatically from the changelog.</p>
+            </div>
+            <a
+              class="btn btn-ghost btn-sm"
+              href="https://github.com/di-huynh-dev/forktail/blob/main/CHANGELOG.md"
+              rel="noopener"
+            >Full changelog</a>
+          </div>
+
+          <div class="releases-grid">
+            <!-- AUTO:RECENT_RELEASES:START -->
+            <!-- AUTO:RECENT_RELEASES:END -->
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="section section-border">
+        <div class="container">
+          <div class="section-header">
+            <h2>Frequently asked questions</h2>
+          </div>
+
+          <div class="faq-list">
+            <div class="faq-item">
+              <h3>Does Forktail use Electron?</h3>
+              <p>
+                No. Forktail is built with Tauri 2 and Rust using the operating system’s native
+                webview instead of bundling Chromium. Desktop installers are 3.9–6.0 MB on macOS,
+                Windows, and Linux (<code>.deb</code>/<code>.rpm</code>).
+              </p>
+            </div>
+            <div class="faq-item">
+              <h3>How does Forktail compare to GitKraken, Fork, Sourcetree, or GitHub Desktop?</h3>
+              <p>
+                Forktail is 100% free and open source (GPL-3.0) with no account, subscription, or
+                telemetry. It works with GitHub, GitLab, Bitbucket, and self-hosted Git remotes
+                while adding reusable Workflows, line-level staging, a built-in A/B conflict
+                resolver, and GitHub Actions &amp; GitLab pipelines. See the <a href="./compare/">full comparison</a>.
+              </p>
+            </div>
+            <div class="faq-item">
+              <h3>Why is Forktail free and open source?</h3>
+              <p>
+                Forktail is licensed under <a href="https://github.com/di-huynh-dev/forktail/blob/main/LICENSE" rel="noopener">GPL-3.0</a>.
+                You can inspect the full Rust and TypeScript source code, build it yourself, and
+                contribute improvements on GitHub.
+              </p>
+            </div>
+            <div class="faq-item">
+              <h3>Does Forktail collect telemetry or require an account?</h3>
+              <p>
+                No. Forktail works completely locally with your existing <code>git</code> CLI and OS
+                credential store. Optional integrations (GitHub Actions via <code>gh</code>, GitLab
+                via <code>glab</code>, or AI providers) only run when you explicitly configure them.
+              </p>
+            </div>
+            <div class="faq-item">
+              <h3>Why do macOS or Windows show a warning on first launch?</h3>
+              <p>
+                Official Apple Developer ID notarization and Windows Authenticode certificates carry
+                annual signing fees not yet configured for this open-source project. All releases
+                are built transparently in
+                <a href="https://github.com/di-huynh-dev/forktail/actions/workflows/release.yml" rel="noopener">GitHub Actions</a>
+                directly from tagged source commits.
+              </p>
+            </div>
+            <div class="faq-item">
+              <h3>How do updates work after installation?</h3>
+              <p>Automatic updates are disabled in source builds.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Forktail — Open-source desktop Git client (GPL-3.0)</span>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="./compare/">Compare</a>
+          <a href="https://github.com/di-huynh-dev/forktail" rel="noopener">GitHub</a>
+          <a href="https://github.com/di-huynh-dev/forktail/releases" rel="noopener">Releases</a>
+          <a href="https://github.com/di-huynh-dev/forktail/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+          <a href="https://github.com/di-huynh-dev/forktail/blob/main/CONTRIBUTING.md" rel="noopener">Contributing</a>
+          <a href="https://github.com/di-huynh-dev/forktail/blob/main/SECURITY.md" rel="noopener">Security</a>
+          <a href="./llms.txt">llms.txt</a>
+          <a href="./it/" hreflang="it">Italiano</a>
+        </nav>
+      </div>
+    </footer>
+
+<script type="module" src="./app.js"></script>
+  </body>
+</html>
