@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "@/libs/tauri/tauri-core";
 
 // The apps Forktail hands files and folders to. Each setting is a program, optionally
 // followed by arguments ("code -n"); on macOS an app name like "iTerm" works too.

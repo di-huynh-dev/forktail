@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import settingsApi from "../services/api";
 import { isActiveGitAccount, type GitAccount, type RepositoryGitAccount } from "../utils/git-accounts";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -12,7 +12,7 @@ export default function GitAccountSettings({ accounts, current, onChange }: { ac
   const [error, setError] = useState("");
   async function chooseKey() {
     try {
-      const path = await invoke<string | null>("select_ssh_key", { language });
+      const path = await settingsApi.selectSshKey({ language });
       if (path) setDraft((value) => value ? { ...value, sshKeyPath: path } : null);
     } catch (cause) { setError(String(cause)); }
   }

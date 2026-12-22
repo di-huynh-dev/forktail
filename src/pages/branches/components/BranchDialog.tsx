@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import type { BranchWorktree } from "./BranchWorktreeDialog";
+import branchesApi from "../services/api";
 import { blockedByLocalChanges, type BlockedCheckout } from "./CheckoutStashDialog";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -9,6 +8,7 @@ import { fuzzyMatch } from "@/core/utils/fuzzy";
 import { modifierKey } from "@/core/utils/keyboard";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import type { GitRef, ResetMode } from "@/core/types/git.types";
+import type { BranchWorktree, ResetPreview } from "../types/branches.types";
 
 export type BranchRequest = { action: "create" | "checkout" | "rename" | "tag" | "reset"; kind: string; name: string; mode?: ResetMode };
 type Action = BranchRequest["action"];
@@ -17,7 +17,6 @@ type Choice = { kind: string; name: string; current?: boolean };
 const labels: Record<Action, string> = { create: "branch.create", checkout: "branch.checkoutTitle", rename: "branch.rename", tag: "tag.create", reset: "reset.toCommit" };
 const icons: Record<Action, string> = { create: "plus", checkout: "git-branch", rename: "square-pen", tag: "tag", reset: "undo-2" };
 const resetModes = { soft: ["Soft", "reset.softHint"], mixed: ["Mixed", "reset.mixedHint"], hard: ["Hard", "reset.hardHint"] } as const;
-type ResetPreview = { from: string | null; to: string; leaving: number; arriving: number };
 const keyOf = (choice: Choice) => `${choice.kind}:${choice.name}`;
 const laneOf = (choice: Choice) => choice.kind === "local" ? `var(--lane-${branchColorIndex(choice.name)})` : choice.kind === "remote" ? `var(--lane-${branchColorIndex(remoteBranchName(choice.name))})` : "var(--lane-muted)";
 
@@ -51,7 +50,7 @@ export default function BranchDialog({ request, references, repositoryPath, busy
   useEffect(() => {
     if (request.action !== "reset") return;
     let current = true;
-    invoke<ResetPreview>("repository_reset_preview", { path: repositoryPath, target: request.name }).then((value) => { if (current) setResetPreview(value); }).catch(() => {});
+    branchesApi.resetPreview({ path: repositoryPath, target: request.name }).then((value) => { if (current) setResetPreview(value); }).catch(() => {});
     return () => { current = false; };
   }, [repositoryPath, request]);
   useEffect(() => { document.getElementById(`${listId}-${source}`)?.scrollIntoView({ block: "nearest" }); }, [listId, source]);
@@ -77,7 +76,7 @@ export default function BranchDialog({ request, references, repositoryPath, busy
       operation.current = true; onBusyChange(true); setError("");
       try {
         // Choosing Hard and pressing the danger button is the confirmation the backend asks for.
-        await invoke("repository_branch", { path: repositoryPath, action, kind, name: reference, newName: name, confirmed: danger });
+        await branchesApi.run({ path: repositoryPath, action, kind, name: reference, newName: name, confirmed: danger });
         if (action !== "rename" && action !== "tag") onCheckout();
         onClose();
       } catch (cause) {
@@ -85,7 +84,7 @@ export default function BranchDialog({ request, references, repositoryPath, busy
           onClose(); onLocalChanges({ label: action === "create" ? name : subject, request: { action, kind, name: reference, newName: name } });
           return;
         }
-        const worktree = action === "checkout" && kind === "local" && onBranchInWorktree ? await invoke<BranchWorktree | null>("repository_branch_worktree", { path: repositoryPath, name: reference }).catch(() => null) : null;
+        const worktree = action === "checkout" && kind === "local" && onBranchInWorktree ? await branchesApi.worktreeOf({ path: repositoryPath, name: reference }).catch(() => null) : null;
         if (worktree) { onClose(); onBranchInWorktree!(reference, worktree); }
         else setError(String(cause));
       }

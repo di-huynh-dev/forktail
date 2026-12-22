@@ -1,11 +1,10 @@
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import "@/core/components/dialog/RepositoryDialogs.css";
+import type { PullResult } from "@/core/types/git.types";
 
 type PullRequest = { branch: string; remote: string | null; targetBranch: string | null; mode: string };
-type PullResult = { status: "completed" | "conflicts"; message: string };
-type Confirmation = { status: "confirmation"; confirmation: { local: string; upstream: string } };
 
 export function usePull(path: string) {
   const { t } = useI18n();
@@ -28,13 +27,13 @@ export function usePull(path: string) {
   }, [choice, path]);
 
   async function runPull(request: PullRequest): Promise<PullResult | null> {
-    const result = await invoke<PullResult | Confirmation>("repository_pull", { path, ...request });
+    const result = await gitApi.pull({ path, ...request });
     if (result.status !== "confirmation") return result;
     if (active.current !== path) return null;
     const mode = await new Promise<string>((resolve) => setChoice({ resolve }));
     setChoice(null);
     if (mode !== "merge" && mode !== "rebase") return null;
-    return invoke<PullResult>("repository_pull", { path, ...request, mode, confirmed: result.confirmation });
+    return await gitApi.pull({ path, ...request, mode, confirmed: result.confirmation }) as PullResult;
   }
 
   const pullDialog = choice && <dialog key={path} ref={dialog} className="git-dialog" aria-labelledby={title}

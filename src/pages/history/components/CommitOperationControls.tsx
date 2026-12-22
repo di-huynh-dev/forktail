@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { requestUndo } from "@/core/components/undo/UndoControls";
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import historyApi from "../services/api";
 import { fuzzyMatch } from "@/core/utils/fuzzy";
 import { branchColorIndex, remoteBranchName } from "@/core/git/graph";
 import { nextItemIndex } from "@/core/utils/keyboard";
@@ -10,12 +11,10 @@ import { showToast } from "@/core/components/feedback/Toasts";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import type { Commit } from "@/core/types/git.types";
+import type { CommitOperationKind, CommitOperationState, RebaseAction } from "../types/history.types";
 
-export type CommitOperationKind = "cherry-pick" | "revert" | "rebase" | "merge";
-export type CommitOperationState = { kind: CommitOperationKind | null; active: boolean; conflicts: number; detail: string; source?: string | null; target?: string | null };
 export type MergeSource = { ref: string; name: string; remote: boolean };
 /** What the interactive rebase does with each commit. */
-export type RebaseAction = "pick" | "squash" | "drop";
 const rebaseActions: RebaseAction[] = ["pick", "squash", "drop"];
 type Request = { kind: CommitOperationKind; commits: Commit[]; head: string; branch: string; onto?: string; interactive?: boolean; sources?: MergeSource[]; actions?: Record<string, RebaseAction>;
   /** Rebase only: commits already on a remote, where they are, local changes, and whether it was opened to drop commits. */
@@ -184,7 +183,7 @@ export default function useCommitOperation({ repositoryPath, refreshRevision, ba
   useEffect(() => {
     if (bare) { setChecking(false); return; }
     let active = true; setChecking(true);
-    invoke<CommitOperationState>("repository_commit_operation", { path: repositoryPath, action: "status", kind: "cherry-pick", mainline: null, ids: [], expectedHead: "", expectedBranch: "", onto: null, interactive: false })
+    historyApi.commitOperation({ path: repositoryPath, action: "status", kind: "cherry-pick", mainline: null, ids: [], expectedHead: "", expectedBranch: "", onto: null, interactive: false })
       .then((value) => { if (active) setState(value); })
       .catch((cause) => { if (active) { setState(null); showToast({ error: true, title: t("operation.statusUnavailable"), text: String(cause) }); } })
       .finally(() => { if (active) setChecking(false); });
@@ -197,7 +196,7 @@ export default function useCommitOperation({ repositoryPath, refreshRevision, ba
     const kind = req?.kind ?? state?.kind ?? "cherry-pick";
     operation.current = true; onBusyChange(true); setError("");
     try {
-      const result = await invoke<CommitOperationState>("repository_commit_operation", { path: repositoryPath, action, kind, mainline, ids: (commits ?? req?.commits)?.map((commit) => commit.id) ?? [], expectedHead: req?.head ?? "", expectedBranch: req?.branch ?? "", onto: onto ?? req?.onto ?? null, interactive: req?.interactive ?? false, actions: actions ?? null });
+      const result = await historyApi.commitOperation({ path: repositoryPath, action, kind, mainline, ids: (commits ?? req?.commits)?.map((commit) => commit.id) ?? [], expectedHead: req?.head ?? "", expectedBranch: req?.branch ?? "", onto: onto ?? req?.onto ?? null, interactive: req?.interactive ?? false, actions: actions ?? null });
       setState(result); setRequest(null);
       if (!result.active && result.detail) fail(kind, result.detail);
       else if (!result.active) showToast({ text: kind === "merge" ? action === "abort" ? t("merge.aborted") : action === "fast-forward" ? t("merge.fastForwardCompleted") : t("merge.completed") : kind === "rebase" ? action === "abort" ? t("rebase.aborted") : t("rebase.completed") : kind === "revert"
@@ -224,7 +223,7 @@ export default function useCommitOperation({ repositoryPath, refreshRevision, ba
     if (!req || operation.current || busy) return;
     operation.current = true; onBusyChange(true); setError("");
     try {
-      await invoke("repository_stash_create", { path: repositoryPath, message: t("rebase.beforeRebasing", { branch: req.branch }), paths: null });
+      await gitApi.createStash({ path: repositoryPath, message: t("rebase.beforeRebasing", { branch: req.branch }), paths: null });
     } catch (cause) { setError(String(cause)); operation.current = false; onBusyChange(false); onRefresh(); return; }
     operation.current = false; onBusyChange(false);
     showToast({ text: t("rebase.changesStashed") });
@@ -234,7 +233,7 @@ export default function useCommitOperation({ repositoryPath, refreshRevision, ba
     if (operation.current || busy) return;
     operation.current = true; onBusyChange(true); setError("");
     try {
-      await invoke("repository_stash_create", { path: repositoryPath, message: t("merge.beforeMerging", { source: shortRef(req.onto ?? "") }), paths: null });
+      await gitApi.createStash({ path: repositoryPath, message: t("merge.beforeMerging", { source: shortRef(req.onto ?? "") }), paths: null });
     } catch (cause) { setError(String(cause)); operation.current = false; onBusyChange(false); onRefresh(); return; }
     operation.current = false; onBusyChange(false); setBlocked(null); setRequest(null);
     showToast({ text: t("merge.changesStashed") });
@@ -264,7 +263,7 @@ export default function useCommitOperation({ repositoryPath, refreshRevision, ba
       if (operation.current || busy || checking || !state || state.active || !head || !branch) return;
       setError(""); onBusyChange(true);
       try {
-        const preview = await invoke<{ branch: string; head: string; onto: string; commits: { id: string; subject: string; published: boolean }[]; publishedOn: string | null; dirty: boolean }>("repository_rebase_preview", { path: repositoryPath, onto });
+        const preview = await historyApi.rebasePreview({ path: repositoryPath, onto });
         setRequest({ kind: "rebase", branch: preview.branch, head: preview.head, onto: preview.onto, interactive, commits: preview.commits.map(({ id, subject }) => ({ id, subject, parents: [], author: "", timestamp: 0 })), actions: Object.fromEntries(drop.map((id) => [id, "drop" as const])),
           published: Object.fromEntries(preview.commits.map((commit) => [commit.id, commit.published])), publishedOn: preview.publishedOn, dirty: preview.dirty, dropping: drop.length > 0 });
       } catch (cause) { fail("rebase", String(cause)); }

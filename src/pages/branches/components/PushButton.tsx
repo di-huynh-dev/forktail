@@ -1,22 +1,20 @@
 import { usePull } from "../hooks/use-pull";
 import { useI18n } from "@/core/i18n/i18n";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { gitPreferences } from "@/core/preferences/git-preferences";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./PushButton.css";
+import type { PushInfo, Rejection, RemoteCommit } from "../types/branches.types";
 
-type PushInfo = { branch: string; remotes: string[]; defaultRemote: string | null; upstreamRemote: string | null; upstreamBranch: string | null };
 const targetFor = (info: PushInfo, remote: string) => info.upstreamRemote === remote ? info.upstreamBranch ?? info.branch : info.branch;
 export function configuredDestination(info: PushInfo) {
   return info.defaultRemote && info.defaultRemote === info.upstreamRemote && info.upstreamBranch && info.remotes.includes(info.defaultRemote)
     ? { remote: info.defaultRemote, branch: info.upstreamBranch } : null;
 }
 
-type RemoteCommit = { sha: string; shortSha: string; subject: string; author: string };
-type Rejection = { expected: string | null; incoming: number; commits: RemoteCommit[]; outgoing: number };
 type Attempt = { source: PushInfo; remote: string; target: string; upstream: boolean };
 type ForcePush = Attempt & { expected: string; lost: number; commits: RemoteCommit[] };
 type RejectedPush = Attempt & Rejection & { expected: string; detail: string };
@@ -116,7 +114,7 @@ export default function PushButton({ count, published, repositoryPath, refreshRe
     if (operation.current) return;
     let active = true;
     setLoading(true);
-    invoke<PushInfo>("repository_push_info", { path: repositoryPath })
+    branchesApi.pushInfo({ path: repositoryPath })
       .then((result) => { if (active && !operation.current) setInfo(result); })
       .catch(() => { if (active && !operation.current) setInfo(null); })
       .finally(() => { if (active && !operation.current) setLoading(false); });
@@ -140,13 +138,13 @@ export default function PushButton({ count, published, repositoryPath, refreshRe
   async function send(source: PushInfo, selectedRemote: string, target: string, upstream: boolean) {
     setPending(true); setError(""); setMessage("");
     try {
-      await invoke<void>("repository_push", { path: repositoryPath, branch: source.branch, remote: selectedRemote, targetBranch: target, setUpstream: upstream, skipHooks: gitPreferences().skipHooks });
+      await branchesApi.push({ path: repositoryPath, branch: source.branch, remote: selectedRemote, targetBranch: target, setUpstream: upstream, skipHooks: gitPreferences().skipHooks });
       setMessage(t("push.completed", { branch: source.branch, remote: selectedRemote, target }));
       closeSetup();
     } catch (cause) {
       const text = String(cause);
       // The remote has work this branch lacks: show whose, fetched now, instead of git's hints.
-      const rejection = rejectedByRemoteWork.test(text) ? await invoke<Rejection>("repository_push_rejection", { path: repositoryPath, remote: selectedRemote, targetBranch: target, refresh: true }).catch(() => null) : null;
+      const rejection = rejectedByRemoteWork.test(text) ? await branchesApi.pushRejection({ path: repositoryPath, remote: selectedRemote, targetBranch: target, refresh: true }).catch(() => null) : null;
       if (rejection?.expected && rejection.incoming > 0) setRejected({ source, remote: selectedRemote, target, upstream, ...rejection, expected: rejection.expected, detail: text });
       else setError(text);
     }
@@ -176,7 +174,7 @@ export default function PushButton({ count, published, repositoryPath, refreshRe
     operation.current = true;
     onBusyChange(true); setPending(true);
     try {
-      await invoke<void>("repository_force_push", { path: repositoryPath, branch: request.source.branch, remote: request.remote, targetBranch: request.target, setUpstream: request.upstream, expected: request.expected, confirmed: true, skipHooks: gitPreferences().skipHooks });
+      await branchesApi.forcePush({ path: repositoryPath, branch: request.source.branch, remote: request.remote, targetBranch: request.target, setUpstream: request.upstream, expected: request.expected, confirmed: true, skipHooks: gitPreferences().skipHooks });
       setMessage(t("push.force.completed", { branch: request.source.branch, remote: request.remote, target: request.target }));
       closeSetup();
     } catch (cause) { setError(String(cause)); }
@@ -190,7 +188,7 @@ export default function PushButton({ count, published, repositoryPath, refreshRe
     const id = ++request.current;
     setError(""); setMessage(""); setLoading(true);
     try {
-      const result = await invoke<PushInfo>("repository_push_info", { path: repositoryPath });
+      const result = await branchesApi.pushInfo({ path: repositoryPath });
       if (id !== request.current) return;
       setInfo(result);
       const current = configuredDestination(result);

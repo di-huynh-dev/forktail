@@ -3,8 +3,8 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { decodeMessage, useI18n } from "@/core/i18n/i18n";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "@/core/components/feedback/ConfirmDialog.css";
+import type { CheckoutRequest } from "../types/branches.types";
 
-export type CheckoutRequest = { action: "checkout" | "create"; kind: string; name: string; newName: string };
 export type BlockedCheckout = { label: string; request: CheckoutRequest };
 
 // The backend recognises Git's refusal in the C locale and reports it with this message.

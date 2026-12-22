@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { requestUndo } from "@/core/components/undo/UndoControls";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "@/core/utils/zoom";
@@ -11,11 +11,10 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import type { History } from "@/core/types/git.types";
+import type { TagDetails, TagRemotes } from "../types/branches.types";
 
 // Tags: create, annotate, push, delete and reveal in the graph.
 export type TagRequest = { action: "create"; commit: string } | { action: "edit"; name: string } | { action: "push"; name: string | null } | { action: "delete"; name: string };
-type TagDetails = { name: string; target: string; annotated: boolean; message: string; tagger: string | null; date: number | null };
-type TagRemotes = { remotes: string[]; defaultRemote: string | null };
 type DialogProps = { repositoryPath: string; busy: boolean; operation: { current: boolean }; onBusyChange: (busy: boolean) => void; onClose: () => void; onRefresh: () => void };
 
 // Runs one tag operation behind the shared guard, so it never overlaps another Git operation from the UI.
@@ -55,7 +54,7 @@ export function TagDialog({ request, ...props }: DialogProps & { request: { acti
   useEffect(() => {
     if (!editing) return;
     let current = true;
-    invoke<TagDetails>("repository_tag", { path: props.repositoryPath, name: request.name })
+    branchesApi.tag({ path: props.repositoryPath, name: request.name })
       .then((result) => { if (current) { setDetails(result); setText(result.message); } }, (cause) => { if (current) setError(String(cause)); });
     return () => { current = false; };
   }, []);
@@ -63,7 +62,7 @@ export function TagDialog({ request, ...props }: DialogProps & { request: { acti
   const title = !editing ? t("tag.create") : details?.annotated === false ? t("tag.annotateTitle", { name }) : t("tag.editMessageTitle", { name });
   const submit = () => guarded(props, setError, async () => {
     if (!commit) return;
-    await invoke("repository_create_tag", { path: props.repositoryPath, commit, name: name.trim(), message: annotated ? text : "", replace: editing });
+    await branchesApi.createTag({ path: props.repositoryPath, commit, name: name.trim(), message: annotated ? text : "", replace: editing });
     showToast({ text: t(editing ? "tag.messageSaved" : "tag.created", { name: name.trim() }), action: { label: "undo.undo", run: () => requestUndo(props.repositoryPath, editing ? "tag-edit" : "tag") } });
   });
   return <dialog {...modal} className="git-dialog tag-dialog" aria-labelledby={titleId}>
@@ -89,7 +88,7 @@ function useRemotes(repositoryPath: string, setError: (error: string) => void) {
   const [remotes, setRemotes] = useState<TagRemotes | null>(null);
   useEffect(() => {
     let current = true;
-    invoke<TagRemotes>("repository_tag_remotes", { path: repositoryPath }).then((result) => { if (current) setRemotes(result); }, (cause) => { if (current) setError(String(cause)); });
+    branchesApi.tagRemotes({ path: repositoryPath }).then((result) => { if (current) setRemotes(result); }, (cause) => { if (current) setError(String(cause)); });
     return () => { current = false; };
   }, [repositoryPath]);
   return remotes;
@@ -106,7 +105,7 @@ export function PushTagsDialog({ name, count, ...props }: DialogProps & { name: 
   const [force, setForce] = useState(false);
   useEffect(() => { if (remotes?.defaultRemote) setRemote(remotes.defaultRemote); }, [remotes]);
   const submit = () => guarded(props, setError, async () => {
-    await invoke("repository_push_tags", { path: props.repositoryPath, remote, names: all || !name ? [] : [name], force, skipHooks: gitPreferences().skipHooks });
+    await branchesApi.pushTags({ path: props.repositoryPath, remote, names: all || !name ? [] : [name], force, skipHooks: gitPreferences().skipHooks });
     showToast({ text: all || !name ? t("tag.push.done", { remote }) : t("tag.push.doneOne", { name, remote }) });
   });
   return <dialog {...modal} className="git-dialog tag-dialog" aria-labelledby={titleId}>
@@ -139,7 +138,7 @@ export function DeleteTagDialog({ name, target, ...props }: DialogProps & { name
   const list = remotes?.remotes ?? [];
   const chosen = scope === "local" ? [] : scope === "all" ? list : [remote];
   const submit = () => guarded(props, setError, async () => {
-    await invoke("repository_delete_tag", { path: props.repositoryPath, name, remotes: chosen, confirmed: true });
+    await branchesApi.deleteTag({ path: props.repositoryPath, name, remotes: chosen, confirmed: true });
     showToast({ text: t("tag.delete.done", { name }) });
   });
   const option = (value: typeof scope, label: string, hint: ReactNode) => <label className={`reset-mode${value === "local" ? "" : " is-danger"}`}><input type="radio" name="tag-delete-scope" checked={scope === value} onChange={() => setScope(value)} /><span><strong>{label}</strong><small>{hint}</small></span></label>;

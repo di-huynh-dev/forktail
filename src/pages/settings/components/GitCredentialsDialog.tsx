@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import settingsApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { setCredentialPrompt, type CredentialRequest } from "@/libs/tauri/git-credentials";
@@ -39,7 +39,7 @@ function CredentialsForm({ request, onDone }: { request: CredentialRequest; onDo
     <form aria-busy={busy} onSubmit={async (event) => {
       event.preventDefault(); if (busy || !username || !password) return;
       setBusy(true); setError("");
-      try { await invoke("git_credentials_save", { origin: request.origin, username, password, remember }); onDone(true); }
+      try { await settingsApi.saveCredential({ origin: request.origin, username, password, remember }); onDone(true); }
       catch (cause) { setError(String(cause)); setBusy(false); }
     }}>
       <header className="dialog-header"><span className="dialog-glyph"><Icon name="lock" size={14} /></span><div>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import pipelinesApi from "../services/api";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -17,7 +18,7 @@ import { branchColorIndex } from "@/core/git/graph";
 import { nextItemIndex } from "@/core/utils/keyboard";
 import { activeStatus, canCancelPipeline, canRetryPipeline, createGitLabQueue, formatPipelineDuration, jobAction, gitLabError, gitlabNotificationPreferences, newPipelinePageUrl, normalizeInstance, pipelineStatuses, pipelineStatusKey, pollDelay, safeGitLabUrl, uncertainWrite, validVariables, type GitLabError, type GitLabNotificationPreferences, type JobAction, type JobLog, type PipelineJob, type GitLabProject, type GitLabRemote, type GitLabTarget, type Pipeline, type PipelineDetail, type PipelinePage, type PipelineVariable } from "@/core/gitlab/gitlab";
 import { updateGitLabPreferences, useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import { gitHubError, type GitHubRemote, type GitHubUser } from "../utils/github";
+import { gitHubError, type GitHubRemote } from "../utils/github";
 import { updateGitHubPreferences, useGitHubPreferences } from "../utils/github-preferences";
 import { setPreferredPipelineSettingsProvider } from "./PipelineSettings";
 import { ProviderBadge, type PipelineProvider, type UnifiedRemote } from "./PipelineShared";
@@ -25,7 +26,7 @@ import { isPipelineWatched, requestNotificationPermission, syncObservedPipelineD
 import { sortTagNames } from "@/core/git/tag-order";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./GitLab.css";
-import type { GitRef, PullInfo } from "@/core/types/git.types";
+import type { GitRef } from "@/core/types/git.types";
 
 const selectionStorageKey = "forktail.pipelineSelection";
 function readSavedSelection(repositoryPath: string): { provider: PipelineProvider; remote: string } | null {
@@ -108,7 +109,7 @@ function NewPipeline({ repositoryPath, remote, refs, branch, busy, error, projec
   useEffect(() => {
     // Default to the current branch's upstream when it lives on the GitLab remote (it may differ from the local name).
     let current = true;
-    invoke<PullInfo>("repository_pull_info", { path: repositoryPath }).then((info) => {
+    gitApi.pullInfo({ path: repositoryPath }).then((info) => {
       const upstream = info.upstreamRemote === remote ? info.upstreamBranch : null;
       if (current && !picked.current && upstream && refs.some((ref) => !ref.tag && ref.name === upstream)) setSelected(`branch:${upstream}`);
     }).catch(() => undefined);
@@ -361,8 +362,8 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
     if (!visible) return;
     let current = true;
     Promise.allSettled([
-      invoke<GitLabRemote[]>("gitlab_remotes", { path: repositoryPath, instances: JSON.parse(instancesKey) }),
-      invoke<GitHubRemote[]>("github_remotes", { path: repositoryPath, instances: JSON.parse(ghInstancesKey) }),
+      gitApi.gitlabRemotes({ path: repositoryPath, instances: JSON.parse(instancesKey) }),
+      pipelinesApi.githubRemotes({ path: repositoryPath, instances: JSON.parse(ghInstancesKey) }),
     ]).then(([glRes, ghRes]) => {
       if (!current) return;
       if (glRes.status === "fulfilled") setRemotes(glRes.value);
@@ -492,8 +493,8 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
       const listDue = forced || listed?.key !== listKey || listed.tick !== tick || Date.now() - listed.updated.getTime() >= pollDelay(listed.page.items.some((p) => activeStatus(p.status)));
       // Each call starts a glab process: independent ones run together, and the list shows before the jobs arrive.
       const [projectValue, page] = await Promise.all([
-        project?.key !== targetKey ? invoke<GitLabProject>("gitlab_project", { target }) : null,
-        listDue ? invoke<PipelinePage>("gitlab_pipelines", { target, pageNumber, reference, status }) : null,
+        project?.key !== targetKey ? pipelinesApi.gitlabProject({ target }) : null,
+        listDue ? pipelinesApi.gitlabPipelines({ target, pageNumber, reference, status }) : null,
       ]);
       if (!current()) return null;
       if (projectValue) setProject({ key: targetKey, value: projectValue });
@@ -516,7 +517,7 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
         else if (recent && !forced) detailResult = { key, value: recent };
         else {
           try {
-            const value = await invoke<PipelineDetail>("gitlab_pipeline_detail", { target, pipelineId: id });
+            const value = await pipelinesApi.gitlabPipelineDetail({ target, pipelineId: id });
             if (activeStatus(value.pipeline.status)) finishedDetails.current.delete(key); else setBoundedDetails(finishedDetails.current, key, value);
             lastDetail.current = { key, tick, value };
             detailResult = { key, value };
@@ -532,7 +533,7 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
         if (cached && !forced) logResult = { key, value: cached, error: null };
         else {
           try {
-            const value = await invoke<JobLog>("gitlab_job_log", { target, jobId: logJob.id });
+            const value = await pipelinesApi.gitlabJobLog({ target, jobId: logJob.id });
             if (!activeStatus(job.status)) setBoundedLogs(finishedLogs.current, key, value);
             logResult = { key, value, error: null };
           } catch (cause) { logResult = { key, value: null, error: gitLabError(cause) }; }
@@ -624,7 +625,7 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
     if (writing.current || readBusy || !targetKey || (action === "create" && uncertain)) return;
     writing.current = true; setWriteBusy(true); setError(null); setActionError(null);
     try {
-      const result = await invoke<Pipeline>("gitlab_pipeline_action", { target: JSON.parse(targetKey), action, pipelineId, reference: ref, variables });
+      const result = await pipelinesApi.gitlabPipelineAction({ target: JSON.parse(targetKey), action, pipelineId, reference: ref, variables });
       if (!mounted.current) return;
       finishedDetails.current.delete(`${targetKey}|${result.id}`);
       setNewPipeline(false); setCancel(null);
@@ -661,7 +662,7 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
     const pipelineId = selected;
     writing.current = true; setWriteBusy(true); setError(null); setActionError(null);
     try {
-      const result = await invoke<PipelineJob>("gitlab_job_action", { target: JSON.parse(targetKey), action, jobId: job.id });
+      const result = await pipelinesApi.gitlabJobAction({ target: JSON.parse(targetKey), action, jobId: job.id });
       if (!mounted.current) return;
       finishedDetails.current.delete(`${targetKey}|${pipelineId}`);
       finishedLogs.current.delete(`${targetKey}|${job.id}`);
@@ -847,7 +848,7 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
         ? primaryRawRemote.name
         : (activeRemote && activeRemote.provider === connectProvider ? activeRemote.name : null);
       if (connectProvider === "github") {
-        const user = await invoke<GitHubUser>("github_connection", { instance: normalized });
+        const user = await pipelinesApi.githubConnection({ instance: normalized });
         updateGitHubPreferences((value) => {
           const prevRepo = value.repositories[repositoryPath];
           const shouldBind = Boolean(remoteToBind && (!activeRemote || activeRemote.instance !== normalized));
@@ -861,7 +862,7 @@ export default function GitLabPipelines({ repositoryPath, branch, refs, visible,
           };
         });
       } else {
-        const user = await invoke<{ name: string; username: string }>("gitlab_connection", { instance: normalized });
+        const user = await pipelinesApi.gitlabConnection({ instance: normalized });
         updateGitLabPreferences((value) => {
           const prevRepo = value.repositories[repositoryPath];
           const shouldBind = Boolean(remoteToBind && (!activeRemote || activeRemote.instance !== normalized));

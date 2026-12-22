@@ -4,11 +4,12 @@ import { createPortal } from "react-dom";
 import "./CommitForm.css";
 import { isMac, modifierKey } from "@/core/utils/keyboard";
 import { Icon, WipButton } from "@/core/components/icon/WorkspaceControls";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
+import gitApi from "@/core/services/git.api";
 import { LayoutDetails, useLayoutSection } from "@/core/preferences/LayoutPreferences";
 import { defaultCommitMessagePrompt, gitPreferences, useGitPreferences } from "@/core/preferences/git-preferences";
-import CommitComposerDialog, { type ComposedCommit, type ComposeResult } from "./CommitComposerDialog";
-import type { CommitDetails } from "@/core/types/git.types";
+import CommitComposerDialog from "./CommitComposerDialog";
+import type { ComposeResult, ComposedCommit } from "../types/changes.types";
 
 const AI_MENU_WIDTH = 268;
 const AI_MENU_GAP = 6;
@@ -80,7 +81,7 @@ export default function CommitForm({ staged, unstaged = 0, conflicts, pending, l
   function stopGenerating() {
     if (!generatingRun.current) return;
     ++generation.current; generatingRun.current = false; setGenerating(false);
-    void invoke("repository_cancel_commit_message", { path: repositoryPath }).catch(() => {});
+    void changesApi.cancelCommitMessage({ path: repositoryPath }).catch(() => {});
   }
   // Stop generation when the form goes away or shows another repository.
   useEffect(() => stopGenerating, [repositoryPath]);
@@ -116,7 +117,7 @@ export default function CommitForm({ staged, unstaged = 0, conflicts, pending, l
       const preferences = gitPreferences();
       const instructions = preferences.commitMessagePrompt.trim() || defaultCommitMessagePrompt;
       const ai = { provider: preferences.aiProvider, model: preferences.aiModel, reasoning: preferences.aiReasoning };
-      const result = await invoke<{ summary: string; description: string }>("repository_generate_commit_message", { path: repositoryPath, instructions, amend: !!amendHead, ai });
+      const result = await changesApi.generateCommitMessage({ path: repositoryPath, instructions, amend: !!amendHead, ai });
       if (id !== generation.current) return;
       setSummary(result.summary); setDescription(result.description);
       if (result.description) setDescriptionOpen(true);
@@ -141,7 +142,7 @@ export default function CommitForm({ staged, unstaged = 0, conflicts, pending, l
     if (!head) return;
     draft.current = { summary, description, descriptionOpen }; setLoadingMessage(true); setAmendHead(head);
     try {
-      const details = await invoke<CommitDetails>("repository_commit_details", { path: repositoryPath, commitId: head });
+      const details = await gitApi.commitDetails({ path: repositoryPath, commitId: head });
       if (id !== request.current) return;
       const body = details.message.split("\n").slice(1).join("\n").trim();
       setSummary(details.subject); setDescription(body);

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import pipelinesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import Skeleton from "@/core/components/feedback/Skeleton";
@@ -44,7 +45,7 @@ import {
   type PipelineFilter,
   type PipelineRef,
 } from "./PipelineShared";
-import type { GitRef, PullInfo } from "@/core/types/git.types";
+import type { GitRef } from "@/core/types/git.types";
 
 const MAX_FINISHED_DETAILS = 25;
 const MAX_FINISHED_LOGS = 6;
@@ -305,7 +306,7 @@ function RunWorkflowDialog({
 
   useEffect(() => {
     let current = true;
-    invoke<PullInfo>("repository_pull_info", { path: repositoryPath })
+    gitApi.pullInfo({ path: repositoryPath })
       .then((info) => {
         const upstream = info.upstreamRemote === remote ? info.upstreamBranch : null;
         if (current && !picked.current && upstream && refs.some((ref) => !ref.tag && ref.name === upstream)) {
@@ -677,10 +678,10 @@ export default function GitHubPipelines({
             || listed.tick !== tick
             || Date.now() - listed.updated.getTime() >= pollDelay(listed.page.items.some((r) => isGitHubActiveStatus(r.status, r.conclusion)));
           const [projectValue, workflowsValue, page] = await Promise.all([
-            project?.key !== targetKey ? invoke<GitHubProject>("github_project", { target }) : null,
-            workflows?.key !== targetKey ? invoke<GitHubWorkflow[]>("github_workflows", { target }).catch(() => []) : null,
+            project?.key !== targetKey ? pipelinesApi.githubProject({ target }) : null,
+            workflows?.key !== targetKey ? pipelinesApi.githubWorkflows({ target }).catch(() => []) : null,
             listDue
-              ? invoke<GitHubRunPage>("github_runs", {
+              ? pipelinesApi.githubRuns({
                   target,
                   pageNumber,
                   branch: branchParam,
@@ -716,7 +717,7 @@ export default function GitHubPipelines({
               detailResult = { key, value: recent };
             } else {
               try {
-                const value = await invoke<GitHubRunDetail>("github_run_detail", { target, runId: id });
+                const value = await pipelinesApi.githubRunDetail({ target, runId: id });
                 if (isGitHubActiveStatus(value.run.status, value.run.conclusion)) finishedDetails.current.delete(key);
                 else setBoundedDetails(finishedDetails.current, key, value);
                 lastDetail.current = { key, tick, value };
@@ -739,7 +740,7 @@ export default function GitHubPipelines({
               logResult = { key, value: null, error: null };
             } else {
               try {
-                const value = await invoke<JobLog>("github_job_log", { target, jobId: logJob.id });
+                const value = await pipelinesApi.githubJobLog({ target, jobId: logJob.id });
                 setBoundedLogs(finishedLogs.current, key, value);
                 logResult = { key, value, error: null };
               } catch (cause) {
@@ -875,7 +876,7 @@ export default function GitHubPipelines({
     setError(null);
     setActionError(null);
     try {
-      await invoke("github_run_action", {
+      await pipelinesApi.githubRunAction({
         target: JSON.parse(targetKey),
         action,
         runId: opts.runId ?? null,
@@ -939,7 +940,7 @@ export default function GitHubPipelines({
     setError(null);
     setActionError(null);
     try {
-      await invoke("github_job_action", { target: JSON.parse(targetKey), action: "rerun", jobId: job.id });
+      await pipelinesApi.githubJobAction({ target: JSON.parse(targetKey), action: "rerun", jobId: job.id });
       if (!mounted.current) return;
       finishedDetails.current.delete(`${targetKey}|${selected}`);
       finishedLogs.current.delete(`${targetKey}|${job.id}`);

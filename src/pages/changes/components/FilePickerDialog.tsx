@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { fuzzyMatch } from "@/core/utils/fuzzy";
@@ -29,7 +29,7 @@ export function FilePickerDialog({ repositoryPath, revision, title, onPick, onCl
   }, []);
   useEffect(() => {
     let active = true;
-    invoke<string[]>("repository_tracked_files", { path: repositoryPath, revision })
+    changesApi.trackedFiles({ path: repositoryPath, revision })
       .then((list) => { if (active) setFiles(list); }, (cause) => { if (active) setError(String(cause)); });
     return () => { active = false; };
   }, [repositoryPath, revision]);

@@ -2,7 +2,8 @@ import CopyButton from "@/core/components/button/CopyButton";
 import AccountAvatar from "@/core/components/avatar/AccountAvatar";
 import { useI18n } from "@/core/i18n/i18n";
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import historyApi from "../services/api";
 import { buildFileTree, type ChangedFile, type WorktreeChanges } from "@/core/git/worktree";
 import { FileViewControls, useFileView } from "@/core/preferences/FileViewPreferences";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -105,7 +106,7 @@ export default function CommitDetailsPanel({ stash = false, onStashRewritten, on
     if (!restoreFile || operation.current) return;
     operation.current = true; onBusyChange(true); setRestoring(true); setRestoreError("");
     try {
-      await invoke<WorktreeChanges>("repository_restore_files", { path: repositoryPath, commitId, paths: [restoreFile.path], overwrite: localChanges });
+      await historyApi.restoreFiles({ path: repositoryPath, commitId, paths: [restoreFile.path], overwrite: localChanges });
       showToast({ text: t("commitDetails.fileRestored", { commit: commitId.slice(0, 7) }) });
       setRestoreFile(null);
     } catch (cause) { setRestoreError(String(cause)); }
@@ -121,7 +122,7 @@ export default function CommitDetailsPanel({ stash = false, onStashRewritten, on
     if (!removeFile || operation.current) return;
     operation.current = true; onBusyChange(true); setRemoving(true); setRemoveError("");
     try {
-      const id = await invoke<string>("repository_stash_remove_file", { path: repositoryPath, id: commitId, file: removeFile.path });
+      const id = await historyApi.removeStashFile({ path: repositoryPath, id: commitId, file: removeFile.path });
       showToast({ text: t("stash.fileRemoved") });
       setRemoveFile(null);
       onStashRewritten?.(id);
@@ -134,7 +135,7 @@ export default function CommitDetailsPanel({ stash = false, onStashRewritten, on
   useEffect(() => {
     let active = true;
     setDetails(null); setError("");
-    invoke<CommitDetails>("repository_commit_details", { path: repositoryPath, commitId })
+    gitApi.commitDetails({ path: repositoryPath, commitId })
       .then((result) => { if (active) setDetails(result); })
       .catch((cause) => { if (active) setError(String(cause)); });
     return () => { active = false; };

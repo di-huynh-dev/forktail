@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isTauri } from "@tauri-apps/api/core";
+import { isTauri } from "@/libs/tauri/tauri-core";
 import BrandMark from "@/core/components/layout/BrandMark";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";

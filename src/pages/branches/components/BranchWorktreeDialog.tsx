@@ -3,8 +3,7 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "@/core/components/feedback/ConfirmDialog.css";
-
-export type BranchWorktree = { path: string; head: string; prunable: boolean; locked: boolean };
+import type { BranchWorktree } from "../types/branches.types";
 
 /** Git keeps a branch in one worktree at a time, so checking it out here offers the ways around that instead of Git's raw error. */
 export default function BranchWorktreeDialog({ name, worktree, busy, onOpen, onDetach, onPrune, onClose }: { name: string; worktree: BranchWorktree; busy: boolean; onOpen: () => void; onDetach: () => void; onPrune: () => void; onClose: () => void }) {

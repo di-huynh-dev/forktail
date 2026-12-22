@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState, type CSSProperties } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import workflowsApi from "../services/api";
 import { listen } from "@tauri-apps/api/event";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -91,8 +91,8 @@ export default function WorkflowsPanel({
     setLoading(true);
     try {
       const [list, active] = await Promise.all([
-        invoke<WorkflowDefinition[]>("workflows_list", { path: repositoryPath }),
-        invoke<WorkflowRunSnapshot | null>("workflows_active_run", { path: repositoryPath }),
+        workflowsApi.list({ path: repositoryPath }),
+        workflowsApi.activeRun({ path: repositoryPath }),
       ]);
       setWorkflows(list);
       onWorkflowsChange?.(list);
@@ -164,12 +164,12 @@ export default function WorkflowsPanel({
           runSnapshot.status === "aborted" ||
           runSnapshot.status === "failed")
       ) {
-        await invoke("workflows_clear_run", { path: repositoryPath }).catch(() => {});
+        await workflowsApi.clearRun({ path: repositoryPath }).catch(() => {});
         setRunSnapshot(null);
         onRunStateChange?.(null);
       }
       try {
-        const report = await invoke<PreflightReport>("workflows_preflight", {
+        const report = await workflowsApi.preflight({
           path: repositoryPath,
           workflowId,
           tagOverride: overrideTag ?? null,
@@ -226,7 +226,7 @@ export default function WorkflowsPanel({
     setSaving(true);
     setDraftError(null);
     try {
-      const saved = await invoke<WorkflowDefinition>("workflows_save", {
+      const saved = await workflowsApi.save({
         path: repositoryPath,
         workflow: draft,
       });
@@ -246,7 +246,7 @@ export default function WorkflowsPanel({
 
   async function toggleFavorite(wf: WorkflowDefinition) {
     try {
-      await invoke<WorkflowDefinition>("workflows_save", {
+      await workflowsApi.save({
         path: repositoryPath,
         workflow: { ...wf, favorite: !wf.favorite },
       });
@@ -258,7 +258,7 @@ export default function WorkflowsPanel({
 
   async function removeWorkflow(wf: WorkflowDefinition) {
     try {
-      await invoke("workflows_delete", { path: repositoryPath, workflowId: wf.id });
+      await workflowsApi.remove({ path: repositoryPath, workflowId: wf.id });
       await loadAll();
       showToast({ text: t("workflows.deleted", { name: wf.name }) });
     } catch (err) {
@@ -270,7 +270,7 @@ export default function WorkflowsPanel({
     if (!selectedWorkflowId) return;
     setRunBusy(true);
     try {
-      const snap = await invoke<WorkflowRunSnapshot>("workflows_run", {
+      const snap = await workflowsApi.run({
         path: repositoryPath,
         workflowId: selectedWorkflowId,
         tagOverride: preflight?.needsTagInput ? tagInput.trim() || null : null,
@@ -290,7 +290,7 @@ export default function WorkflowsPanel({
   async function resumePaused() {
     setRunBusy(true);
     try {
-      const snap = await invoke<WorkflowRunSnapshot>("workflows_resume", {
+      const snap = await workflowsApi.resume({
         path: repositoryPath,
       });
       setRunSnapshot(snap);
@@ -307,7 +307,7 @@ export default function WorkflowsPanel({
   async function retryFailed() {
     setRunBusy(true);
     try {
-      const snap = await invoke<WorkflowRunSnapshot>("workflows_retry_step", {
+      const snap = await workflowsApi.retryStep({
         path: repositoryPath,
       });
       setRunSnapshot(snap);
@@ -324,7 +324,7 @@ export default function WorkflowsPanel({
   async function abortActive() {
     setRunBusy(true);
     try {
-      const snap = await invoke<WorkflowRunSnapshot>("workflows_abort", {
+      const snap = await workflowsApi.abort({
         path: repositoryPath,
       });
       setRunSnapshot(snap);

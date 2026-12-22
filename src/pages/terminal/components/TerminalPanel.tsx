@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Channel, invoke } from "@tauri-apps/api/core";
+import terminalApi from "../services/api";
+import { Channel } from "@/libs/tauri/tauri-core";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import ResizeHandle from "@/core/components/layout/ResizeHandle";
@@ -14,9 +15,9 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import "@xterm/xterm/css/xterm.css";
 import "./TerminalPanel.css";
+import type { Output } from "../types/terminal.types";
 
 type Session = { key: number; id?: number; state: "starting" | "running" | "exited" | "error"; name?: string };
-type Output = { kind: "data"; data: number[] } | { kind: "exit" } | { kind: "error"; data: string };
 
 function TerminalSession({ path, selected, onState }: { path: string; selected: boolean; onState: (state: Session["state"], id?: number) => void }) {
   const { t } = useI18n();
@@ -44,7 +45,7 @@ function TerminalSession({ path, selected, onState }: { path: string; selected: 
     const resize = () => {
       if (!container.current?.clientWidth || !container.current.clientHeight) return;
       fit.fit();
-      if (id !== undefined && !exited) void invoke("terminal_resize", { id, cols: term.cols, rows: term.rows }).catch(report);
+      if (id !== undefined && !exited) void terminalApi.resize({ id, cols: term.cols, rows: term.rows }).catch(report);
     };
     const applyTheme = () => {
       const swatch = document.createElement("span");
@@ -82,13 +83,13 @@ function TerminalSession({ path, selected, onState }: { path: string; selected: 
         let end = Math.min(offset + 8192, data.length);
         if (end < data.length && /[\uD800-\uDBFF]/.test(data[end - 1])) end--;
         const chunk = data.slice(offset, end);
-        writes = writes.then(() => disposed || exited ? undefined : invoke<void>("terminal_write", { id, data: chunk })).catch(report);
+        writes = writes.then(() => disposed || exited ? undefined : terminalApi.write({ id: id!, data: chunk })).catch(report);
         offset = end;
       }
     };
-    void invoke<number>("terminal_open", { path, cols: term.cols, rows: term.rows, output }).then((value) => {
+    void terminalApi.open({ path, cols: term.cols, rows: term.rows, output }).then((value) => {
       id = value;
-      if (disposed) { void invoke("terminal_close", { id, confirmed: true }).catch(report); return; }
+      if (disposed) { void terminalApi.close({ id, confirmed: true }).catch(report); return; }
       setStarting(false);
       term.options.disableStdin = exited;
       notify.current(exited ? "exited" : "running", id);
@@ -103,7 +104,7 @@ function TerminalSession({ path, selected, onState }: { path: string; selected: 
     });
     const close = () => {
       disposed = true;
-      if (id !== undefined) void invoke("terminal_close", { id, confirmed: true }).catch(() => {});
+      if (id !== undefined) void terminalApi.close({ id, confirmed: true }).catch(() => {});
     };
     window.addEventListener("beforeunload", close);
     const observer = new ResizeObserver(resize);
@@ -144,7 +145,7 @@ export default function TerminalPanel({ path, visible, active, view, onViewChang
     setClosing(true);
     try {
       for (const session of targets) {
-        if (session.id !== undefined) await invoke("terminal_close", { id: session.id, confirmed: true });
+        if (session.id !== undefined) await terminalApi.close({ id: session.id, confirmed: true });
         setSessions((value) => value.filter((entry) => entry.key !== session.key));
       }
       setPendingClose(null); refresh.current();

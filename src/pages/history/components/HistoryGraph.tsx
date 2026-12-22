@@ -5,7 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { splitRefName, fittingRefs, refBadgeWidth, refsFitWidth, aheadBehind, syncText, type RefSync } from "../utils/ref-labels";
 import { onLaneVar } from "@/core/theme/themes";
 import { graphColumns, columnWidth, fitGraphColumns, readGraphColumns, columnMenuItems, readGraphColumnOrder, reorderGraphColumns, type GraphColumnId } from "../utils/graph-columns";
-import { invoke } from "@tauri-apps/api/core";
+import historyApi from "../services/api";
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "@/core/utils/zoom";
@@ -809,7 +809,7 @@ export default function HistoryGraph({ branchMenuItems, onStashAction, stashDisa
     if (!searchOpen || !hasSearch) { setResults([]); setSearching(false); setSearchError(""); return; }
     let active = true; setSearching(true); setSearchError("");
     const timer = window.setTimeout(() => {
-      invoke<Commit[]>("repository_search_commits", { path: repositoryPath, query, filters: advanced ? filters : null }).then((result) => { if (active) setResults(result); }).catch((cause) => { if (active) setSearchError(String(cause)); }).finally(() => { if (active) setSearching(false); });
+      historyApi.searchCommits({ path: repositoryPath, query, filters: advanced ? filters : null }).then((result) => { if (active) setResults(result); }).catch((cause) => { if (active) setSearchError(String(cause)); }).finally(() => { if (active) setSearching(false); });
     }, 200);
     return () => { active = false; window.clearTimeout(timer); };
   }, [repositoryPath, query, searchOpen, refreshRevision, hasSearch, advanced, filters]);
@@ -822,7 +822,7 @@ export default function HistoryGraph({ branchMenuItems, onStashAction, stashDisa
     const id = ++request.current;
     setBusy(true);
     setError("");
-    invoke<History>("repository_history", { path: repositoryPath, limit, showTags: visibility.tags, showStashes: visibility.stashes, hiddenBranches: visibility.hiddenBranches ?? [], reveal })
+    historyApi.history({ path: repositoryPath, limit, showTags: visibility.tags, showStashes: visibility.stashes, hiddenBranches: visibility.hiddenBranches ?? [], reveal })
       .then((result) => {
         if (id !== request.current) return;
         setSnapshot({ path: repositoryPath, history: result });

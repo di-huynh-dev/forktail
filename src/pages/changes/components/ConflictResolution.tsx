@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
@@ -202,7 +202,7 @@ export default function ConflictResolution({ repositoryPath, filePath, operation
   }, []);
   useEffect(() => {
     let active = true; setLoading(true); setSnapshot(null); setError("");
-    invoke<ConflictFile>("repository_conflict", { path: repositoryPath, filePath })
+    changesApi.conflict({ path: repositoryPath, filePath })
       .then((file) => { if (!active) return; setSnapshot(file); setText(file.worktree ?? ""); setChoice(file.worktree === null && !file.ours ? "ours" : file.worktree === null && !file.theirs ? "theirs" : "result"); setChoices({}); setHistory({ past: [], future: [] }); setDirty(false); setManual(false); setCurrent(1); })
       .catch((cause) => { if (active) setError(String(cause)); })
       .finally(() => { if (active) setLoading(false); });
@@ -286,7 +286,7 @@ export default function ConflictResolution({ repositoryPath, filePath, operation
     if (!snapshot || loading || pending || unresolved) return;
     setPending(true); setError("");
     try {
-      await invoke("repository_resolve_conflict", { path: repositoryPath, expected: snapshot, choice, content: text });
+      await changesApi.resolveConflict({ path: repositoryPath, expected: snapshot, choice, content: text });
       if (command && !deleted) showToast({ text: t("conflicts.lockfileRegenerateToast", { file: filePath.split("/").pop() ?? filePath, command }) });
       onResolved();
     }

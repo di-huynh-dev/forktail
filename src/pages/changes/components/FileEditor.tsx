@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
@@ -30,7 +30,7 @@ export function FileDialog({ request, repositoryPath, operation, onBusyChange, o
     if (request.action === "create") { onDraft({ path, original: null }); return; }
     operation.current = true; onBusyChange(true); setPending(true);
     try {
-      const original = await invoke<string | null>("repository_file", { path: repositoryPath, filePath: path, action: request.action === "edit" ? "read" : "delete", confirmed: request.action === "delete" });
+      const original = await changesApi.file({ path: repositoryPath, filePath: path, action: request.action === "edit" ? "read" : "delete", confirmed: request.action === "delete" });
       if (request.action === "edit") {
         if (original === null) throw new Error(t("fileEditor.contentUnavailable"));
         onDraft({ path, original });
@@ -67,7 +67,7 @@ export default function FileEditor({ draft, repositoryPath, active, operation, o
     if (pending || (draft.original !== null && !dirty)) return;
     setPending(true);
     try {
-      await invoke("repository_file", { path: repositoryPath, filePath: draft.path, action: draft.original === null ? "create" : "save", content: text, expected: draft.original });
+      await changesApi.file({ path: repositoryPath, filePath: draft.path, action: draft.original === null ? "create" : "save", content: text, expected: draft.original });
       showToast({ text: t(draft.original === null ? "fileEditor.created" : "fileEditor.saved") }); onSaved();
     } catch (cause) { showToast({ title: t("fileEditor.error.saveFailed"), text: message(String(cause)), error: true }); }
     finally { setPending(false); }

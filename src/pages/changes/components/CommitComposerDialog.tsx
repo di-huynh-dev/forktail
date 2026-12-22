@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import Skeleton from "@/core/components/feedback/Skeleton";
@@ -7,11 +7,7 @@ import { defaultCommitMessagePrompt, gitPreferences } from "@/core/preferences/g
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./CommitComposerDialog.css";
 import { StatusIcon, statusLabels } from "@/core/components/files/FileRows";
-
-export type ComposeFile = { path: string; originalPath: string | null; status: string; additions: number | null; deletions: number | null };
-export type ComposedCommit = { summary: string; description: string; files: string[] };
-type ComposePlan = { head: string | null; files: ComposeFile[]; commits: ComposedCommit[]; unassigned: string[] };
-export type ComposeResult = { commits: { id: string; summary: string }[]; error: string | null };
+import type { ComposePlan, ComposeResult, ComposedCommit } from "../types/changes.types";
 
 /** The "Not committed" bucket, selectable in the timeline like a commit. */
 const UNASSIGNED = -1;
@@ -58,7 +54,7 @@ export default function CommitComposerDialog({ repositoryPath, skipHooks, onCrea
     const preferences = gitPreferences();
     const instructions = preferences.commitMessagePrompt.trim() || defaultCommitMessagePrompt;
     const ai = { provider: preferences.aiProvider, model: preferences.aiModel, reasoning: preferences.aiReasoning };
-    invoke<ComposePlan>("repository_compose_commits", { path: repositoryPath, instructions, ai })
+    changesApi.composeCommits({ path: repositoryPath, instructions, ai })
       .then((result) => { if (id === run.current) { setPlan(result); setCommits(result.commits); setHead(result.head); } })
       .catch((cause) => { if (id === run.current) setError(String(cause)); })
       .finally(() => { if (id === run.current) setGenerating(false); });
@@ -76,7 +72,7 @@ export default function CommitComposerDialog({ repositoryPath, skipHooks, onCrea
   // Unlike an explanation, an unfinished plan is worth nothing once the dialog closes.
   const close = () => {
     if (creating) return;
-    if (generating) { ++run.current; void invoke("repository_cancel_compose_commits", { path: repositoryPath }).catch(() => {}); }
+    if (generating) { ++run.current; void changesApi.cancelComposeCommits({ path: repositoryPath }).catch(() => {}); }
     onClose();
   };
 

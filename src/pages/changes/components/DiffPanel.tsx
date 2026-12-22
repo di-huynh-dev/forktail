@@ -1,6 +1,6 @@
 import { useI18n } from "@/core/i18n/i18n";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
 import { Menu } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "@/core/utils/zoom";
@@ -13,12 +13,12 @@ import ConflictResolution from "./ConflictResolution";
 import { fileActionErrors, runFileAction, type FileAction } from "../utils/file-actions";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
-import FilePreview, { type FileContent } from "./FilePreview";
+import FilePreview from "./FilePreview";
 import FileHistoryPanel, { FileBlameView } from "./FileHistoryPanel";
 import FileFind from "./FileFind";
 import { defaultEditorPreferences, type EditorPreferences } from "@/core/preferences/editor-preferences";
+import type { FileContent, HunkAction } from "../types/changes.types";
 
-type HunkAction = "stage" | "unstage" | "discard";
 const emptySyntax: HighlightedDiff = { old: new Map(), new: new Map() };
 const groupLabels = { staged: "changes.group.staged", unstaged: "changes.group.unstaged", conflicts: "changes.group.conflicts" };
 function CodeText({ line, side, syntax }: { line: DiffLine; side: "old" | "new"; syntax: HighlightedDiff }) {
@@ -115,7 +115,7 @@ export default function DiffPanel({ active = true, repositoryPath, selection, co
     if (!selection || commitId || ignoreWhitespace || operation.current || externalBusy || pending) return;
     operation.current = true; onBusyChange(true); setPending(true); setActionError(""); setNotice("");
     try {
-      await invoke("repository_hunk", {
+      await changesApi.applyHunk({
         path: repositoryPath,
         filePath: selection.path,
         group: selection.group,
@@ -175,7 +175,7 @@ export default function DiffPanel({ active = true, repositoryPath, selection, co
     setError("");
     if (!selection) { setSnapshot(null); setBusy(false); return; }
     setBusy(true);
-    invoke<FileDiff>(commitId ? "repository_commit_diff" : "repository_diff", commitId ? { path: repositoryPath, filePath: selection.path, commitId, ignoreWhitespace } : { path: repositoryPath, filePath: selection.path, group: selection.group, ignoreWhitespace })
+    (commitId ? changesApi.commitDiff({ path: repositoryPath, filePath: selection.path, commitId, ignoreWhitespace }) : changesApi.diff({ path: repositoryPath, filePath: selection.path, group: selection.group, ignoreWhitespace }))
       .then((result) => { if (active) setSnapshot({ identity, ignoreWhitespace, diff: result }); })
       .catch((cause) => { if (active) setError(String(cause)); })
       .finally(() => { if (active) setBusy(false); });
@@ -185,7 +185,7 @@ export default function DiffPanel({ active = true, repositoryPath, selection, co
     if (!selection || !["code", "preview"].includes(view)) { setFileSnapshot(null); return; }
     let active = true;
     setError(""); setBusy(true);
-    invoke<FileContent>("repository_file_content", { path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
+    changesApi.fileContent({ path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
       .then((file) => { if (active) setFileSnapshot({ identity: fileIdentity, file }); })
       .catch((cause) => { if (active) setError(String(cause)); })
       .finally(() => { if (active) setBusy(false); });
@@ -196,7 +196,7 @@ export default function DiffPanel({ active = true, repositoryPath, selection, co
   useEffect(() => {
     if (!selection || view !== "diff" || mode !== "inline") { setUnifiedSnapshot(null); return; }
     let active = true;
-    invoke<FileContent>("repository_file_content", { path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
+    changesApi.fileContent({ path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
       .then((file) => { if (active) setUnifiedSnapshot({ identity, content: file.content }); })
       .catch(() => { if (active) setUnifiedSnapshot({ identity, content: null }); });
     return () => { active = false; };
@@ -208,7 +208,7 @@ export default function DiffPanel({ active = true, repositoryPath, selection, co
   useEffect(() => {
     if (!selection || !imageDiff) { setImageSnapshot(null); return; }
     let active = true;
-    invoke<FileContent>("repository_file_content", { path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
+    changesApi.fileContent({ path: repositoryPath, filePath: selection.path, group: selection.group, commitId: commitId ?? null })
       .then((file) => { if (active) setImageSnapshot({ identity: fileIdentity, dataUrl: file.image ? file.dataUrl : null }); })
       .catch(() => { if (active) setImageSnapshot({ identity: fileIdentity, dataUrl: null }); });
     return () => { active = false; };

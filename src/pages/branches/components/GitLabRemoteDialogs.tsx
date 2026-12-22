@@ -1,15 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
+import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { gitLabError, selectGitLabRemote, type GitLabError, type GitLabRemote, type GitLabTarget } from "@/core/gitlab/gitlab";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import { invalidRemoteName, type RemoteInfo } from "./RemoteDialog";
+import { invalidRemoteName } from "./RemoteDialog";
 import { gitPreferences } from "@/core/preferences/git-preferences";
 import "@/core/components/dialog/RepositoryDialogs.css";
-
-type ProjectRemote = { id: number; path_with_namespace: string; http_url_to_repo: string; ssh_url_to_repo: string; web_url: string; namespace: { path: string } };
-type MergeRequest = { iid: number; title: string; source_branch: string; target_branch: string; source_project_id: number; target_project_id: number; author: { name: string; username: string } | null; web_url: string; draft: boolean };
+import type { MergeRequest, ProjectRemote, RemoteInfo } from "../types/branches.types";
 
 /** The GitLab project behind the repository's remotes, as the pipelines page picks it. */
 function useGitLabTarget(repositoryPath: string) {
@@ -20,7 +19,7 @@ function useGitLabTarget(repositoryPath: string) {
   const instancesKey = JSON.stringify(preferences.connections.map((connection) => connection.instance));
   useEffect(() => {
     let current = true;
-    invoke<GitLabRemote[]>("gitlab_remotes", { path: repositoryPath, instances: JSON.parse(instancesKey) })
+    gitApi.gitlabRemotes({ path: repositoryPath, instances: JSON.parse(instancesKey) })
       .then((value) => { if (current) setRemotes(value); })
       .catch((cause) => { if (current) setError(gitLabError(cause)); });
     return () => { current = false; };
@@ -79,13 +78,13 @@ export function ForkDialog({ repositoryPath, remotes, busy, operation, onBusyCha
       operation.current = true; onBusyChange(true); setError("");
       let added = false;
       try {
-        const fork = await invoke<ProjectRemote>("gitlab_fork", { target: gitlab.target });
+        const fork = await branchesApi.forkProject({ target: gitlab.target });
         const example = remotes.find((remote) => remote.name === gitlab.target!.remote)?.fetchUrl;
-        await invoke("repository_add_remote", { path: repositoryPath, name: remoteName, fetchUrl: urlLike(fork, example), pushUrl: null });
+        await branchesApi.addRemote({ path: repositoryPath, name: remoteName, fetchUrl: urlLike(fork, example), pushUrl: null });
         added = true;
         onClose();
         // GitLab copies a new fork in the background: until it is ready the fetch can fail, and the remote stays.
-        try { await invoke("repository_fetch", { path: repositoryPath, remote: remoteName, prune: gitPreferences().autoPrune }); onDone(t("gitlabRemotes.forkAdded", { project: fork.path_with_namespace, remote: remoteName })); }
+        try { await gitApi.fetch({ path: repositoryPath, remote: remoteName, prune: gitPreferences().autoPrune }); onDone(t("gitlabRemotes.forkAdded", { project: fork.path_with_namespace, remote: remoteName })); }
         catch { onDone(t("gitlabRemotes.forkAddedNotFetched", { project: fork.path_with_namespace, remote: remoteName })); }
       } catch (cause) {
         const gitLab = gitLabError(cause);
@@ -121,7 +120,7 @@ export function MergeRequestsDialog({ repositoryPath, remotes, busy, operation, 
   useEffect(() => {
     if (!targetKey) return;
     let current = true;
-    invoke<MergeRequest[]>("gitlab_merge_requests", { target: JSON.parse(targetKey) })
+    branchesApi.mergeRequests({ target: JSON.parse(targetKey) })
       .then((value) => { if (current) setRequests(value); })
       .catch((cause) => { if (current) { const gitLab = gitLabError(cause); setError(t(`gitlab.error.${gitLab.code}`)); setRequests([]); } });
     return () => { current = false; };
@@ -132,17 +131,17 @@ export function MergeRequestsDialog({ repositoryPath, remotes, busy, operation, 
     try {
       let remote = gitlab.target.remote;
       if (request.source_project_id !== request.target_project_id) {
-        const source = await invoke<ProjectRemote>("gitlab_project_remote", { target: gitlab.target, projectId: request.source_project_id });
+        const source = await branchesApi.projectRemote({ target: gitlab.target, projectId: request.source_project_id });
         const existing = remotes.find((item) => [source.http_url_to_repo, source.ssh_url_to_repo].some((url) => sameRepository(item.fetchUrl, url)));
         if (existing) remote = existing.name;
         else {
           remote = freeName(source.namespace.path, remotes.map((item) => item.name));
           const example = remotes.find((item) => item.name === gitlab.target!.remote)?.fetchUrl;
-          await invoke("repository_add_remote", { path: repositoryPath, name: remote, fetchUrl: urlLike(source, example), pushUrl: null });
+          await branchesApi.addRemote({ path: repositoryPath, name: remote, fetchUrl: urlLike(source, example), pushUrl: null });
         }
       }
-      await invoke("repository_fetch", { path: repositoryPath, remote, prune: false });
-      const result = await invoke<{ branch: string | null }>("repository_branch", { path: repositoryPath, action: "checkout", kind: "remote", name: `${remote}/${request.source_branch}`, newName: "" });
+      await gitApi.fetch({ path: repositoryPath, remote, prune: false });
+      const result = await branchesApi.run({ path: repositoryPath, action: "checkout", kind: "remote", name: `${remote}/${request.source_branch}`, newName: "" });
       onClose();
       onDone(t("gitlabRemotes.checkedOut", { iid: request.iid, branch: result.branch ?? request.source_branch }));
     } catch (cause) {

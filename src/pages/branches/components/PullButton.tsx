@@ -2,7 +2,8 @@ import { usePull } from "../hooks/use-pull";
 import { useI18n } from "@/core/i18n/i18n";
 import { requestUndo } from "@/core/components/undo/UndoControls";
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
+import gitApi from "@/core/services/git.api";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import "./PullButton.css";
@@ -61,7 +62,7 @@ export default function PullButton({ count, repositoryPath, refreshRevision, ope
   useEffect(() => {
     let active = true;
     setLoading(true);
-    invoke<PullInfo>("repository_pull_info", { path: repositoryPath })
+    gitApi.pullInfo({ path: repositoryPath })
       .then((result) => { if (active) { setInfo(result); setAvailabilityError(""); } })
       .catch((cause) => { if (active) { setInfo(null); setAvailabilityError(String(cause)); } })
       .finally(() => { if (active) setLoading(false); });
@@ -89,7 +90,7 @@ export default function PullButton({ count, repositoryPath, refreshRevision, ope
     const result = await runPull({ branch: current.branch, remote: current.upstreamRemote, targetBranch: current.upstreamBranch, mode: selectedMode });
     if (!mounted.current || !result) return;
     // An up-to-date pull records no step, so Undo is offered only when there is one to take back.
-    const undoable = result.status !== "conflicts" && await invoke<{ undo: { kind: string } | null }>("repository_undo_state", { path: repositoryPath }).then((state) => state.undo?.kind === "pull", () => false);
+    const undoable = result.status !== "conflicts" && await gitApi.undoState({ path: repositoryPath }).then((state) => state.undo?.kind === "pull", () => false);
     if (!mounted.current) return;
     setFeedback({ kind: result.status === "conflicts" ? "conflicts" : "success", message: result.message, undoable });
     closeSetup();
@@ -106,7 +107,7 @@ export default function PullButton({ count, repositoryPath, refreshRevision, ope
     operation.current = true; onBusyChange(true);
     setPending(true); setOpen(false); setFeedback(null);
     try {
-      const current = await invoke<PullInfo>("repository_pull_info", { path: repositoryPath });
+      const current = await gitApi.pullInfo({ path: repositoryPath });
       if (!mounted.current) return;
       if (!current.upstreamRemote || !current.upstreamBranch) {
         setInfo(current); setSetupInfo(current); setRemote(current.remotes.includes("origin") ? "origin" : current.remotes[0] ?? ""); setTargetBranch(current.branch); setSetupMode(selectedMode);
@@ -140,7 +141,7 @@ export default function PullButton({ count, repositoryPath, refreshRevision, ope
       if (operation.current || !remote || !targetBranch.trim()) return;
       operation.current = true; onBusyChange(true); setPending(true); setFeedback(null);
       try {
-        const configured = await invoke<PullInfo>("repository_configure_pull_upstream", { path: repositoryPath, branch: setupInfo.branch, remote, targetBranch: targetBranch.trim() });
+        const configured = await branchesApi.configurePullUpstream({ path: repositoryPath, branch: setupInfo.branch, remote, targetBranch: targetBranch.trim() });
         if (!mounted.current) return;
         setInfo(configured);
         await receive(configured, setupMode);

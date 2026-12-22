@@ -1841,9 +1841,12 @@ test('the explanation dialog shows loading, an error with retry and the rendered
   assert.match(many, /2 commits:/);
   assert.match(many, /aaaaaaa . bbbbbbb/);
   const source = readFileSync(new URL('../pages/history/components/CommitExplanationDialog.tsx', import.meta.url), 'utf8');
-  assert.match(source, /invoke<CommitExplanation>\("repository_explain_commits"/);
+  assert.match(source, /historyApi\.explainCommits\(/);
   assert.match(source, /refresh: attempt > 0/);
-  assert.match(source, /repository_cancel_commit_explanation/);
+  assert.match(source, /historyApi\.cancelExplanation\(/);
+  const api = readFileSync(new URL('../pages/history/services/api.ts', import.meta.url), 'utf8');
+  assert.match(api, /explainCommits: .*invoke\("repository_explain_commits", args\)/);
+  assert.match(api, /cancelExplanation: .*invoke\("repository_cancel_commit_explanation", args\)/);
   assert.match(source, /commitExplanationPrompt\.trim\(\) \|\| defaultCommitExplanationPrompt/);
   assert.match(source, /t\("common\.retry"\)/);
   assert.match(source, /t\("commitExplanation\.regenerate"\)/);

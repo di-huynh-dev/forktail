@@ -1,12 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { requestUndo } from "@/core/components/undo/UndoControls";
-import { invoke } from "@tauri-apps/api/core";
+import historyApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import "@/core/components/dialog/RepositoryDialogs.css";
-
-type RewordPreview = { id: string; summary: string; description: string; head: string; branch: string | null; rewritten: number; pushed: string[] };
+import type { RewordPreview } from "../types/history.types";
 
 export default function RewordDialog({ commitId, repositoryPath, busy, operation, onBusyChange, onClose, onRefresh, onReworded }: {
   commitId: string; repositoryPath: string; busy: boolean; operation: { current: boolean };
@@ -23,7 +22,7 @@ export default function RewordDialog({ commitId, repositoryPath, busy, operation
   useEffect(() => { const element = dialog.current!; const previous = document.activeElement as HTMLElement | null; element.showModal(); return () => { element.close(); previous?.focus(); }; }, []);
   useEffect(() => {
     let current = true;
-    invoke<RewordPreview>("repository_reword_preview", { path: repositoryPath, commitId }).then((value) => {
+    historyApi.rewordPreview({ path: repositoryPath, commitId }).then((value) => {
       if (!current) return;
       setPreview(value); setSummary(value.summary); setDescription(value.description);
       requestAnimationFrame(() => summaryInput.current?.select());
@@ -38,7 +37,7 @@ export default function RewordDialog({ commitId, repositoryPath, busy, operation
       operation.current = true; onBusyChange(true); setError("");
       let reworded: string | null = null;
       try {
-        const result = await invoke<{ id: string; head: string }>("repository_reword", { path: repositoryPath, commitId: preview.id, summary, description, expectedHead: preview.head, confirmed: pushed.length > 0 });
+        const result = await historyApi.reword({ path: repositoryPath, commitId: preview.id, summary, description, expectedHead: preview.head, confirmed: pushed.length > 0 });
         reworded = result.id;
       } catch (cause) { setError(String(cause)); }
       finally { operation.current = false; onBusyChange(false); onRefresh(); }

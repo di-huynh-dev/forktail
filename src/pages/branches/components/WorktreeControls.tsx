@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
+import gitApi from "@/core/services/git.api";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { Menu } from "@tauri-apps/api/menu";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -75,7 +76,7 @@ function CreateWorktreeDialog({ source, refs, worktrees, onCreated, ...props }: 
   useEffect(() => {
     if (targetEdited || !folderSource) return;
     let active = true;
-    const timer = setTimeout(() => void invoke<string>("repository_worktree_suggestion", { path: props.repositoryPath, name: folderSource }).then((value) => { if (active) setTarget(value); }).catch(() => {}), 150);
+    const timer = setTimeout(() => void branchesApi.worktreeSuggestion({ path: props.repositoryPath, name: folderSource }).then((value) => { if (active) setTarget(value); }).catch(() => {}), 150);
     return () => { active = false; clearTimeout(timer); };
   }, [folderSource, targetEdited, props.repositoryPath]);
   const pick = (choice: WorktreeSource) => {
@@ -91,7 +92,7 @@ function CreateWorktreeDialog({ source, refs, worktrees, onCreated, ...props }: 
       event.preventDefault(); if (!valid || !selected) return;
       let created = "";
       const done = await perform(props, setError, async () => {
-        created = await invoke<string>("repository_add_worktree", { path: props.repositoryPath, target: target.trim(), mode, kind: selected.kind, reference: selected.name, newBranch: mode === "create" ? branch.trim() : "" });
+        created = await branchesApi.addWorktree({ path: props.repositoryPath, target: target.trim(), mode, kind: selected.kind, reference: selected.name, newBranch: mode === "create" ? branch.trim() : "" });
       });
       if (!done) return;
       showToast({ text: t("worktrees.created", { name: folderName(created) }) });
@@ -128,7 +129,7 @@ function CreateWorktreeDialog({ source, refs, worktrees, onCreated, ...props }: 
         {mode === "detach" && <p className="dialog-note"><Icon name="info" size={14} /><span>{t("worktrees.create.detachedHint")}</span></p>}
         <label>{t("worktrees.create.folder")}<span className="worktree-folder-row">
           <input className="worktree-mono" value={target} spellCheck={false} autoComplete="off" onChange={(event) => { setTarget(event.target.value); setTargetEdited(true); }} />
-          <button type="button" onClick={() => void invoke<string | null>("select_clone_directory", { defaultPath: target || null }).then((value) => { if (value) { setTarget(value); setTargetEdited(true); } }).catch((cause) => setError(String(cause)))}>{t("worktrees.create.browse")}</button>
+          <button type="button" onClick={() => void gitApi.selectDirectory({ defaultPath: target || null }).then((value) => { if (value) { setTarget(value); setTargetEdited(true); } }).catch((cause) => setError(String(cause)))}>{t("worktrees.create.browse")}</button>
         </span></label>
         <div className="worktree-open-row">
           <label className="worktree-check"><input type="checkbox" checked={open} onChange={(event) => setOpen(event.target.checked)} />{t("worktrees.create.openAfter")}</label>
@@ -152,7 +153,7 @@ function RemoveWorktreeDialog({ worktree, ...props }: DialogProps & { worktree: 
   return <dialog ref={dialog} className="git-dialog worktree-dialog" aria-labelledby={id} onCancel={(event) => { event.preventDefault(); if (!props.operation.current) props.onClose(); }} onKeyDown={(event) => event.stopPropagation()}>
     <form aria-busy={props.busy} onSubmit={async (event) => {
       event.preventDefault();
-      const done = await perform(props, setError, () => invoke("repository_remove_worktree", { path: props.repositoryPath, worktree: worktree.path, force: changes > 0, branch }));
+      const done = await perform(props, setError, () => branchesApi.removeWorktree({ path: props.repositoryPath, worktree: worktree.path, force: changes > 0, branch }));
       if (done) { showToast({ text: t("worktrees.removed", { name }) }); props.onClose(); }
     }}>
       <header className="dialog-header"><span className="dialog-glyph worktree-danger-glyph"><Icon name="trash-2" size={14} /></span><div>
@@ -183,7 +184,7 @@ function LockWorktreeDialog({ worktree, ...props }: DialogProps & { worktree: Wo
   return <dialog ref={dialog} className="git-dialog worktree-dialog" aria-labelledby={id} onCancel={(event) => { event.preventDefault(); if (!props.operation.current) props.onClose(); }} onKeyDown={(event) => event.stopPropagation()}>
     <form aria-busy={props.busy} onSubmit={async (event) => {
       event.preventDefault();
-      const done = await perform(props, setError, () => invoke("repository_lock_worktree", { path: props.repositoryPath, worktree: worktree.path, lock: true, reason }));
+      const done = await perform(props, setError, () => branchesApi.lockWorktree({ path: props.repositoryPath, worktree: worktree.path, lock: true, reason }));
       if (done) { showToast({ text: t("worktrees.locked", { name }) }); props.onClose(); }
     }}>
       <header className="dialog-header"><span className="dialog-glyph"><Icon name="lock" size={14} /></span><div>
@@ -210,7 +211,7 @@ function PruneWorktreesDialog({ worktrees, ...props }: DialogProps & { worktrees
   return <dialog ref={dialog} className="git-dialog worktree-dialog" aria-labelledby={id} onCancel={(event) => { event.preventDefault(); if (!props.operation.current) props.onClose(); }} onKeyDown={(event) => event.stopPropagation()}>
     <form aria-busy={props.busy} onSubmit={async (event) => {
       event.preventDefault();
-      const done = await perform(props, setError, () => invoke("repository_prune_worktrees", { path: props.repositoryPath }));
+      const done = await perform(props, setError, () => branchesApi.pruneWorktrees({ path: props.repositoryPath }));
       if (done) { showToast({ text: t("worktrees.pruned", { count: stale.length }) }); props.onClose(); }
     }}>
       <header className="dialog-header"><span className="dialog-glyph"><Icon name="eraser" size={14} /></span><div>
@@ -245,7 +246,7 @@ export default function useWorktrees({ repositoryPath, refreshRevision, refs, ba
   useEffect(() => {
     let active = true;
     setError("");
-    invoke<Worktree[]>("repository_worktrees", { path: repositoryPath })
+    branchesApi.worktrees({ path: repositoryPath })
       .then((result) => { if (active) setWorktrees(result); })
       .catch((cause) => { if (active) setError(String(cause)); })
       .finally(() => { if (active) setLoading(false); });
@@ -260,7 +261,7 @@ export default function useWorktrees({ repositoryPath, refreshRevision, refs, ba
   const unlock = async (worktree: Worktree) => {
     if (operation.current) return;
     operation.current = true; onBusyChange(true);
-    try { await invoke("repository_lock_worktree", { path: repositoryPath, worktree: worktree.path, lock: false, reason: "" }); showToast({ text: t("worktrees.unlocked", { name: folderName(worktree.path) }) }); }
+    try { await branchesApi.lockWorktree({ path: repositoryPath, worktree: worktree.path, lock: false, reason: "" }); showToast({ text: t("worktrees.unlocked", { name: folderName(worktree.path) }) }); }
     catch (cause) { showToast({ text: String(cause), error: true }); }
     finally { operation.current = false; onBusyChange(false); onRefresh(); }
   };

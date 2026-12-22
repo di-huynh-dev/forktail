@@ -11,19 +11,18 @@ import { codeFonts, codeFontSizes, codeFontStack, defaultEditorPreferences, step
 import { defaultPanelPreferences, type PanelPreferences } from "@/app/utils/panel-preferences";
 import { defaultGraphPreferences, setGraphPreferences, useGraphPreferences, type GraphPreferences } from "@/core/preferences/graph-preferences";
 import { aiProviders, autoFetchIntervals, defaultCommitExplanationPrompt, defaultCommitMessagePrompt, defaultGitPreferences, setGitPreferences, useGitPreferences, type AiProvider } from "@/core/preferences/git-preferences";
-import { invoke } from "@tauri-apps/api/core";
+import settingsApi from "@/pages/settings/services/api";
 import { defaultExternalTools, setExternalTools, useExternalTools, type ExternalTools } from "@/core/services/external-tools";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { modifierKey, type Command } from "@/core/components/command-palette/CommandPalette";
 import { defaultZoom, stepZoom, zoomLevels } from "@/core/utils/zoom";
 import { matchesSearch, searchRanges } from "@/pages/settings/utils/settings-search";
 import { SearchSelect } from "@/core/components/select/SearchSelect";
-import { exportDiagnosticsLog, openDiagnosticsLog, revealDiagnosticsLog, saveExtendedLogging, useExtendedLogging } from "@/libs/tauri/diagnostics";
+import { diagnosticsInfo, exportDiagnosticsLog, openDiagnosticsLog, revealDiagnosticsLog, saveExtendedLogging, useExtendedLogging } from "@/libs/tauri/diagnostics";
 import { UPDATES_ENABLED, DEFAULT_UPDATE_CHECK_INTERVAL, UPDATE_CHECK_INTERVALS, checkForUpdate, downloadAndInstallUpdate, formatVersion, loadCurrentVersion, openReleasesPage, restartToUpdate, setUpdateCheckInterval, useAppUpdate, type UpdateCheckInterval } from "@/core/services/app-updater";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./ThemeSettings.css";
-
-type AiModel = { slug: string; name: string; description: string; defaultReasoning: string; reasoning: string[] };
+import type { AiModel } from "@/pages/settings/types/settings.types";
 
 // Caches and logs are read in kilobytes; an exact byte count would not help.
 function cacheSize(bytes: number) {
@@ -185,47 +184,47 @@ export default function ThemeSettings({ open, onClose, selected, onChange, edito
   const [cacheInfo, setCacheInfo] = useState<{ entries: number; bytes: number } | null>(null);
   const [cacheBusy, setCacheBusy] = useState(false);
   const [cacheMessage, setCacheMessage] = useState("");
-  const loadCacheInfo = () => { invoke<{ entries: number; bytes: number }>("commit_explanation_cache_info").then(setCacheInfo, () => setCacheInfo(null)); };
+  const loadCacheInfo = () => { settingsApi.explanationCacheInfo().then(setCacheInfo, () => setCacheInfo(null)); };
   useEffect(() => { if (open) { setCacheMessage(""); loadCacheInfo(); } }, [open]);
   const clearCache = () => {
     setCacheBusy(true);
     setCacheMessage("");
-    invoke<number>("clear_commit_explanation_cache").then((removed) => { setCacheInfo({ entries: 0, bytes: 0 }); setCacheMessage(t("settings.git.commitExplanationCacheCleared", { count: removed })); }, () => { loadCacheInfo(); setCacheMessage(t("settings.git.commitExplanationCacheClearFailed")); }).finally(() => { setCacheBusy(false); });
+    settingsApi.clearExplanationCache().then((removed) => { setCacheInfo({ entries: 0, bytes: 0 }); setCacheMessage(t("settings.git.commitExplanationCacheCleared", { count: removed })); }, () => { loadCacheInfo(); setCacheMessage(t("settings.git.commitExplanationCacheClearFailed")); }).finally(() => { setCacheBusy(false); });
   };
   const extendedLogging = useExtendedLogging();
   const appUpdate = useAppUpdate();
   useEffect(() => { if (open) void loadCurrentVersion(); }, [open]);
   const [logInfo, setLogInfo] = useState<{ path: string; bytes: number } | null>(null);
   const [logMessage, setLogMessage] = useState<{ text: string; error: boolean } | null>(null);
-  const loadLogInfo = () => { invoke<{ path: string; bytes: number }>("diagnostics_info").then(setLogInfo, () => setLogInfo(null)); };
+  const loadLogInfo = () => { diagnosticsInfo().then(setLogInfo, () => setLogInfo(null)); };
   useEffect(() => { if (open) { setLogMessage(null); loadLogInfo(); } }, [open]);
   const logAction = (action: Promise<unknown>, done?: (result: unknown) => string) => {
     setLogMessage(null);
     action.then((result) => { loadLogInfo(); const text = done?.(result); if (text) setLogMessage({ text, error: false }); }, (error) => setLogMessage({ text: message(String(error)), error: true }));
   };
-  const refreshKeyStatus = () => { invoke<{ configured: boolean; fromEnvironment: boolean }>("ai_openrouter_key_status").then(setKeyStatus, () => setKeyStatus(null)); };  // A typed key must not survive closing the dialog or switching provider.
+  const refreshKeyStatus = () => { settingsApi.openRouterKeyStatus().then(setKeyStatus, () => setKeyStatus(null)); };  // A typed key must not survive closing the dialog or switching provider.
   useEffect(() => { setKeyDraft(""); setKeyError(""); }, [open, gitOptions.aiProvider]);
   useEffect(() => { if (open && gitOptions.aiProvider === "openrouter") refreshKeyStatus(); }, [open, gitOptions.aiProvider]);
   // Models are fetched once per provider; saving or clearing the key refetches explicitly, so the
   // first call cannot flash "no key configured" before the status resolves.
   const loadModels = () => {
     const provider = gitOptions.aiProvider;
-    invoke<AiModel[]>("ai_models", { provider }).then((models) => setAiModels({ provider, models, error: "" }), (error) => setAiModels({ provider, models: [], error: String(error) }));
+    settingsApi.aiModels({ provider }).then((models) => setAiModels({ provider, models, error: "" }), (error) => setAiModels({ provider, models: [], error: String(error) }));
   };
   useEffect(() => {
     if (!open) return;
     let current = true;
     const provider = gitOptions.aiProvider;
-    invoke<AiModel[]>("ai_models", { provider }).then((models) => { if (current) setAiModels({ provider, models, error: "" }); }, (error) => { if (current) setAiModels({ provider, models: [], error: String(error) }); });
+    settingsApi.aiModels({ provider }).then((models) => { if (current) setAiModels({ provider, models, error: "" }); }, (error) => { if (current) setAiModels({ provider, models: [], error: String(error) }); });
     return () => { current = false; };
   }, [open, gitOptions.aiProvider]);
   const saveKey = () => {
     setKeyBusy(true); setKeyError("");
-    invoke("ai_set_openrouter_key", { key: keyDraft }).then(() => { setKeyDraft(""); refreshKeyStatus(); loadModels(); }, (error) => setKeyError(String(error))).finally(() => setKeyBusy(false));
+    settingsApi.setOpenRouterKey({ key: keyDraft }).then(() => { setKeyDraft(""); refreshKeyStatus(); loadModels(); }, (error) => setKeyError(String(error))).finally(() => setKeyBusy(false));
   };
   const clearKey = () => {
     setKeyBusy(true); setKeyError("");
-    invoke("ai_clear_openrouter_key").then(() => { setKeyDraft(""); refreshKeyStatus(); loadModels(); }, (error) => setKeyError(String(error))).finally(() => setKeyBusy(false));
+    settingsApi.clearOpenRouterKey().then(() => { setKeyDraft(""); refreshKeyStatus(); loadModels(); }, (error) => setKeyError(String(error))).finally(() => setKeyBusy(false));
   };
   const providerName = aiProviders.find((item) => item.id === gitOptions.aiProvider)?.name ?? gitOptions.aiProvider;
   const models = aiModels?.provider === gitOptions.aiProvider ? aiModels.models : [];

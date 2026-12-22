@@ -1,14 +1,12 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
 import { decodeMessage, useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { requestUndo } from "@/core/components/undo/UndoControls";
 import { branchColorIndex, remoteBranchName } from "@/core/git/graph";
 import "@/core/components/dialog/RepositoryDialogs.css";
-
-export type BranchKey = `${"local" | "remote"}:${string}`;
-type BranchLoss = { name: string; merged: boolean; onlyHere: number; commits: { shortSha: string; subject: string }[] };
+import type { BranchKey, BranchLoss } from "../types/branches.types";
 
 export default function DeleteBranchesDialog({ branches, repositoryPath, busy, operation, onBusyChange, onClose, onRefresh }: {
   branches: BranchKey[]; repositoryPath: string; busy: boolean; operation: { current: boolean };
@@ -26,7 +24,7 @@ export default function DeleteBranchesDialog({ branches, repositoryPath, busy, o
   // Say what would be lost before the click, not after git refuses it.
   useEffect(() => {
     let current = true;
-    invoke<BranchLoss[]>("repository_branch_deletion_preview", { path: repositoryPath, branches }).then((value) => {
+    branchesApi.deletionPreview({ path: repositoryPath, branches }).then((value) => {
       if (!current) return;
       setLosses(value);
       setUnmerged(value.filter((loss) => !loss.merged).map((loss) => loss.name));
@@ -40,7 +38,7 @@ export default function DeleteBranchesDialog({ branches, repositoryPath, busy, o
       operation.current = true; onBusyChange(true); setError("");
       let deleted = false;
       try {
-        await invoke("repository_delete_branches", { path: repositoryPath, branches, force, confirmed: true });
+        await branchesApi.deleteBranches({ path: repositoryPath, branches, force, confirmed: true });
         deleted = true;
       } catch (cause) {
         const coded = decodeMessage(cause);

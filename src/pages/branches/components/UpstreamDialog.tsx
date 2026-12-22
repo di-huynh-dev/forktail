@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { SearchSelect } from "@/core/components/select/SearchSelect";
@@ -29,7 +29,7 @@ export default function UpstreamDialog({ branch, references, repositoryPath, bus
     <form aria-busy={busy} onSubmit={async (event) => {
       event.preventDefault(); if (operation.current || busy || upstream === (branch.upstream ?? "")) return;
       operation.current = true; onBusyChange(true); setError("");
-      try { await invoke("repository_set_upstream", { path: repositoryPath, branch: branch.name, upstream: upstream || null }); onClose(); }
+      try { await branchesApi.setUpstream({ path: repositoryPath, branch: branch.name, upstream: upstream || null }); onClose(); }
       catch (cause) { setError(String(cause)); }
       finally { operation.current = false; onBusyChange(false); onRefresh(); }
     }}>

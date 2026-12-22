@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
+import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { gitPreferences } from "@/core/preferences/git-preferences";
 import "@/core/components/dialog/RepositoryDialogs.css";
-
-export type RemoteInfo = { name: string; fetchUrl: string; pushUrl: string | null };
+import type { RemoteInfo } from "../types/branches.types";
 
 // Mirrors the refname rules Git checks for `refs/remotes/<name>/…`; the backend runs the real check.
 export const invalidRemoteName = (name: string) => !name || name.startsWith("-") || name.startsWith("/") || name.endsWith("/") || name.endsWith(".") || name.endsWith(".lock") || name.includes("..") || name.includes("//") || name.includes("@{") || name === "@" || /[\s~^:?*[\\\x00-\x1f\x7f]/.test(name) || name.split("/").some((part) => part.startsWith("."));
@@ -42,14 +42,14 @@ export default function RemoteDialog({ remote, remotes, initial, repositoryPath,
       event.preventDefault(); if (operation.current || busy || problem || !newName || !url || unchanged) return;
       operation.current = true; onBusyChange(true); setError("");
       try {
-        if (remote) await invoke("repository_edit_remote", { path: repositoryPath, name: remote.name, newName, fetchUrl: url, pushUrl: push || null });
-        else await invoke("repository_add_remote", { path: repositoryPath, name: newName, fetchUrl: url, pushUrl: push || null });
+        if (remote) await branchesApi.editRemote({ path: repositoryPath, name: remote.name, newName, fetchUrl: url, pushUrl: push || null });
+        else await branchesApi.addRemote({ path: repositoryPath, name: newName, fetchUrl: url, pushUrl: push || null });
       } catch (cause) { setError(String(cause)); operation.current = false; onBusyChange(false); onRefresh(); return; }
       // The remote exists now: a failed fetch or push is reported without reopening the form.
       onClose();
       try {
-        if (!remote && fetchNow) await invoke("repository_fetch", { path: repositoryPath, remote: newName });
-        if (!remote && pushLocal) await invoke("repository_push_local_refs", { path: repositoryPath, remote: newName, skipHooks: gitPreferences().skipHooks });
+        if (!remote && fetchNow) await gitApi.fetch({ path: repositoryPath, remote: newName });
+        if (!remote && pushLocal) await branchesApi.pushLocalRefs({ path: repositoryPath, remote: newName, skipHooks: gitPreferences().skipHooks });
       } catch (cause) { onFollowUpError(String(cause)); }
       finally { operation.current = false; onBusyChange(false); onRefresh(); }
     }}>

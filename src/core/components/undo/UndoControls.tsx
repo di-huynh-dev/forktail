@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
@@ -7,11 +7,8 @@ import { ignoresShortcuts } from "@/core/utils/keyboard";
 import { modifierKey, type Command } from "@/core/components/command-palette/CommandPalette";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
 import "./UndoControls.css";
+import type { UndoDirection, UndoState, UndoStep } from "@/core/types/git.types";
 
-export type UndoChange = { kind: string; name: string; from: string | null; to: string | null };
-export type UndoStep = { id: number; kind: string; name: string; detail: string | null; changes: UndoChange[]; blocked: string | null; pushed: string[]; note: string | null };
-type UndoState = { undo: UndoStep | null; redo: UndoStep | null };
-type Direction = "undo" | "redo";
 /** Other panels ask for an undo (e.g. the "Undo commit" toast) without owning the journal. */
 export const undoEvent = "forktail:undo";
 export function requestUndo(path: string, kind: string) { window.dispatchEvent(new CustomEvent(undoEvent, { detail: { path, kind } })); }
@@ -36,34 +33,34 @@ export default function useUndo({ repositoryPath, refreshRevision, active, bare,
 }) {
   const { t, message } = useI18n();
   const [state, setState] = useState<UndoState>({ undo: null, redo: null });
-  const [confirm, setConfirm] = useState<{ direction: Direction; step: UndoStep } | null>(null);
+  const [confirm, setConfirm] = useState<{ direction: UndoDirection; step: UndoStep } | null>(null);
   useEffect(() => {
     let current = true;
     if (bare) return;
-    invoke<UndoState>("repository_undo_state", { path: repositoryPath }).then((value) => { if (current) setState(value); }).catch(() => { if (current) setState({ undo: null, redo: null }); });
+    gitApi.undoState({ path: repositoryPath }).then((value) => { if (current) setState(value); }).catch(() => { if (current) setState({ undo: null, redo: null }); });
     return () => { current = false; };
   }, [repositoryPath, refreshRevision, bare]);
 
   const title = (step: UndoStep) => t(titles[step.kind] ?? "{name}", { name: step.name, detail: step.detail ?? "" });
   const lines = (step: UndoStep) => step.changes.map((change) => t(changeTexts[change.kind] ?? "{name}", { name: change.name, from: change.from ?? "—", to: change.to ?? t("undo.noCommitLower") }));
-  const unavailable = (direction: Direction) => {
+  const unavailable = (direction: UndoDirection) => {
     const step = state[direction];
     if (!step) return t(direction === "undo" ? "undo.nothingToUndo" : "undo.nothingToRedo");
     return step.blocked ? message(step.blocked) : null;
   };
-  const tooltip = (direction: Direction) => {
+  const tooltip = (direction: UndoDirection) => {
     const step = state[direction];
     const head = `${direction === "undo" ? "Undo" : "Redo"} (${modifierKey === "⌘" ? direction === "undo" ? "⌘Z" : "⇧⌘Z" : direction === "undo" ? "Ctrl+Z" : "Ctrl+Shift+Z"})`;
     if (!step) return `${head}\n${unavailable(direction)}`;
     return [`${head}: ${title(step)}`, ...lines(step), step.blocked && message(step.blocked), step.note && message(step.note), step.pushed.length ? t("undo.alreadyPushedHint", { remotes: step.pushed.join(", ") }) : null].filter(Boolean).join("\n");
   };
 
-  const latest = useRef<(direction: Direction, kind?: string) => Promise<void>>(async () => {});
-  async function run(direction: Direction, kind?: string, confirmed = false) {
+  const latest = useRef<(direction: UndoDirection, kind?: string) => Promise<void>>(async () => {});
+  async function run(direction: UndoDirection, kind?: string, confirmed = false) {
     if (confirmed) setConfirm(null);
     if (operation.current || bare) return;
     let current: UndoState;
-    try { current = await invoke<UndoState>("repository_undo_state", { path: repositoryPath }); }
+    try { current = await gitApi.undoState({ path: repositoryPath }); }
     catch (cause) { showToast({ error: true, title: t(direction === "undo" ? "undo.undoFailed" : "undo.redoFailed"), text: message(String(cause)) }); return; }
     setState(current);
     const step = current[direction];
@@ -72,9 +69,9 @@ export default function useUndo({ repositoryPath, refreshRevision, active, bare,
     if (step.pushed.length && !confirmed) { setConfirm({ direction, step }); return; }
     operation.current = true; onBusyChange(true);
     try {
-      const next = await invoke<UndoState>("repository_undo", { path: repositoryPath, direction, id: step.id, confirmed: step.pushed.length > 0 });
+      const next = await gitApi.undo({ path: repositoryPath, direction, id: step.id, confirmed: step.pushed.length > 0 });
       setState(next);
-      const opposite: Direction = direction === "undo" ? "redo" : "undo";
+      const opposite: UndoDirection = direction === "undo" ? "redo" : "undo";
       showToast({ text: t(direction === "undo" ? "undo.undoneAction" : "undo.redoneAction", { action: title(step) }), action: next[opposite] ? { label: opposite === "undo" ? "Undo" : "Redo", run: () => void latest.current(opposite) } : undefined });
     } catch (cause) { showToast({ error: true, title: t(direction === "undo" ? "undo.undoFailed" : "undo.redoFailed"), text: message(String(cause)) }); }
     finally { operation.current = false; onBusyChange(false); setConfirm(null); onRefresh(); }
@@ -85,7 +82,7 @@ export default function useUndo({ repositoryPath, refreshRevision, active, bare,
     const keys = (event: KeyboardEvent) => {
       if (!active || bare || event.defaultPrevented || event.repeat || event.altKey || ignoresShortcuts(event.target) || document.querySelector("dialog[open]")) return;
       const key = event.key.toLowerCase(), command = event.metaKey || event.ctrlKey;
-      const direction: Direction | null = command && key === "z" ? (event.shiftKey ? "redo" : "undo") : event.ctrlKey && !event.metaKey && !event.shiftKey && key === "y" ? "redo" : null;
+      const direction: UndoDirection | null = command && key === "z" ? (event.shiftKey ? "redo" : "undo") : event.ctrlKey && !event.metaKey && !event.shiftKey && key === "y" ? "redo" : null;
       if (!direction) return;
       event.preventDefault();
       void latest.current(direction);
@@ -99,9 +96,9 @@ export default function useUndo({ repositoryPath, refreshRevision, active, bare,
     return () => window.removeEventListener(undoEvent, request);
   }, [repositoryPath]);
 
-  const disabled = (direction: Direction) => busy || bare || !!unavailable(direction);
-  const button = (direction: Direction) => <button type="button" className={`undo-trigger${direction === "redo" ? " undo-redo" : ""}`} aria-label={tooltip(direction)} title={tooltip(direction)} disabled={disabled(direction)} onClick={() => void run(direction)}><Icon name="undo-2" /></button>;
-  const command = (direction: Direction): Command => {
+  const disabled = (direction: UndoDirection) => busy || bare || !!unavailable(direction);
+  const button = (direction: UndoDirection) => <button type="button" className={`undo-trigger${direction === "redo" ? " undo-redo" : ""}`} aria-label={tooltip(direction)} title={tooltip(direction)} disabled={disabled(direction)} onClick={() => void run(direction)}><Icon name="undo-2" /></button>;
+  const command = (direction: UndoDirection): Command => {
     const step = state[direction];
     return { id: direction, label: step ? `${direction === "undo" ? "Undo" : "Redo"}: ${title(step)}` : direction === "undo" ? "Undo" : "Redo", icon: "undo-2", shortcut: direction === "undo" ? [modifierKey, "Z"] : [modifierKey, "⇧", "Z"], disabled: disabled(direction), disabledReason: unavailable(direction) ?? undefined, run: () => void run(direction) };
   };

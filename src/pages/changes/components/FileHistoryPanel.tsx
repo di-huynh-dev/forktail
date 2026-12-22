@@ -1,16 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { useLayoutValue } from "@/core/preferences/LayoutPreferences";
 import ResizeHandle from "@/core/components/layout/ResizeHandle";
 import { nextItemIndex } from "@/core/utils/keyboard";
 import { formatRelativeTime } from "@/core/utils/relative-time";
 import "./FileHistoryPanel.css";
-
-export type FileRevision = { id: string; author: string; authorEmail: string; timestamp: number; subject: string; path: string; originalPath: string | null; deleted: boolean };
-type FileHistory = { anchor: string | null; revisions: FileRevision[]; hasMore: boolean };
-export type BlameLine = { commitId: string; author: string; timestamp: number; subject: string; line: number; content: string };
-export type FileBlame = { lines: BlameLine[]; message: string | null };
+import type { FileBlame, FileHistory, FileRevision } from "../types/changes.types";
 
 export function BlameContent({ blame, onCommit }: { blame: FileBlame; onCommit?: (id: string) => void }) {
   const { t, message, locale } = useI18n();
@@ -29,7 +25,7 @@ export function FileBlameView({ repositoryPath, filePath, commitId, onCommit }: 
   useEffect(() => {
     let active = true;
     setBlame(null); setError("");
-    invoke<FileBlame>("repository_file_blame", { path: repositoryPath, filePath, commitId }).then((result) => { if (active) setBlame(result); }).catch((cause) => { if (active) setError(String(cause)); });
+    changesApi.fileBlame({ path: repositoryPath, filePath, commitId }).then((result) => { if (active) setBlame(result); }).catch((cause) => { if (active) setError(String(cause)); });
     return () => { active = false; };
   }, [repositoryPath, filePath, commitId, retry]);
   return error ? <div className="error diff-error" role="alert"><p>{message(error)}</p><button onClick={() => setRetry((value) => value + 1)}>{t("common.retry")}</button></div> : blame ? <BlameContent blame={blame} onCommit={onCommit} /> : <p className="diff-message" role="status">{t("fileHistory.readingBlame")}</p>;
@@ -46,7 +42,7 @@ export default function FileHistoryPanel({ repositoryPath, filePath, commitId, o
   useEffect(() => {
     let active = true;
     setHistory(null); setError(""); setSelected(0);
-    invoke<FileHistory>("repository_file_history", { path: repositoryPath, filePath, commitId: commitId ?? null }).then((result) => { if (active) setHistory(result); }).catch((cause) => { if (active) setError(String(cause)); });
+    changesApi.fileHistory({ path: repositoryPath, filePath, commitId: commitId ?? null }).then((result) => { if (active) setHistory(result); }).catch((cause) => { if (active) setError(String(cause)); });
     return () => { active = false; };
   }, [repositoryPath, filePath, commitId, retry]);
   const revision = history?.revisions[selected];

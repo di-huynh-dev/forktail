@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import settingsApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
 import "./GitCredentialSettings.css";
+import type { StoredCredential } from "../types/settings.types";
 
 // Mirrors `StoredCredential` in src-tauri/src/credentials.rs. Passwords never reach the frontend.
-export type StoredCredential = { origin: string; username: string | null; store: "helper" | "keychain" | "session" | "missing"; helper: string | null; repositories: string[] };
 type Check = { state: "busy" } | { state: "ok" } | { state: "error"; text: string };
 
 const hostOf = (origin: string) => origin.replace(/^https?:\/\//, "");
@@ -25,7 +25,7 @@ export default function GitCredentialSettings({ repositoryPaths }: { repositoryP
   const pathsKey = repositoryPaths.join("\n");
   const load = useCallback(async () => {
     try {
-      const list = await invoke<StoredCredential[]>("git_credentials_list", { paths: pathsKey ? pathsKey.split("\n") : [] });
+      const list = await settingsApi.credentials({ paths: pathsKey ? pathsKey.split("\n") : [] });
       if (mounted.current) { setCredentials(list); setError(""); }
     } catch (cause) { if (mounted.current) { setCredentials([]); setError(String(cause)); } }
   }, [pathsKey]);
@@ -35,7 +35,7 @@ export default function GitCredentialSettings({ repositoryPaths }: { repositoryP
     setChecks((value) => ({ ...value, [credential.origin]: { state: "busy" } }));
     try {
       // A refused login opens the sign-in dialog, and the check runs again with what is typed there.
-      await invoke("git_credentials_verify", { origin: credential.origin, paths: repositoryPaths });
+      await settingsApi.verifyCredential({ origin: credential.origin, paths: repositoryPaths });
       if (mounted.current) setChecks((value) => ({ ...value, [credential.origin]: { state: "ok" } }));
     } catch (cause) { if (mounted.current) setChecks((value) => ({ ...value, [credential.origin]: { state: "error", text: message(String(cause)) } })); }
     void load();
@@ -43,7 +43,7 @@ export default function GitCredentialSettings({ repositoryPaths }: { repositoryP
   async function remove(credential: StoredCredential) {
     setBusy(true);
     try {
-      await invoke("git_credentials_remove", { origin: credential.origin, username: credential.username });
+      await settingsApi.removeCredential({ origin: credential.origin, username: credential.username });
       setRemoving(null); setChecks(({ [credential.origin]: _, ...rest }) => rest);
       await load();
     } catch (cause) { setError(String(cause)); setRemoving(null); }
@@ -106,7 +106,7 @@ function CredentialEditor({ credential, onCancel, onSaved }: { credential: Store
   return <form className="credential-editor" aria-busy={busy} onSubmit={async (event) => {
     event.preventDefault(); if (busy || !username || !password) return;
     setBusy(true); setError("");
-    try { await invoke("git_credentials_update", { origin: credential.origin, previous: credential.username, username, password }); onSaved(); }
+    try { await settingsApi.updateCredential({ origin: credential.origin, previous: credential.username, username, password }); onSaved(); }
     catch (cause) { setError(String(cause)); setBusy(false); }
   }}>
     <h4>{t(credential.store === "missing" ? "credentialSettings.addTitle" : "credentialSettings.editTitle", { host: hostOf(credential.origin) })}</h4>

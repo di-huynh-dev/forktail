@@ -5,7 +5,11 @@ import type { TabStatus } from "@/pages/repositories/components/RepositoryTabs";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "@/pages/branches/services/api";
+import gitApi from "@/core/services/git.api";
+import historyApi from "@/pages/history/services/api";
+import settingsApi from "@/pages/settings/services/api";
+import workflowsApi from "@/pages/workflows/services/api";
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "@/core/utils/zoom";
@@ -33,11 +37,11 @@ import PushButton from "@/pages/branches/components/PushButton";
 import PullButton from "@/pages/branches/components/PullButton";
 import CommitDetailsPanel from "@/pages/history/components/CommitDetailsPanel";
 import BranchDialog, { type BranchRequest } from "@/pages/branches/components/BranchDialog";
-import BranchWorktreeDialog, { type BranchWorktree } from "@/pages/branches/components/BranchWorktreeDialog";
+import BranchWorktreeDialog from "@/pages/branches/components/BranchWorktreeDialog";
 import useWorktrees from "@/pages/branches/components/WorktreeControls";
 import CheckoutStashDialog, { blockedByLocalChanges, type BlockedCheckout } from "@/pages/branches/components/CheckoutStashDialog";
-import DeleteBranchesDialog, { type BranchKey } from "@/pages/branches/components/DeleteBranchesDialog";
-import RemoteDialog, { type RemoteInfo } from "@/pages/branches/components/RemoteDialog";
+import DeleteBranchesDialog from "@/pages/branches/components/DeleteBranchesDialog";
+import RemoteDialog from "@/pages/branches/components/RemoteDialog";
 import { ForkDialog, MergeRequestsDialog } from "@/pages/branches/components/GitLabRemoteDialogs";
 import UpstreamDialog from "@/pages/branches/components/UpstreamDialog";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
@@ -46,14 +50,14 @@ import SquashDialog from "@/pages/history/components/SquashDialog";
 import CommitExplanationDialog from "@/pages/history/components/CommitExplanationDialog";
 import CopyButton from "@/core/components/button/CopyButton";
 import { buildRefTree, refTreeRefs, type RefTree } from "@/app/utils/ref-tree";
-import useStashes, { type Stash } from "@/pages/branches/components/StashControls";
+import useStashes from "@/pages/branches/components/StashControls";
 import useTags from "@/pages/branches/components/TagControls";
 import useCommitOperation from "@/pages/history/components/CommitOperationControls";
 import useUndo, { requestUndo } from "@/core/components/undo/UndoControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { openInExternalEditor, openInExternalTerminal, openWithDefaultApp } from "@/core/services/external-tools";
-import { remoteWebUrl, type RemoteLocation } from "@/pages/branches/utils/remote-web";
+import { remoteWebUrl } from "@/pages/branches/utils/remote-web";
 import { branchDragHandlers } from "@/pages/history/utils/branch-drag";
 import { sortTagNames } from "@/core/git/tag-order";
 import type { WorkflowDefinition, WorkflowRunSnapshot } from "@/pages/workflows/utils/workflows";
@@ -61,7 +65,8 @@ import type { PipelineJumpTarget } from "@/pages/pipelines/components/GitLabPipe
 import { setPipelinesViewVisible, useExternalPushDiscovery, usePipelineWatches } from "@/pages/pipelines/services/gitlab-notifications";
 import "@/pages/workflows/components/Workflows.css";
 import "./RepositoryWorkspace.css";
-import type { Commit, GitRef, History, ResetMode } from "@/core/types/git.types";
+import type { GitRef, History, ResetMode } from "@/core/types/git.types";
+import type { BranchKey, BranchWorktree, RemoteInfo } from "@/pages/branches/types/branches.types";
 
 const GitLabPipelines = lazy(() => import("@/pages/pipelines/components/GitLabPipelines"));
 const WorkflowsPanel = lazy(() => import("@/pages/workflows/components/WorkflowsPanel"));
@@ -114,8 +119,8 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
     if (bare) return;
     let cancelled = false;
     void Promise.all([
-      invoke<WorkflowDefinition[]>("workflows_list", { path: repositoryPath }).catch(() => []),
-      invoke<WorkflowRunSnapshot | null>("workflows_active_run", { path: repositoryPath }).catch(() => null),
+      workflowsApi.list({ path: repositoryPath }).catch(() => []),
+      workflowsApi.activeRun({ path: repositoryPath }).catch(() => null),
     ]).then(([list, activeRun]) => {
       if (cancelled) return;
       setWorkflowList(list);
@@ -217,7 +222,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
   useEffect(() => {
     if (bare) return;
     let current = true;
-    invoke<number | null>("repository_last_fetch", { path: repositoryPath }).then((value) => { if (current) setLastFetch(value); }).catch(() => {});
+    branchesApi.lastFetch({ path: repositoryPath }).then((value) => { if (current) setLastFetch(value); }).catch(() => {});
     return () => { current = false; };
   }, [repositoryPath, refreshRevision, bare]);
   useEffect(() => {
@@ -232,14 +237,14 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
   useEffect(() => {
     if (bare) return;
     let current = true;
-    invoke<RemoteInfo[]>("repository_remotes", { path: repositoryPath }).then((value) => { if (current) setRemoteList(value); }).catch(() => { if (current) setRemoteList([]); });
+    branchesApi.remotes({ path: repositoryPath }).then((value) => { if (current) setRemoteList(value); }).catch(() => { if (current) setRemoteList([]); });
     return () => { current = false; };
   }, [repositoryPath, refreshRevision, bare]);
   const remoteOf = (name: string) => remoteList.map((remote) => remote.name).filter((remote) => name.startsWith(`${remote}/`)).sort((a, b) => b.length - a.length)[0] ?? name.split("/")[0];
   const [sync, setSync] = useState<{ ahead: number; behind: number; published: number } | null>(null);
   useEffect(() => {
     let current = true;
-    invoke<{ ahead: number; behind: number; published: number } | null>("repository_sync_status", { path: repositoryPath }).then((value) => { if (current) setSync(value); }).catch(() => { if (current) setSync(null); });
+    branchesApi.syncStatus({ path: repositoryPath }).then((value) => { if (current) setSync(value); }).catch(() => { if (current) setSync(null); });
     return () => { current = false; };
   }, [repositoryPath, refreshRevision]);
   const [changes, setChanges] = useState<WorktreeChanges | null>(null);
@@ -272,7 +277,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
   useEffect(() => {
     if (operation.current) return;
     const request = ++accountRequest.current;
-    invoke<RepositoryGitAccount>("repository_git_account", { path: repositoryPath })
+    settingsApi.repositoryAccount({ path: repositoryPath })
       .then((account) => { if (accountRequest.current === request) { setGitAccount(account); onAccountStateChange?.(repositoryPath, account); } })
       .catch((error) => { if (accountRequest.current === request) setAccountFeedback({ error: true, text: String(error) }); });
     return () => { ++accountRequest.current; };
@@ -284,8 +289,8 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
     ++accountRequest.current;
     operation.current = true; setOperationBusy(true); setAccountFeedback(null);
     try {
-      await invoke("repository_apply_git_account", { path: repositoryPath, account: account ?? null });
-      const current = await invoke<RepositoryGitAccount>("repository_git_account", { path: repositoryPath });
+      await settingsApi.applyAccount({ path: repositoryPath, account: account ?? null });
+      const current = await settingsApi.repositoryAccount({ path: repositoryPath });
       setGitAccount(current); onAccountStateChange?.(repositoryPath, current);
       showToast({ text: t("accounts.applied") });
     } catch (error) { setAccountFeedback({ error: true, text: String(error) }); }
@@ -316,13 +321,13 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
   const tags = useTags({ repositoryPath, history, disabled: mutating, operation, busy: mutating || commitOperation.active, onBusyChange: setOperationBusy, onRefresh, onReveal: (id) => openCommit.current(id), onCheckout: (name) => { if (!bare) setBranchRequest({ action: "checkout", kind: "tag", name }); } });
   const [heldBranch, setHeldBranch] = useState<{ name: string; worktree: BranchWorktree } | null>(null);
   // Git refuses a branch that another worktree has checked out; finding which one turns its error into a choice.
-  const findBranchWorktree = (name: string) => invoke<BranchWorktree | null>("repository_branch_worktree", { path: repositoryPath, name }).catch(() => null);
+  const findBranchWorktree = (name: string) => branchesApi.worktreeOf({ path: repositoryPath, name }).catch(() => null);
   async function checkoutReference(reference: GitRef) {
     if (operation.current || mutating || bare || commitOperation.disabled || reference.current) return;
     operation.current = true; setOperationBusy(true);
     try {
       // A remote branch checks out as the local branch the backend picked, which may carry the remote's name.
-      const result = await invoke<{ branch: string | null }>("repository_branch", { path: repositoryPath, action: "checkout", kind: reference.kind, name: reference.name, newName: "" });
+      const result = await branchesApi.run({ path: repositoryPath, action: "checkout", kind: reference.kind, name: reference.name, newName: "" });
       showWorktree(); showToast({ text: t("repository.checkoutNamed", { name: result.branch ?? reference.name }), action: { label: "undo.undo", run: () => requestUndo(repositoryPath, "checkout") } });
     } catch (error) {
       if (blockedByLocalChanges(error)) { setBlockedCheckout({ label: reference.name, request: { action: "checkout", kind: reference.kind, name: reference.name, newName: "" } }); return; }
@@ -339,15 +344,15 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
     const { label, request } = blockedCheckout;
     operation.current = true; setOperationBusy(true);
     try {
-      const listStashes = () => invoke<Stash[]>("repository_stashes", { path: repositoryPath });
+      const listStashes = () => branchesApi.stashes({ path: repositoryPath });
       const before = new Set((await listStashes()).map((entry) => entry.id));
-      await invoke("repository_stash_create", { path: repositoryPath, message: t("branch.stash.message", { name: label }), paths: null });
+      await gitApi.createStash({ path: repositoryPath, message: t("branch.stash.message", { name: label }), paths: null });
       const id = (await listStashes()).find((entry) => !before.has(entry.id))?.id;
-      try { await invoke("repository_branch", { path: repositoryPath, ...request }); }
-      catch (error) { if (id) await invoke("repository_stash_action", { path: repositoryPath, id, action: "pop" }).catch(() => undefined); throw error; }
+      try { await branchesApi.run({ path: repositoryPath, ...request }); }
+      catch (error) { if (id) await branchesApi.stashAction({ path: repositoryPath, id, action: "pop" }).catch(() => undefined); throw error; }
       setBlockedCheckout(null); showWorktree();
       if (reapply && id) {
-        const { conflicts } = await invoke<{ conflicts: boolean }>("repository_stash_action", { path: repositoryPath, id, action: "pop" });
+        const { conflicts } = await branchesApi.stashAction({ path: repositoryPath, id, action: "pop" });
         showToast({ text: t(conflicts ? "branch.stash.conflicts" : "branch.stash.reapplied", { name: label }), error: conflicts });
       } else showToast({ text: t("branch.stash.kept", { name: label }) });
     } catch (error) { setBlockedCheckout(null); showToast({ text: message(String(error)), error: true }); }
@@ -358,8 +363,8 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
     const { name, worktree } = heldBranch;
     operation.current = true; setOperationBusy(true);
     try {
-      if (choice === "prune") await invoke("repository_prune_worktrees", { path: repositoryPath });
-      await invoke("repository_branch", choice === "prune" ? { path: repositoryPath, action: "checkout", kind: "local", name, newName: "" } : { path: repositoryPath, action: "checkout", kind: "commit", name: worktree.head, newName: "" });
+      if (choice === "prune") await branchesApi.pruneWorktrees({ path: repositoryPath });
+      await branchesApi.run(choice === "prune" ? { path: repositoryPath, action: "checkout", kind: "local", name, newName: "" } : { path: repositoryPath, action: "checkout", kind: "commit", name: worktree.head, newName: "" });
       setHeldBranch(null); showWorktree();
       showToast({ text: t("repository.checkoutNamed", { name: choice === "prune" ? name : worktree.head.slice(0, 7) }) });
     } catch (error) { setHeldBranch(null); showToast({ text: message(String(error)), error: true }); }
@@ -370,7 +375,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
     if (operation.current || mutating || bare || commitOperation.disabled) return;
     operation.current = true; setOperationBusy(true);
     try {
-      await invoke("repository_branch", { path: repositoryPath, action: "reset", kind: "commit", name: id, newName: mode });
+      await branchesApi.run({ path: repositoryPath, action: "reset", kind: "commit", name: id, newName: mode });
       showWorktree();
       showToast({ text: t("reset.done", { branch: history?.refs.find((ref) => ref.kind === "local" && ref.current)?.name ?? "HEAD", mode: mode[0].toUpperCase() + mode.slice(1), commit: id.slice(0, 7) }), action: { label: "undo.undo", run: () => requestUndo(repositoryPath, "reset") } });
     } catch (error) { showToast({ text: message(String(error)), error: true }); }
@@ -380,7 +385,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
     if (operation.current || mutating) return;
     operation.current = true; setOperationBusy(true);
     try {
-      const result = await invoke<{ message: string }>("repository_fetch", { path: repositoryPath, remote, prune: autoPrune });
+      const result = await gitApi.fetch({ path: repositoryPath, remote, prune: autoPrune });
       if (!remote) setBackgroundFetchError(null);
       showToast({ text: message(result.message) });
     } catch (error) { showToast({ text: message(String(error)), error: true }); }
@@ -395,7 +400,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
     if ((lastFetch !== null && Date.now() - lastFetch * 1000 < interval) || Date.now() - lastAttempt.current < interval) return;
     backgroundFetchRunning = true; lastAttempt.current = Date.now();
     // A remote that fails does not stop the others; the failure stays visible in the status bar.
-    invoke("repository_fetch", { path: repositoryPath, remote: null, prune: autoPrune }).then(() => setBackgroundFetchError(null), (error) => setBackgroundFetchError(String(error))).finally(() => { backgroundFetchRunning = false; onRefresh(); });
+    gitApi.fetch({ path: repositoryPath, remote: null, prune: autoPrune }).then(() => setBackgroundFetchError(null), (error) => setBackgroundFetchError(String(error))).finally(() => { backgroundFetchRunning = false; onRefresh(); });
   };
   useEffect(() => { autoFetch.current(); }, [active, clock, lastFetch, autoFetchMinutes, history]);
   useEffect(() => { const focus = () => autoFetch.current(); window.addEventListener("focus", focus); return () => window.removeEventListener("focus", focus); }, []);
@@ -441,7 +446,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
   openCommit.current = (id) => { setWorktreeSelected(false); setSelectedCommit(id); setCommitFile(null); focusGraph(); };
   // The palette is the only search: it looks through the whole history and can hand the query to the graph filter.
   const [graphFilter, setGraphFilter] = useState<{ query: string; advanced: boolean; id: number } | null>(null);
-  const searchCommits = useCallback(async (query: string) => (await invoke<Commit[]>("repository_search_commits", { path: repositoryPath, query, filters: null })).map((commit): Command => ({ id: `commit:${commit.id}`, kind: "commit", label: commit.subject || t("commit.noMessage"), detail: commit.id.slice(0, 7), search: commit.id, run: () => openCommit.current(commit.id) })), [repositoryPath, t]);
+  const searchCommits = useCallback(async (query: string) => (await historyApi.searchCommits({ path: repositoryPath, query, filters: null })).map((commit): Command => ({ id: `commit:${commit.id}`, kind: "commit", label: commit.subject || t("commit.noMessage"), detail: commit.id.slice(0, 7), search: commit.id, run: () => openCommit.current(commit.id) })), [repositoryPath, t]);
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       const root = workspace.current;
@@ -524,7 +529,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
   };
   async function openRemoteInBrowser(remote: string, branch: string | null) {
     try {
-      const remotes = await invoke<(RemoteLocation & { name: string })[]>("gitlab_remotes", { path: repositoryPath, instances: [] });
+      const remotes = await gitApi.gitlabRemotes({ path: repositoryPath, instances: [] });
       const location = remotes.find((item) => item.name === remote);
       const url = location && remoteWebUrl(location, branch);
       if (!url) return showToast({ text: t("remote.error.noWebPage", { remote }), error: true });
@@ -541,7 +546,7 @@ function RepositoryWorkspaceContent({ repositoryPath, repositoryName, initialBra
   async function deleteRemote(remote: string) {
     if (operation.current) return;
     operation.current = true; setOperationBusy(true);
-    try { await invoke("repository_remove_remote", { path: repositoryPath, name: remote }); setRemoveRemote(null); showToast({ text: t("remote.removed", { remote }) }); }
+    try { await branchesApi.removeRemote({ path: repositoryPath, name: remote }); setRemoveRemote(null); showToast({ text: t("remote.removed", { remote }) }); }
     catch (error) { setRemoveRemote(null); showToast({ text: message(String(error)), error: true }); }
     finally { operation.current = false; setOperationBusy(false); onRefresh(); }
   }

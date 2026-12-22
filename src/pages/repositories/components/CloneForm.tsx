@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import repositoriesApi from "../services/api";
 import type { Repository } from "../utils/repository-session";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -15,6 +16,7 @@ import {
   type CloneStep,
 } from "../utils/clone-helpers";
 import "./CloneForm.css";
+import type { DestinationCheck } from "../types/repositories.types";
 
 
 export type CloneDraft = {
@@ -34,11 +36,6 @@ export type StartCloneParams = {
   branch?: string;
   depth?: number;
   recurseSubmodules: boolean;
-};
-
-type DestinationCheck = {
-  status: "available" | "exists" | "parentMissing" | "invalidName";
-  resolvedPath: string | null;
 };
 
 const CLONE_STEPS: CloneStep[] = ["connecting", "counting", "receiving", "resolving"];
@@ -148,7 +145,7 @@ export default function CloneForm({
     }
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void invoke<DestinationCheck>("check_clone_destination", { parent, name })
+      void repositoriesApi.checkDestination({ parent, name })
         .then((result) => { if (!cancelled) setDestCheck(result); })
         .catch(() => { if (!cancelled) setDestCheck(null); });
     }, 150);
@@ -161,7 +158,7 @@ export default function CloneForm({
     clearError();
     setInitError("");
     try {
-      const path = await invoke<string | null>("select_clone_directory", { defaultPath: draft.parent || null });
+      const path = await gitApi.selectDirectory({ defaultPath: draft.parent || null });
       if (path) onDraftChange((current) => ({ ...current, parent: path }));
     } catch (cause) {
       setInitError(String(cause));
@@ -326,7 +323,7 @@ export default function CloneForm({
           setInitializing(true);
           try {
             try { localStorage.setItem("forktail.lastCloneParent", draft.parent.trim()); } catch { /* ignore */ }
-            const repository = await invoke<Repository>("init_repository", {
+            const repository = await repositoriesApi.init({
               parent: draft.parent.trim(),
               name: draft.name.trim(),
               branch: draft.initBranch.trim(),

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Skeleton from "@/core/components/feedback/Skeleton";
-import { invoke } from "@tauri-apps/api/core";
+import branchesApi from "../services/api";
+import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
 import { GraphVisibilityButton, Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
@@ -10,8 +11,8 @@ import "./StashControls.css";
 import { LayoutDetails } from "@/core/preferences/LayoutPreferences";
 import { modifierKey } from "@/core/components/command-palette/CommandPalette";
 import type { StashAction } from "@/core/types/git.types";
+import type { Stash } from "../types/branches.types";
 
-export type Stash = { id: string; selector: string; message: string };
 type Action = StashAction;
 type Prompt = { kind: "create"; paths: string[] | null } | { kind: "drop"; stashes: Stash[] };
 // Modifier clicks pick stashes for a bulk delete: Cmd/Ctrl toggles one, Shift extends the range from the last pick.
@@ -107,7 +108,7 @@ export default function useStashes({ commitMessage, repositoryPath, refreshRevis
   useEffect(() => {
     let active = true;
     setLoading(true); setLoadError("");
-    invoke<Stash[]>("repository_stashes", { path: repositoryPath })
+    branchesApi.stashes({ path: repositoryPath })
       .then((result) => { if (active) setStashes(result); })
       .catch((cause) => { if (active) setLoadError(String(cause)); })
       .finally(() => { if (active) setLoading(false); });
@@ -165,7 +166,7 @@ export default function useStashes({ commitMessage, repositoryPath, refreshRevis
     const dropped: string[] = [];
     try {
       for (const stash of targets) {
-        await invoke("repository_stash_action", { path: repositoryPath, id: stash.id, action: "drop" });
+        await branchesApi.stashAction({ path: repositoryPath, id: stash.id, action: "drop" });
         dropped.push(stash.id);
       }
       setNotice(t("stash.deletedCount", { count: targets.length }));
@@ -185,10 +186,10 @@ export default function useStashes({ commitMessage, repositoryPath, refreshRevis
     try {
       if (action === "create") {
         if (prompt?.kind !== "create") return;
-        await invoke("repository_stash_create", { path: repositoryPath, message: summary.trim(), paths: prompt.paths });
+        await gitApi.createStash({ path: repositoryPath, message: summary.trim(), paths: prompt.paths });
         setNotice(t("stash.created"));
       } else {
-        const result = await invoke<{ conflicts: boolean }>("repository_stash_action", { path: repositoryPath, id: stash!.id, action });
+        const result = await branchesApi.stashAction({ path: repositoryPath, id: stash!.id, action });
         setNotice(result.conflicts ? t(action === "pop" ? "stash.popConflicts" : "stash.conflictsKept") : action === "drop" ? t("stash.deleted") : action === "pop" ? t("stash.popped") : t("stash.applied"));
       }
       close();

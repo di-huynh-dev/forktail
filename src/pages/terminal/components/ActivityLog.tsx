@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import terminalApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { showToast } from "@/core/components/feedback/Toasts";
 import "./ActivityLog.css";
-
-export type Activity = {
-  id: number; operation: string; startedAt: number; durationMs: number | null;
-  status: "running" | "success" | "error"; exitCode: number | null; output: string;
-  hooks: { name: string; exitCode: number | null; durationMs: number | null }[];
-  hooksAvailable: boolean; truncated: boolean;
-};
+import type { Activity } from "../types/terminal.types";
 
 export default function ActivityLog({ path, visible, refreshRevision, id, labelledBy }: { path: string; visible: boolean; refreshRevision: number; id?: string; labelledBy?: string }) {
   const { t, locale, message } = useI18n();
@@ -25,7 +19,7 @@ export default function ActivityLog({ path, visible, refreshRevision, id, labell
       if (pending) return;
       pending = true;
       try {
-        const entries = await invoke<Activity[]>("repository_activity", { path });
+        const entries = await terminalApi.activity({ path });
         if (active) { setEntries(entries); lastError.current = ""; }
       } catch (error) {
         if (active && String(error) !== lastError.current) {

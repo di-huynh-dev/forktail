@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 // The AI that writes commit messages. Empty model and reasoning keep the provider's own
 // configuration; the choice only applies to Forktail.
 export type AiProvider = "codex" | "openrouter" | "antigravity";
+export type AiRequest = { provider: AiProvider; model: string; reasoning: string };
 export const aiProviders: { id: AiProvider; name: string }[] = [{ id: "codex", name: "Codex" }, { id: "openrouter", name: "OpenRouter" }, { id: "antigravity", name: "Antigravity" }];
 // Minutes between background fetches of the active repository; 0 turns them off.
 export const autoFetchIntervals = [0, 1, 5, 15, 30] as const;

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import historyApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import CopyButton from "@/core/components/button/CopyButton";
@@ -25,8 +25,6 @@ function Markdown({ blocks }: { blocks: MarkdownBlock[] }) {
     }
   })}</>;
 }
-
-export type CommitExplanation = { text: string; cached: boolean };
 
 export default function CommitExplanationDialog({ repositoryPath, commitIds, onClose }: { repositoryPath: string; commitIds: string[]; onClose: () => void }) {
   const { t, message } = useI18n();
@@ -56,7 +54,7 @@ export default function CommitExplanationDialog({ repositoryPath, commitIds, onC
     const preferences = gitPreferences();
     const instructions = preferences.commitExplanationPrompt.trim() || defaultCommitExplanationPrompt;
     const ai = { provider: preferences.aiProvider, model: preferences.aiModel, reasoning: preferences.aiReasoning };
-    invoke<CommitExplanation>("repository_explain_commits", { path: repositoryPath, commitIds, instructions, ai, refresh: attempt > 0 })
+    historyApi.explainCommits({ path: repositoryPath, commitIds, instructions, ai, refresh: attempt > 0 })
       .then((result) => { if (id === run.current) { setExplanation(result.text); setCached(result.cached); } })
       .catch((cause) => { if (id === run.current) setError(String(cause)); })
       .finally(() => { if (id === run.current) setGenerating(false); });
@@ -66,7 +64,7 @@ export default function CommitExplanationDialog({ repositoryPath, commitIds, onC
   const cancel = () => {
     // The pending promise must not report an error once this request is abandoned.
     ++run.current;
-    void invoke("repository_cancel_commit_explanation", { path: repositoryPath }).catch(() => {});
+    void historyApi.cancelExplanation({ path: repositoryPath }).catch(() => {});
     setGenerating(false);
   };
   // Closing never cancels: the backend finishes the call and keeps the reply in its

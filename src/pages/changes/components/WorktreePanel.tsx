@@ -3,7 +3,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction, type MouseEvent, type CSSProperties } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import changesApi from "../services/api";
 import { buildFileTree, selectFiles, reconcileSelection, type ChangedFile, type WorktreeChanges, type FileSelection } from "@/core/git/worktree";
 import { ignoresShortcuts, nextItemIndex } from "@/core/utils/keyboard";
 import CommitForm from "./CommitForm";
@@ -11,7 +11,6 @@ import ResizeHandle from "@/core/components/layout/ResizeHandle";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { Tooltip } from "@/core/components/feedback/Tooltip";
 import { requestUndo } from "@/core/components/undo/UndoControls";
-import type { ComposedCommit, ComposeResult } from "./CommitComposerDialog";
 import { fileActionErrors, runFileAction, type FileAction } from "../utils/file-actions";
 import type { FileRequest } from "./FileEditor";
 import useFileMotion from "../hooks/use-file-motion";
@@ -20,6 +19,7 @@ import "./WorktreePanel.css";
 import { useLayoutSection, useLayoutValue } from "@/core/preferences/LayoutPreferences";
 import { proportionalSplit } from "@/core/preferences/repository-layout";
 import { type FileGroupName, FolderRows, RenamedFrom, StageIcon, StatusIcon, statusLabels } from "@/core/components/files/FileRows";
+import type { ComposedCommit } from "../types/changes.types";
 
 type Group = FileGroupName;
 type Selection = FileSelection;
@@ -103,7 +103,7 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
     const id = ++request.current;
     setBusy(true);
     setError("");
-    invoke<WorktreeChanges>("repository_changes", { path: repositoryPath })
+    changesApi.changes({ path: repositoryPath })
       .then((result) => {
         if (!active || id !== request.current) return;
         setSnapshot({ path: repositoryPath, changes: result });
@@ -121,7 +121,7 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
     ++request.current;
     setMutating(true); setActionError("");
     try {
-      const result = await invoke<WorktreeChanges>("repository_stage", { path: repositoryPath, paths, action: group === "staged" ? "unstage" : "stage" });
+      const result = await changesApi.stage({ path: repositoryPath, paths, action: group === "staged" ? "unstage" : "stage" });
       prepareMotion(paths ?? changes[group].map((file) => file.path), group, folder);
       setSnapshot({ path: repositoryPath, changes: result });
       setSelection((current) => reconcileSelection(current, result, true));
@@ -136,7 +136,7 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
     operation.current = true; onBusyChange(true); ++request.current;
     setMutating(true); setActionError("");
     try {
-      const result = await invoke<WorktreeChanges>(all ? "repository_discard_all" : "repository_discard_files", all ? { path: repositoryPath } : { path: repositoryPath, paths: discardTarget });
+      const result = await (discardTarget === "all" ? changesApi.discardAll({ path: repositoryPath }) : changesApi.discardFiles({ path: repositoryPath, paths: discardTarget }));
       setSnapshot({ path: repositoryPath, changes: result });
       setSelection((current) => all ? null : reconcileSelection(current, result));
       showToast({ text: t("changes.discarded"), action: { label: "undo.undo", run: () => requestUndo(repositoryPath, all ? "discard" : "discard-files") } });
@@ -145,12 +145,12 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
   }
 
   // Ignoring and untracking change .gitignore or the index, so both reload the file list like staging does.
-  async function updateIndex(command: "repository_ignore" | "repository_untrack", args: Record<string, unknown>, done: string) {
+  async function updateIndex(update: () => Promise<WorktreeChanges>, done: string) {
     if (operation.current || busy || !changes || changes.bare || error) throw new Error("files.disabled.waitForRefresh");
     operation.current = true; onBusyChange(true); ++request.current;
     setMutating(true); setActionError("");
     try {
-      const result = await invoke<WorktreeChanges>(command, { path: repositoryPath, ...args });
+      const result = await update();
       setSnapshot({ path: repositoryPath, changes: result });
       setSelection((current) => reconcileSelection(current, result));
       showToast({ text: done });
@@ -164,8 +164,8 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
     ++request.current;
     setCommitting(true); setActionError("");
     try {
-      if (stageAll) await invoke<WorktreeChanges>("repository_stage", { path: repositoryPath, paths: null, action: "stage" });
-      const result = await invoke<{ id: string; summary: string }>("repository_commit", { path: repositoryPath, summary, description, amendHead, skipHooks });
+      if (stageAll) await changesApi.stage({ path: repositoryPath, paths: null, action: "stage" });
+      const result = await changesApi.commit({ path: repositoryPath, summary, description, amendHead, skipHooks });
       setSelection(null);
       showToast({ text: t("commit.created", { id: result.id.slice(0, 8) }), action: amendHead ? undefined : { label: "commit.undo", run: () => requestUndo(repositoryPath, "commit") } });
     } finally { operation.current = false; onBusyChange(false); setCommitting(false); onRefresh(); }
@@ -178,7 +178,7 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
     ++request.current;
     setCommitting(true); setActionError("");
     try {
-      const result = await invoke<ComposeResult>("repository_create_composed_commits", { path: repositoryPath, commits, expectedHead, skipHooks });
+      const result = await changesApi.createComposedCommits({ path: repositoryPath, commits, expectedHead, skipHooks });
       setSelection(null);
       if (result.commits.length) showToast({ text: t("commitComposer.created", { count: result.commits.length }), action: { label: "undo.undo", run: () => requestUndo(repositoryPath, "compose") } });
       return result;
@@ -284,7 +284,7 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
         const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : nextItemIndex(current, buttons.length, event.key === "ArrowUp");
         buttons[next]?.focus();
       }
-    }}>{onFileHistory && <>{([['history', 'file.history'], ['blame', 'file.blame']] as const).map(([view, label]) => <button key={view} role="menuitem" onClick={() => { const path = stashMenu.trigger.dataset.filePath!; onFileHistory({ path, group: stashMenu.trigger.dataset.fileGroup as Group }, view); setStashMenu(null); }}>{t(label)}</button>)}<hr className="file-menu-separator" /></>}{fileEditButton("edit", "fileEditor.editFile")}{fileEditButton("create", "fileEditor.createFile")}<hr className="file-menu-separator" /><button role="menuitem" disabled={menuMissing} title={menuMissing ? t("file.openDeletedHint") : undefined} onClick={() => void fileAction("editor")}>{t("file.openInExternalEditor")}</button><button role="menuitem" disabled={menuMissing} title={menuMissing ? t("file.openDeletedHint") : undefined} onClick={() => void fileAction("default")}>{t("file.openWithDefaultApp")}</button><button role="menuitem" onClick={() => void fileAction("reveal")}>{t("file.revealInFinder")}</button><button role="menuitem" onClick={() => void fileAction("copy")}>{t("file.copyFullPath")}</button><hr className="file-menu-separator" /><button role="menuitem" disabled={busy || mutating || committing || externalBusy || conflict || stashMenu.trigger.dataset.fileGroup === "conflicts"} onClick={() => { onStash(stashMenu.paths); setStashMenu(null); }}>{t("changes.stashSelected", { count: stashMenu.paths.length })}</button><button role="menuitem" disabled={indexDisabled || menuGroup === "conflicts"} title={t("file.ignoreHint")} onClick={() => { const paths = stashMenu.paths; stashMenu.trigger.focus(); setStashMenu(null); setIgnoring(paths); }}>{t("file.ignore")}</button><button role="menuitem" disabled={indexDisabled || !menuTracked.length} title={t(menuTracked.length ? "file.stopTrackingHint" : "file.stopTrackingUnavailable")} onClick={() => { stashMenu.trigger.focus(); setStashMenu(null); updateIndex("repository_untrack", { paths: menuTracked }, "file.stopTrackingDone").catch((cause) => setActionError(String(cause))); }}>{t("file.stopTracking")}</button><hr className="file-menu-separator" /><button role="menuitem" className="file-delete-action" disabled={indexDisabled || conflict || menuGroup === "conflicts"} onClick={() => { const paths = stashMenu.paths; stashMenu.trigger.focus(); setStashMenu(null); setDiscardTarget(paths); }}>{t("changes.discardFiles", { count: stashMenu.paths.length })}</button>{fileEditButton("delete", "file.delete")}</div>}
+    }}>{onFileHistory && <>{([['history', 'file.history'], ['blame', 'file.blame']] as const).map(([view, label]) => <button key={view} role="menuitem" onClick={() => { const path = stashMenu.trigger.dataset.filePath!; onFileHistory({ path, group: stashMenu.trigger.dataset.fileGroup as Group }, view); setStashMenu(null); }}>{t(label)}</button>)}<hr className="file-menu-separator" /></>}{fileEditButton("edit", "fileEditor.editFile")}{fileEditButton("create", "fileEditor.createFile")}<hr className="file-menu-separator" /><button role="menuitem" disabled={menuMissing} title={menuMissing ? t("file.openDeletedHint") : undefined} onClick={() => void fileAction("editor")}>{t("file.openInExternalEditor")}</button><button role="menuitem" disabled={menuMissing} title={menuMissing ? t("file.openDeletedHint") : undefined} onClick={() => void fileAction("default")}>{t("file.openWithDefaultApp")}</button><button role="menuitem" onClick={() => void fileAction("reveal")}>{t("file.revealInFinder")}</button><button role="menuitem" onClick={() => void fileAction("copy")}>{t("file.copyFullPath")}</button><hr className="file-menu-separator" /><button role="menuitem" disabled={busy || mutating || committing || externalBusy || conflict || stashMenu.trigger.dataset.fileGroup === "conflicts"} onClick={() => { onStash(stashMenu.paths); setStashMenu(null); }}>{t("changes.stashSelected", { count: stashMenu.paths.length })}</button><button role="menuitem" disabled={indexDisabled || menuGroup === "conflicts"} title={t("file.ignoreHint")} onClick={() => { const paths = stashMenu.paths; stashMenu.trigger.focus(); setStashMenu(null); setIgnoring(paths); }}>{t("file.ignore")}</button><button role="menuitem" disabled={indexDisabled || !menuTracked.length} title={t(menuTracked.length ? "file.stopTrackingHint" : "file.stopTrackingUnavailable")} onClick={() => { stashMenu.trigger.focus(); setStashMenu(null); updateIndex(() => changesApi.untrack({ path: repositoryPath, paths: menuTracked }), "file.stopTrackingDone").catch((cause) => setActionError(String(cause))); }}>{t("file.stopTracking")}</button><hr className="file-menu-separator" /><button role="menuitem" className="file-delete-action" disabled={indexDisabled || conflict || menuGroup === "conflicts"} onClick={() => { const paths = stashMenu.paths; stashMenu.trigger.focus(); setStashMenu(null); setDiscardTarget(paths); }}>{t("changes.discardFiles", { count: stashMenu.paths.length })}</button>{fileEditButton("delete", "file.delete")}</div>}
     {!changes?.bare && <div className="file-list-toolbar"><h2 className="file-list-title">{t("changes.title")}{total > 0 && <span className="file-count">{total}</span>}</h2><Tooltip label={filesDisabled ? filesDisabledReason ?? t("fileEditor.createFile") : t("fileEditor.createFile")}><button className="icon-button new-file-trigger" disabled={filesDisabled || !onFileAction} aria-label={t("fileEditor.createFile")} onClick={() => onFileAction?.("create")}><Icon name="file-plus" size={14} /></button></Tooltip>{selection && selection.group !== "conflicts" && <Tooltip label={t("changes.stashSelected", { count: selection.paths?.length ?? 1 })}><button className="icon-button stash-selected" disabled={busy || mutating || committing || externalBusy || conflict || !!error} onClick={() => onStash(selection.paths ?? [selection.path])} aria-label={t("changes.stashSelected", { count: selection.paths?.length ?? 1 })}><Icon name="archive" size={14} /></button></Tooltip>}<Tooltip label={t("changes.discardAll")}><button className="icon-button discard-all-trigger" disabled={busy || mutating || committing || externalBusy || conflict || !!error || total === 0} onClick={() => setDiscardTarget("all")} aria-label={t("changes.discardAll")}><Icon name="trash-2" size={14} /></button></Tooltip><FileViewControls /></div>}
     <dialog ref={discardDialog} className="discard-hunk-dialog" aria-labelledby={`${panelId}-discard-all-title`} onCancel={(event) => { event.preventDefault(); if (!mutating) setDiscardTarget(null); }}>
       <header className="dialog-header"><span className="dialog-glyph"><Icon name="trash-2" size={14} /></span><h2 id={`${panelId}-discard-all-title`}>{discardTarget === "all" ? t("changes.discardAllTitle") : t("changes.discardFilesTitle", { count: discarded.length })}</h2></header><p>{discardTarget === "all" ? t("changes.discardAllDescription", { count: total }) : t("changes.discardFilesDescription", { count: discarded.length })}</p>
@@ -292,7 +292,7 @@ export default function WorktreePanel({ onFileAction, filesDisabled = false, fil
       <p className="discard-all-undo">{t("changes.discardAllUndoHint")}</p>
       <footer><button autoFocus disabled={mutating} onClick={() => setDiscardTarget(null)}>{t("common.cancel")}</button><button className="discard-hunk" disabled={mutating || externalBusy} onClick={() => void discard()}>{mutating ? t("operation.inProgress") : t(discardTarget === "all" ? "changes.discardAllShort" : "changes.discardFilesShort")}</button></footer>
     </dialog>
-    {ignoring && <IgnoreDialog paths={ignoring} busy={mutating} onClose={() => setIgnoring(null)} onIgnore={(patterns, untrack) => updateIndex("repository_ignore", { patterns, untrack }, untrack ? "ignore.doneAndUntracked" : "ignore.done")} />}
+    {ignoring && <IgnoreDialog paths={ignoring} busy={mutating} onClose={() => setIgnoring(null)} onIgnore={(patterns, untrack) => updateIndex(() => changesApi.ignore({ path: repositoryPath, patterns, untrack }), untrack ? "ignore.doneAndUntracked" : "ignore.done")} />}
     {error && <div className="error changes-error" role="alert"><strong>{changes ? t("changes.fileListOutOfDate") : t("changes.error.readFailed")}</strong><p>{message(error)}</p></div>}
     {actionError && <div className="error changes-error" role="alert"><strong>{t("common.operationFailed")}</strong><p>{message(actionError)}</p></div>}
     {changes?.bare ? <p className="files-empty files-message">{t("changes.bareRepositoryHint")}</p> : changes ? <>

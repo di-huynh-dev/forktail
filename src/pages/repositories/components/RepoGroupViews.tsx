@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import repositoriesApi from "../services/api";
 import { gitPreferences } from "@/core/preferences/git-preferences";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -10,9 +11,8 @@ import { activeGroup, isGrouped, type RepoGroup, type RepoGroups } from "../util
 import type { RepositoryTab } from "../utils/repository-session";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./RepoGroupViews.css";
-import type { PullInfo } from "@/core/types/git.types";
+import type { Candidate, GroupStatus } from "../types/repositories.types";
 
-export type GroupStatus = { path: string; branch: string | null; upstream: boolean; ahead: number; behind: number; changes: number; conflicts: number; error: string | null };
 const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 const ctrl = (index: number) => `${modifierKey === "⌘" ? "⌃" : "Ctrl+"}${index + 1}`;
 const nameOf = (path: string, tabs: RepositoryTab[]) => tabs.find((tab) => tab.repository.path === path)?.repository.name ?? baseName(path);
@@ -24,7 +24,7 @@ export function useGroupStatus(paths: string[], revision: number, enabled = true
   useEffect(() => {
     if (!enabled || !key) return;
     let current = true;
-    invoke<GroupStatus[]>("repository_group_status", { paths: key.split("\n") })
+    repositoriesApi.groupStatus({ paths: key.split("\n") })
       .then((result) => { if (current) setStatuses(new Map(result.map((status) => [status.path, status]))); })
       .catch(() => { /* Rows keep the last known state; each repository still opens normally. */ });
     return () => { current = false; };
@@ -122,10 +122,10 @@ export function GroupPanel({ state, tabs, activePath, busyPaths, revision, onSel
     setPending(kind);
     paths.forEach((path) => onOperation(path, true));
     const results = await Promise.allSettled(paths.map(async (path) => {
-      if (kind === "fetch") { await invoke("repository_fetch", { path, remote: null, prune: gitPreferences().autoPrune }); return; }
-      const info = await invoke<PullInfo>("repository_pull_info", { path });
-      const result = await invoke<{ status: string; message: string }>("repository_pull", { path, branch: info.branch, remote: info.upstreamRemote, targetBranch: info.upstreamBranch, mode: "ff-only" });
-      if (result.status !== "completed") throw new Error(result.message);
+      if (kind === "fetch") { await gitApi.fetch({ path, remote: null, prune: gitPreferences().autoPrune }); return; }
+      const info = await gitApi.pullInfo({ path });
+      const result = await gitApi.pull({ path, branch: info.branch, remote: info.upstreamRemote, targetBranch: info.upstreamBranch, mode: "ff-only" });
+      if (result.status !== "completed") throw new Error(result.status === "conflicts" ? result.message : undefined);
     }));
     paths.forEach((path) => { onOperation(path, false); if (open.has(path)) onRefreshPath(path); });
     const failed = results.flatMap((result, index) => result.status === "rejected" ? [{ path: paths[index], error: String(result.reason) }] : []);
@@ -173,7 +173,6 @@ export function GroupPanel({ state, tabs, activePath, busyPaths, revision, onSel
   </div>;
 }
 
-type Candidate = { path: string; name: string };
 export function GroupDialog({ group, tabs, onSave, onClose }: { group: RepoGroup | null; tabs: RepositoryTab[]; onSave: (value: { id?: string; name: string; paths: string[] }) => void; onClose: () => void }) {
   const { t, message } = useI18n();
   const titleId = useId();
@@ -191,9 +190,9 @@ export function GroupDialog({ group, tabs, onSave, onClose }: { group: RepoGroup
   async function chooseFolder() {
     setError(""); setSearching(true);
     try {
-      const path = await invoke<string | null>("select_clone_directory", { defaultPath: folder?.path ?? null });
+      const path = await gitApi.selectDirectory({ defaultPath: folder?.path ?? null });
       if (!path) return;
-      const repositories = await invoke<Candidate[]>("find_repositories", { folder: path });
+      const repositories = await repositoriesApi.findRepositories({ folder: path });
       setFolder({ path, repositories });
       setChecked(new Set(repositories.map((repository) => repository.path)));
       if (!name.trim()) setName(baseName(path));

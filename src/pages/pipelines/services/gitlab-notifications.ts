@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import pipelinesApi from "./api";
+import { isTauri } from "@/libs/tauri/tauri-core";
 import {
   accountPushPipelines,
   activeStatus,
@@ -217,7 +219,7 @@ export function useExternalPushDiscovery(path: string) {
     async function check() {
       try {
         if (Date.now() >= refreshAt) {
-          remotes = await invoke<GitLabRemote[]>("gitlab_remotes", { path, instances });
+          remotes = await gitApi.gitlabRemotes({ path, instances });
           refreshAt = Date.now() + 300000;
         }
         const checked = new Set<string>();
@@ -236,7 +238,7 @@ export function useExternalPushDiscovery(path: string) {
           try {
             let pageNumber: number | null = 1;
             do {
-              const page: PipelinePage = await invoke("gitlab_pipelines", {
+              const page: PipelinePage = await pipelinesApi.gitlabPipelines({
                 target, pageNumber, reference: "", status: "", discovery,
               });
               if (stopped) return;
@@ -270,7 +272,7 @@ export async function watchPushedPipelines(push: PushedRefs) {
   const instances = prefs.connections.map((connection) => connection.instance);
   const refs = Object.keys(push.refs);
   if (!refs.length || !instances.length || !gitlabNotificationPreferences(prefs).autoWatch) return;
-  const remotes = await invoke<GitLabRemote[]>("gitlab_remotes", { path: push.path, instances });
+  const remotes = await gitApi.gitlabRemotes({ path: push.path, instances });
   const remote = remotes.find((item) => item.name === push.remote);
   const instance = prefs.repositories[push.path]?.bindings[push.remote] ?? remote?.instance;
   if (!remote || !instance || !instances.includes(instance)) return;
@@ -289,7 +291,7 @@ export async function watchPushedPipelines(push: PushedRefs) {
     try {
       let pageNumber: number | null = 1;
       while (pageNumber !== null && enabled()) {
-        const page: PipelinePage = await invoke<PipelinePage>("gitlab_pipelines", {
+        const page: PipelinePage = await pipelinesApi.gitlabPipelines({
           target, pageNumber, reference: refs.length === 1 ? refs[0] : "", status: "",
         });
         if (!enabled()) return;
@@ -375,7 +377,7 @@ function reportNotificationError(error: unknown) {
 export function requestNotificationPermission() {
   if (typeof window === "undefined") return;
   if (isTauri()) {
-    void invoke("request_notification_permission").catch(reportNotificationError);
+    void pipelinesApi.requestNotificationPermission().catch(reportNotificationError);
     return;
   }
   if (typeof Notification !== "undefined" && Notification.permission === "default") {
@@ -386,7 +388,7 @@ export function requestNotificationPermission() {
 function sendOsNotification(title: string, body: string, critical: boolean) {
   if (typeof window === "undefined") return;
   if (isTauri()) {
-    void invoke("send_desktop_notification", {
+    void pipelinesApi.sendDesktopNotification({
       title,
       body,
       urgency: critical ? "critical" : "normal",
@@ -524,7 +526,7 @@ export function syncObservedPipelineList(targetKey: string, items: Pipeline[], p
     const outcome = shouldNotifyPipelineStatus(item.status, prefs.mode);
     if (outcome) {
       // Fetch detail once so the notification includes job counts / failed job name.
-      void invoke<PipelineDetail>("gitlab_pipeline_detail", {
+      void pipelinesApi.gitlabPipelineDetail({
         target: entry.target,
         pipelineId: entry.pipelineId,
       })
@@ -590,7 +592,7 @@ async function pollWatchedPipelines() {
       const now = Date.now();
       if (now < current.retryAt || now - current.lastCheckedAt < RECENT_OBSERVATION_MS) continue;
       try {
-        const detail = await invoke<PipelineDetail>("gitlab_pipeline_detail", {
+        const detail = await pipelinesApi.gitlabPipelineDetail({
           target: current.target,
           pipelineId: current.pipelineId,
         });

@@ -2,8 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import { highlightedLines, languageForPath } from "../utils/syntax";
 import "./FilePreview.css";
-
-export type FileContent = { content: string | null; dataUrl: string | null; binary: boolean; tooLarge: boolean; image: boolean };
+import type { FileContent } from "../types/changes.types";
 
 function MarkdownPreview({ source }: { source: string }) {
   const blocks: ReactNode[] = [];

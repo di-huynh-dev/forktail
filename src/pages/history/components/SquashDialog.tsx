@@ -1,12 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { requestUndo } from "@/core/components/undo/UndoControls";
-import { invoke } from "@tauri-apps/api/core";
+import historyApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import "@/core/components/dialog/RepositoryDialogs.css";
-
-type SquashPreview = { commits: { id: string; subject: string }[]; summary: string; description: string; head: string; branch: string | null; descendants: number; pushed: string[] };
+import type { SquashPreview } from "../types/history.types";
 
 /** Squash: one commit into its parent, or consecutive commits into one, with an editable message. */
 export default function SquashDialog({ commitIds, repositoryPath, busy, operation, onBusyChange, onClose, onRefresh, onSquashed }: {
@@ -24,7 +23,7 @@ export default function SquashDialog({ commitIds, repositoryPath, busy, operatio
   useEffect(() => { const element = dialog.current!; const previous = document.activeElement as HTMLElement | null; element.showModal(); return () => { element.close(); previous?.focus(); }; }, []);
   useEffect(() => {
     let current = true;
-    invoke<SquashPreview>("repository_squash_preview", { path: repositoryPath, commitIds }).then((value) => {
+    historyApi.squashPreview({ path: repositoryPath, commitIds }).then((value) => {
       if (!current) return;
       setPreview(value); setSummary(value.summary); setDescription(value.description);
       requestAnimationFrame(() => summaryInput.current?.select());
@@ -38,7 +37,7 @@ export default function SquashDialog({ commitIds, repositoryPath, busy, operatio
       operation.current = true; onBusyChange(true); setError("");
       let squashed: string | null = null;
       try {
-        const result = await invoke<{ id: string; head: string }>("repository_squash", { path: repositoryPath, commitIds: preview.commits.map((commit) => commit.id), summary, description, expectedHead: preview.head, confirmed: pushed.length > 0 });
+        const result = await historyApi.squash({ path: repositoryPath, commitIds: preview.commits.map((commit) => commit.id), summary, description, expectedHead: preview.head, confirmed: pushed.length > 0 });
         squashed = result.id;
       } catch (cause) { setError(String(cause)); }
       finally { operation.current = false; onBusyChange(false); onRefresh(); }

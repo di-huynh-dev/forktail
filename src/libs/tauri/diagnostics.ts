@@ -24,6 +24,7 @@ export async function saveExtendedLogging(value: boolean) {
   await invoke("diagnostics_set_extended", { extended: value });
   setExtendedLogging(value);
 }
+export const diagnosticsInfo = () => invoke<{ extended: boolean; path: string; bytes: number }>("diagnostics_info");
 export const openDiagnosticsLog = () => invoke("diagnostics_open");
 export const revealDiagnosticsLog = () => invoke("diagnostics_reveal");
 /** Resolves to the exported file, or null when the save dialog was cancelled. */
@@ -68,5 +69,5 @@ export function installDiagnostics() {
   window.addEventListener("error", (event) => logEntry({ level: "error", category: "webview", message: event.error instanceof Error ? event.error.stack || event.error.message : `${event.message} (${event.filename}:${event.lineno}:${event.colno})` }));
   window.addEventListener("unhandledrejection", (event) => logEntry({ level: "error", category: "webview", message: `Unhandled rejection: ${event.reason instanceof Error ? event.reason.stack || event.reason.message : String(event.reason)}` }));
   window.addEventListener("pagehide", flush);
-  void invoke<{ extended: boolean }>("diagnostics_info").then((info) => setExtendedLogging(info.extended), () => {});
+  void diagnosticsInfo().then((info) => setExtendedLogging(info.extended), () => {});
 }

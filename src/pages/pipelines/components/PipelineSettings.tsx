@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import pipelinesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { normalizeInstance } from "@/core/gitlab/gitlab";
-import { gitHubError, type GitHubUser } from "../utils/github";
+import { gitHubError } from "../utils/github";
 import { updateGitHubPreferences, useGitHubPreferences } from "../utils/github-preferences";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import GitLabSettings from "./GitLabSettings";
@@ -38,7 +38,7 @@ function GitHubSettingsPanel() {
     try { url = normalizeInstance(raw); } catch { setFeedback({ error: true, text: "github.error.invalid_instance" }); return; }
     setBusy(true); setFeedback(null);
     try {
-      const user = await invoke<GitHubUser>("github_connection", { instance: url });
+      const user = await pipelinesApi.githubConnection({ instance: url });
       updateGitHubPreferences((value) => ({
         ...value,
         connections: [...value.connections.filter((c) => c.instance !== url), { instance: url, ...user }],

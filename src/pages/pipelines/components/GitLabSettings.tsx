@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import pipelinesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
-import { gitLabError, normalizeInstance, type GitLabUser } from "@/core/gitlab/gitlab";
+import { gitLabError, normalizeInstance } from "@/core/gitlab/gitlab";
 import { updateGitLabPreferences, useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import CopyButton from "@/core/components/button/CopyButton";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -23,7 +23,7 @@ export default function GitLabSettings({ embedded = false }: { embedded?: boolea
     try { url = normalizeInstance(raw); } catch { setFeedback({ error: true, text: "gitlab.error.invalid_instance" }); return; }
     setBusy(true); setFeedback(null);
     try {
-      const user = await invoke<GitLabUser>("gitlab_connection", { instance: url });
+      const user = await pipelinesApi.gitlabConnection({ instance: url });
       updateGitLabPreferences((value) => ({ ...value, connections: [...value.connections.filter((c) => c.instance !== url), { instance: url, ...user }] }));
       if (mounted.current) setFeedback({ error: false, text: "gitlabSettings.verified" });
     } catch (error) { if (mounted.current) setFeedback({ error: true, text: `gitlab.error.${gitLabError(error).code}` }); }

@@ -1,6 +1,8 @@
 import { useI18n } from "@/core/i18n/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
+import gitApi from "@/core/services/git.api";
+import repositoriesApi from "@/pages/repositories/services/api";
+import { Channel, isTauri } from "@/libs/tauri/tauri-core";
 import "./App.css";
 import "@/core/theme/themes.css";
 import ThemeSettings, { themePaletteCommand, type SettingsSection } from "./ThemeSettings";
@@ -162,7 +164,7 @@ function App() {
     const targets = session.tabs.filter((tab) => paths.includes(tab.repository.path) && !tab.repository.bare && !operations.current.has(tab.repository.path));
     if (!targets.length) return;
     targets.forEach((tab) => reportOperation(tab.repository.path, true));
-    const results = await Promise.allSettled(targets.map((tab) => invoke("repository_fetch", { path: tab.repository.path, remote: null, prune: gitPreferences().autoPrune })));
+    const results = await Promise.allSettled(targets.map((tab) => gitApi.fetch({ path: tab.repository.path, remote: null, prune: gitPreferences().autoPrune })));
     targets.forEach((tab) => { reportOperation(tab.repository.path, false); refreshRepository(tab.repository.path); });
     const failed = results.flatMap((result, index) => result.status === "rejected" ? [{ name: targets[index].repository.name, error: String(result.reason) }] : []);
     const done = targets.length - failed.length;
@@ -174,7 +176,7 @@ function App() {
     if (!desktop || !preferences.session.paths.length) return;
     let active = true;
     opening.current = true;
-    restoreRepositoryTabs(preferences.session, (path) => invoke<Repository | null>("open_repository", { path, defaultPath: null, language }))
+    restoreRepositoryTabs(preferences.session, (path) => repositoriesApi.open({ path, defaultPath: null, language }))
       .then(({ state, failures }) => {
         if (!active) return;
         setSession(state); setRestoreFailures(failures); setShowOpen(state.tabs.length === 0);
@@ -345,7 +347,7 @@ function App() {
     if (missing.length && desktop) {
       opening.current = true; setOpeningBusy(true);
       try {
-        const results = await Promise.allSettled(missing.map((path) => invoke<Repository | null>("open_repository", { path, defaultPath: null, language })));
+        const results = await Promise.allSettled(missing.map((path) => repositoriesApi.open({ path, defaultPath: null, language })));
         const opened = results.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []);
         const failures = results.flatMap((result, index) => result.status === "rejected" ? [`${missing[index]}: ${message(String(result.reason))}`] : []);
         tabsNow = [...tabsNow, ...opened.filter((repository) => !tabsNow.some((tab) => tab.repository.path === repository.path)).map((repository) => ({ repository, revision: 0 }))];
@@ -383,7 +385,7 @@ function App() {
     if (opening.current || busy || !desktop) return;
     opening.current = true; setOpeningBusy(true); setError("");
     try {
-      const result = await invoke<Repository | null>("open_repository", { path: browse ? null : requestedPath, defaultPath: repository?.path ?? (path || null), language });
+      const result = await repositoriesApi.open({ path: browse ? null : requestedPath, defaultPath: repository?.path ?? (path || null), language });
       if (result) acceptRepository(result, browse ? undefined : requestedPath);
     } catch (cause) { setError(String(cause)); }
     finally { opening.current = false; setOpeningBusy(false); }
@@ -419,7 +421,7 @@ function App() {
       setActiveClone((current) => current && current.id === id ? applyCloneProgress(current, event) : current);
     };
     try {
-      const result = await invoke<Repository>("clone_repository", {
+      const result = await repositoriesApi.clone({
         url: params.url,
         parent: params.parent,
         name: params.name,
@@ -479,7 +481,7 @@ function App() {
     const job = activeCloneRef.current;
     if (!job || job.cancelling) return;
     setActiveClone((current) => current && current.id === job.id ? { ...current, cancelling: true } : current);
-    void invoke("cancel_clone", { cloneId: job.id }).catch(() => {});
+    void repositoriesApi.cancelClone({ cloneId: job.id }).catch(() => {});
   }
 
   /** Opens a recent repository in place of the active tab, so the tab bar does not grow. */
@@ -492,7 +494,7 @@ function App() {
     setPendingClose(null);
     opening.current = true; setOpeningBusy(true);
     try {
-      const result = await invoke<Repository | null>("open_repository", { path: requestedPath, defaultPath: current, language });
+      const result = await repositoriesApi.open({ path: requestedPath, defaultPath: current, language });
       if (!result) return;
       setSession((state) => replaceRepositoryTab(state, current, result)); setShowOpen(false); setPath(result.path); setError("");
       setRecent((entries) => rememberRepository(entries.filter((entry) => entry.path !== requestedPath), result));
