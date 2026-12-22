@@ -90,4 +90,6 @@ Browsing history, staging and committing use your local Git installation. No For
 
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
-Built with Tauri 2, Rust, React and TypeScript. Distributed under [GPL-3.0-only](LICENSE). [Source credits](NOTICE.md).
+Built with Tauri 2, Rust, React and TypeScript.
+
+Copyright © 2026 Huynh Tien Di. Distributed under [GPL-3.0-only](LICENSE).
