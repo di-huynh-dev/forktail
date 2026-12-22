@@ -57,7 +57,7 @@ export default function ProjectProfileEditor({
       setDraft((current) => applyHints(current, hints));
       setNotice(t("environments.reviewHints"));
     } catch (cause) {
-      setNotice(message(cause));
+      setNotice(message(String(cause)));
     } finally {
       setDetecting(false);
     }
