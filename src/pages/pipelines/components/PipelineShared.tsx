@@ -21,6 +21,7 @@ export type UnifiedRemote = {
 export type PipelineRef = { name: string; tag: boolean };
 export const pipelineRefKey = (ref: PipelineRef) => `${ref.tag ? "tag" : "branch"}:${ref.name}`;
 
+// The branches GitLab knows are the GitLab remote's tracking branches; tags have no remote prefix.
 export function pipelineRefs(refs: GitRef[], remote: string): PipelineRef[] {
   const prefix = `${remote}/`;
   return [
