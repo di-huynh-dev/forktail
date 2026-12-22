@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
-const tauriCore = fileURLToPath(new URL("./src/tauriCore.ts", import.meta.url));
+const tauriCore = fileURLToPath(new URL("./src/libs/tauri/tauri-core.ts", import.meta.url));
 
-// Sends the app's `@tauri-apps/api/core` imports through src/tauriCore.ts, which times every
+// Sends the app's `@tauri-apps/api/core` imports through src/libs/tauri/tauri-core.ts, which times every
 // command for the diagnostics log; the wrapper itself still gets the real module.
 const timedInvoke = {
   name: "forktail-timed-invoke",
@@ -20,6 +20,7 @@ const timedInvoke = {
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [timedInvoke, react()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

@@ -1,13 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import { applyTheme, savedTheme } from "./themes";
-import { I18nProvider } from "./i18n";
-import ErrorBoundary from "./ErrorBoundary";
-import GitCredentialsDialog from "./GitCredentialsDialog";
-import "./dialogBackdrop";
-import { installDiagnostics } from "./diagnostics";
-import { playStartupAnimation } from "./startupAnimation";
+import App from "@/app/App";
+import { applyTheme, savedTheme } from "@/core/theme/themes";
+import { I18nProvider } from "@/core/i18n/i18n";
+import ErrorBoundary from "@/core/components/feedback/ErrorBoundary";
+import GitCredentialsDialog from "@/pages/settings/components/GitCredentialsDialog";
+import "@/core/components/dialog/dialog-backdrop";
+import { installDiagnostics } from "@/libs/tauri/diagnostics";
+import { playStartupAnimation } from "@/app/startup-animation";
 
 function start() {
   installDiagnostics();
@@ -25,10 +25,10 @@ function start() {
   );
 }
 
-// Set only by `npm run sandbox`; production builds drop this branch and src/sandbox.ts.
+// Set only by `npm run sandbox`; production builds drop this branch and src/app/sandbox.ts.
 const sandbox = import.meta.env.VITE_FORKTAIL_SANDBOX;
 if (sandbox)
-  void import("./sandbox").then(({ enterSandbox }) => {
+  void import("@/app/sandbox").then(({ enterSandbox }) => {
     enterSandbox(sandbox);
     start();
   });

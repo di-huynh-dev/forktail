@@ -3,12 +3,12 @@
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import App from "../src/App";
-import { I18nProvider } from "../src/i18n";
-import type { ChangedFile, WorktreeChanges } from "../src/worktree";
-import type { PreflightReport, WorkflowDefinition } from "../src/workflows";
-import type { Pipeline, PipelineDetail } from "../src/gitlab";
-import type { Commit, History } from "../src/gitTypes";
+import App from "../src/app/App";
+import { I18nProvider } from "../src/core/i18n/i18n";
+import type { ChangedFile, WorktreeChanges } from "../src/core/git/worktree";
+import type { PreflightReport, WorkflowDefinition } from "../src/pages/workflows/utils/workflows";
+import type { Pipeline, PipelineDetail } from "../src/core/gitlab/gitlab";
+import type { Commit, History } from "../src/core/types/git.types";
 
 const params = new URLSearchParams(location.search);
 const scene = params.get("scene") ?? "graph";

@@ -4,11 +4,11 @@ import { emit } from "@tauri-apps/api/event";
 import capabilities from "../src-tauri/capabilities/default.json";
 import type { Channel } from "@tauri-apps/api/core";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import App from "../src/App";
-import { I18nProvider } from "../src/i18n";
-import { parsePatch } from "../src/diff";
-import type { ChangedFile, WorktreeChanges } from "../src/worktree";
-import type { Commit, History } from "../src/gitTypes";
+import App from "../src/app/App";
+import { I18nProvider } from "../src/core/i18n/i18n";
+import { parsePatch } from "../src/pages/changes/utils/diff";
+import type { ChangedFile, WorktreeChanges } from "../src/core/git/worktree";
+import type { Commit, History } from "../src/core/types/git.types";
 
 const sha = (value: number) => value.toString(16).padStart(8, "0").repeat(5);
 const authorEmail = new URLSearchParams(location.search).get("authorEmail") ?? "autore@example.test";

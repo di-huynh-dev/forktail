@@ -7,7 +7,7 @@ Start with the [desktop setup](README.md#build-from-source). For changes to Git 
 | Change | Location |
 | --- | --- |
 | React views and desktop state | `src/` |
-| Text and translations | `src/locales/en.json` and `src/locales/it.json` |
+| Text and translations | `src/core/i18n/locales/en.json` and `src/core/i18n/locales/it.json` |
 | Git operations and native commands | `src-tauri/src/` |
 | Window configuration and permissions | `src-tauri/tauri.conf.json` and `src-tauri/capabilities/` |
 | Website and release tooling | `website/` and `scripts/` |

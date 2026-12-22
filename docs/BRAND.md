@@ -12,7 +12,7 @@ The bird’s split tail traces a branch to a commit. Preserve the space between 
 | Light background | [Dark wordmark](../public/forktail-light.svg) |
 | Browser tab | [Small icon](../public/forktail.svg) |
 | Desktop launcher | [App artwork](../public/forktail-app.svg) and [native icons](../src-tauri/icons/) |
-| React interface | [BrandMark](../src/BrandMark.tsx) |
+| React interface | [BrandMark](../src/core/components/layout/BrandMark.tsx) |
 
 Use mint `#45E6C2` on deep ink `#061E28`. On light backgrounds use jade `#028374` for the wing. Keep the original aspect ratio and check both appearances at actual display size.
 

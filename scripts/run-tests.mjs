@@ -8,7 +8,7 @@ const hasExplicitTests = extraArgs.some((arg) => arg.endsWith('.test.mjs'));
 const discoveredTests = hasExplicitTests
   ? []
   : ['src', 'scripts'].flatMap((dir) =>
-      readdirSync(dir)
+      readdirSync(dir, { recursive: true })
         .filter((name) => name.endsWith('.test.mjs'))
         .sort()
         .map((name) => join(dir, name)),
@@ -16,7 +16,7 @@ const discoveredTests = hasExplicitTests
 
 const result = spawnSync(
   process.execPath,
-  ['--experimental-strip-types', '--test', ...discoveredTests, ...extraArgs],
+  ['--experimental-strip-types', '--import', './scripts/test-loader.mjs', '--test', ...discoveredTests, ...extraArgs],
   { stdio: 'inherit' },
 );
 
