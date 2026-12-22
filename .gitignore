@@ -28,6 +28,3 @@ dist-ssr
 
 # Temporary FUSE mount files
 .fuse_hidden*
-
-# Private project notes
-/docs/mo-rong-tinh-nang.md
