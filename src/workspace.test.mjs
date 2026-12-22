@@ -40,7 +40,7 @@ test('commit graph exposes branch menus on commits, leaving working directory an
 });
 
 test('clone destination name handles HTTPS, SSH, local paths and suffixes', async () => {
-  const { cloneName } = await server.ssrLoadModule('/src/CloneForm.tsx');
+  const { cloneName } = await server.ssrLoadModule('/src/cloneHelpers.ts');
   for (const url of ['https://example.test/team/project.git', 'git@example.test:team/project.git', 'ssh://git@example.test/team/project.git', '/tmp/project.git/', 'https://example.test/project.git?token=opaque']) {
     assert.equal(cloneName(url), 'project');
   }
@@ -558,7 +558,7 @@ test('changes toolbar icons explain themselves on hover, disabled ones included'
 });
 
 test('tree view stages a whole folder with one action', async () => {
-  const { FolderRows } = await server.ssrLoadModule('/src/WorktreePanel.tsx');
+  const { FolderRows } = await server.ssrLoadModule('/src/FileRows.tsx');
   const { buildFileTree } = await server.ssrLoadModule('/src/worktree.ts');
   const files = [
     { path: 'src/App.tsx', originalPath: null, status: 'modified', indexStatus: ' ', worktreeStatus: 'M' },

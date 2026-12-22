@@ -4,13 +4,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "./zoom";
-import type { History } from "./HistoryGraph";
 import type { Command } from "./CommandPalette";
 import { gitPreferences } from "./gitPreferences";
 import { useI18n } from "./i18n";
 import { Icon } from "./WorkspaceControls";
 import { showToast } from "./Toasts";
 import "./RepositoryDialogs.css";
+import type { History } from "./gitTypes";
 
 // Tags: create, annotate, push, delete and reveal in the graph.
 export type TagRequest = { action: "create"; commit: string } | { action: "edit"; name: string } | { action: "push"; name: string | null } | { action: "delete"; name: string };

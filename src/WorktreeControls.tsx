@@ -12,12 +12,11 @@ import { branchColorIndex, remoteBranchName } from "./graph";
 import { fuzzyMatch } from "./fuzzy";
 import { toWindowPoint } from "./zoom";
 import { folderName, staleWorktrees, worktreeWips, type Worktree } from "./worktrees";
-import type { GitRef } from "./HistoryGraph";
 import { sortTagNames } from "./tagOrder";
 import "./RepositoryDialogs.css";
 import "./WorktreeControls.css";
+import type { GitRef, WorktreeSource } from "./gitTypes";
 
-export type WorktreeSource = { kind: "local" | "remote" | "tag" | "commit"; name: string };
 type Mode = "checkout" | "create" | "detach";
 type Prompt = { kind: "create"; source: WorktreeSource | null } | { kind: "remove"; worktree: Worktree } | { kind: "lock"; worktree: Worktree } | { kind: "prune" };
 

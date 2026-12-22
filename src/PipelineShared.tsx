@@ -3,10 +3,10 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useI18n } from "./i18n";
 import { Icon } from "./WorkspaceControls";
 import { showToast } from "./Toasts";
-import type { GitRef } from "./HistoryGraph";
 import { pipelineStatuses, pipelineStatusKey, safeGitLabUrl } from "./gitlab";
 import { safeGitHubUrl } from "./github";
 import { sortTagNames } from "./tagOrder";
+import type { GitRef } from "./gitTypes";
 
 export type PipelineProvider = "github" | "gitlab";
 

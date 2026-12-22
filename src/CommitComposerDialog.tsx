@@ -4,9 +4,9 @@ import { useI18n } from "./i18n";
 import { Icon } from "./WorkspaceControls";
 import Skeleton from "./Skeleton";
 import { defaultCommitMessagePrompt, gitPreferences } from "./gitPreferences";
-import { StatusIcon, statusLabels } from "./WorktreePanel";
 import "./RepositoryDialogs.css";
 import "./CommitComposerDialog.css";
+import { StatusIcon, statusLabels } from "./FileRows";
 
 export type ComposeFile = { path: string; originalPath: string | null; status: string; additions: number | null; deletions: number | null };
 export type ComposedCommit = { summary: string; description: string; files: string[] };

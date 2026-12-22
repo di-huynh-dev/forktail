@@ -12,8 +12,6 @@ import { formatRelativeTime } from "./relativeTime";
 import { fuzzyMatch } from "./fuzzy";
 import { branchColorIndex } from "./graph";
 import { nextItemIndex } from "./keyboard";
-import type { GitRef } from "./HistoryGraph";
-import type { PullInfo } from "./PullButton";
 import { createGitLabQueue, pollDelay, type JobLog } from "./gitlab";
 import {
   canCancelGitHubRun,
@@ -46,6 +44,7 @@ import {
   type PipelineFilter,
   type PipelineRef,
 } from "./PipelineShared";
+import type { GitRef, PullInfo } from "./gitTypes";
 
 const MAX_FINISHED_DETAILS = 25;
 const MAX_FINISHED_LOGS = 6;

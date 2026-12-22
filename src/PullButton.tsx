@@ -6,9 +6,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { Icon } from "./WorkspaceControls";
 import { showToast } from "./Toasts";
 import "./PullButton.css";
+import type { PullInfo } from "./gitTypes";
 
 export type PullMode = "fetch-all" | "merge" | "ff-only" | "rebase";
-export type PullInfo = { branch: string; remotes: string[]; upstreamRemote: string | null; upstreamBranch: string | null };
 export const pullModes: { id: PullMode; label: string; description: string }[] = [
   { id: "fetch-all", label: "pull.mode.fetchAll", description: "pull.mode.fetchAllDescription" },
   { id: "merge", label: "pull.mode.merge", description: "pull.mode.mergeDescription" },

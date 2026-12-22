@@ -9,7 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "./zoom";
-import HistoryGraph, { type Commit, type History, type GitRef } from "./HistoryGraph";
+import HistoryGraph from "./HistoryGraph";
 import WorktreePanel from "./WorktreePanel";
 import DiffPanel from "./DiffPanel";
 import FileEditor, { FileDialog, type FileDraft, type FileRequest } from "./FileEditor";
@@ -32,7 +32,7 @@ import CommandPalette, { modifierKey, paletteEvent, type Command } from "./Comma
 import PushButton from "./PushButton";
 import PullButton from "./PullButton";
 import CommitDetailsPanel from "./CommitDetailsPanel";
-import BranchDialog, { type BranchRequest, type ResetMode } from "./BranchDialog";
+import BranchDialog, { type BranchRequest } from "./BranchDialog";
 import BranchWorktreeDialog, { type BranchWorktree } from "./BranchWorktreeDialog";
 import useWorktrees from "./WorktreeControls";
 import CheckoutStashDialog, { blockedByLocalChanges, type BlockedCheckout } from "./CheckoutStashDialog";
@@ -61,6 +61,7 @@ import type { PipelineJumpTarget } from "./GitLabPipelines";
 import { setPipelinesViewVisible, useExternalPushDiscovery, usePipelineWatches } from "./gitlabNotifications";
 import "./Workflows.css";
 import "./RepositoryWorkspace.css";
+import type { Commit, GitRef, History, ResetMode } from "./gitTypes";
 
 const GitLabPipelines = lazy(() => import("./GitLabPipelines"));
 const WorkflowsPanel = lazy(() => import("./WorkflowsPanel"));

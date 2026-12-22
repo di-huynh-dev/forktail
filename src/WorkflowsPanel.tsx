@@ -6,7 +6,6 @@ import { Icon } from "./WorkspaceControls";
 import { showToast } from "./Toasts";
 import { formatRelativeTime } from "./relativeTime";
 import { branchColorIndex } from "./graph";
-import type { GitRef } from "./HistoryGraph";
 import {
   buildWorkflowTemplate,
   createEmptyStep,
@@ -23,6 +22,7 @@ import {
   type WorkflowTemplateKey,
 } from "./workflows";
 import "./Workflows.css";
+import type { GitRef } from "./gitTypes";
 
 type PanelMode = "list" | "builder" | "runner";
 

@@ -5,10 +5,10 @@ import { createRoot } from "react-dom/client";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import App from "../src/App";
 import { I18nProvider } from "../src/i18n";
-import type { Commit, History } from "../src/HistoryGraph";
 import type { ChangedFile, WorktreeChanges } from "../src/worktree";
 import type { PreflightReport, WorkflowDefinition } from "../src/workflows";
 import type { Pipeline, PipelineDetail } from "../src/gitlab";
+import type { Commit, History } from "../src/gitTypes";
 
 const params = new URLSearchParams(location.search);
 const scene = params.get("scene") ?? "graph";

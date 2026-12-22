@@ -5,20 +5,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { buildFileTree, type ChangedFile, type WorktreeChanges } from "./worktree";
 import { FileViewControls, useFileView } from "./FileViewPreferences";
-import { FolderRows, RenamedFrom, StatusIcon } from "./WorktreePanel";
 import { Icon } from "./WorkspaceControls";
 import { ignoresShortcuts, nextItemIndex } from "./keyboard";
 import { showToast } from "./Toasts";
 import { splitCoAuthors } from "./commitAvatars";
 import { openInExternalEditor, openWithDefaultApp } from "./externalTools";
 import "./CommitDetailsPanel.css";
+import { FolderRows, RenamedFrom, StatusIcon } from "./FileRows";
+import type { CommitDetails } from "./gitTypes";
 
-export type CommitDetails = {
-  id: string; parents: string[]; subject: string; message: string;
-  author: string; authorEmail: string; timestamp: number;
-  committer: string; committerEmail: string; committerTimestamp: number;
-  files: ChangedFile[];
-};
 const statuses: Record<string, string> = { added: "fileStatus.added", modified: "fileStatus.modified", deleted: "fileStatus.deleted", renamed: "fileStatus.renamed", copied: "fileStatus.copied", typechanged: "fileStatus.typeChanged" };
 
 export function CommitDetailsContent({ details, selectedPath, onFile, githubRepository, onRestore, onFileHistory, restoreDisabled = false, onRemoveFromStash, repositoryPath }: { details: CommitDetails; selectedPath: string | null; onFile: (path: string) => void; githubRepository?: string | null; onRestore?: (file: ChangedFile) => void; onFileHistory?: (path: string, view: "history" | "blame") => void; restoreDisabled?: boolean; onRemoveFromStash?: (file: ChangedFile) => void; /** Offers opening the working copy of a file in other apps. */ repositoryPath?: string }) {

@@ -9,9 +9,9 @@ import type { WorktreeChanges } from "./worktree";
 import "./StashControls.css";
 import { LayoutDetails } from "./LayoutPreferences";
 import { modifierKey } from "./CommandPalette";
+import type { StashAction } from "./gitTypes";
 
 export type Stash = { id: string; selector: string; message: string };
-export type StashAction = "apply" | "pop" | "drop";
 type Action = StashAction;
 type Prompt = { kind: "create"; paths: string[] | null } | { kind: "drop"; stashes: Stash[] };
 // Modifier clicks pick stashes for a bulk delete: Cmd/Ctrl toggles one, Shift extends the range from the last pick.

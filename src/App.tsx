@@ -15,8 +15,8 @@ import { formatRelativeTime } from "./relativeTime";
 import { FileViewProvider } from "./FileViewPreferences";
 import RepositoryWorkspace from "./RepositoryWorkspace";
 import BrandMark from "./BrandMark";
-import CloneForm, { cloneName, type CloneDraft, type StartCloneParams } from "./CloneForm";
-import { applyCloneProgress, type ActiveCloneJob, type CloneProgressEvent } from "./cloneHelpers";
+import CloneForm, { type CloneDraft, type StartCloneParams } from "./CloneForm";
+import { applyCloneProgress, cloneName, type ActiveCloneJob, type CloneProgressEvent } from "./cloneHelpers";
 import StartPage from "./StartPage";
 import { Icon } from "./WorkspaceControls";
 import CommandPalette, { modifierKey, type Command } from "./CommandPalette";
@@ -34,7 +34,6 @@ import { activateRepositoryTab, addRepositoryTab, closeRepositoryTab, loadReposi
 import type { PushedRefs } from "./gitlab";
 import { configurePipelineNotifier, watchPushedPipelines } from "./gitlabNotifications";
 import type { PipelineJumpTarget } from "./GitLabPipelines";
-export type { Repository } from "./repositorySession";
 
 function App() {
   const { t, message, language, locale } = useI18n();

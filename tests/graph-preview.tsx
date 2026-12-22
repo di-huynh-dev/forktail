@@ -6,9 +6,9 @@ import type { Channel } from "@tauri-apps/api/core";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import App from "../src/App";
 import { I18nProvider } from "../src/i18n";
-import type { Commit, History } from "../src/HistoryGraph";
 import { parsePatch } from "../src/diff";
 import type { ChangedFile, WorktreeChanges } from "../src/worktree";
+import type { Commit, History } from "../src/gitTypes";
 
 const sha = (value: number) => value.toString(16).padStart(8, "0").repeat(5);
 const authorEmail = new URLSearchParams(location.search).get("authorEmail") ?? "autore@example.test";

@@ -8,9 +8,9 @@ import { branchColorIndex } from "./graph";
 import { modifierKey } from "./CommandPalette";
 import { activeGroup, isGrouped, type RepoGroup, type RepoGroups } from "./repoGroups";
 import type { RepositoryTab } from "./repositorySession";
-import type { PullInfo } from "./PullButton";
 import "./RepositoryDialogs.css";
 import "./RepoGroupViews.css";
+import type { PullInfo } from "./gitTypes";
 
 export type GroupStatus = { path: string; branch: string | null; upstream: boolean; ahead: number; behind: number; changes: number; conflicts: number; error: string | null };
 const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;

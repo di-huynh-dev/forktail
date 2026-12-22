@@ -15,8 +15,6 @@ import { formatRelativeTime } from "./relativeTime";
 import { fuzzyMatch } from "./fuzzy";
 import { branchColorIndex } from "./graph";
 import { nextItemIndex } from "./keyboard";
-import type { GitRef } from "./HistoryGraph";
-import type { PullInfo } from "./PullButton";
 import { activeStatus, canCancelPipeline, canRetryPipeline, createGitLabQueue, formatPipelineDuration, jobAction, gitLabError, gitlabNotificationPreferences, newPipelinePageUrl, normalizeInstance, pipelineStatuses, pipelineStatusKey, pollDelay, safeGitLabUrl, uncertainWrite, validVariables, type GitLabError, type GitLabNotificationPreferences, type JobAction, type JobLog, type PipelineJob, type GitLabProject, type GitLabRemote, type GitLabTarget, type Pipeline, type PipelineDetail, type PipelinePage, type PipelineVariable } from "./gitlab";
 import { updateGitLabPreferences, useGitLabPreferences } from "./gitlabPreferences";
 import { gitHubError, type GitHubRemote, type GitHubUser } from "./github";
@@ -27,6 +25,7 @@ import { isPipelineWatched, requestNotificationPermission, syncObservedPipelineD
 import { sortTagNames } from "./tagOrder";
 import "./RepositoryDialogs.css";
 import "./GitLab.css";
+import type { GitRef, PullInfo } from "./gitTypes";
 
 const selectionStorageKey = "forktail.pipelineSelection";
 function readSavedSelection(repositoryPath: string): { provider: PipelineProvider; remote: string } | null {

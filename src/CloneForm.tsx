@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Repository } from "./App";
+import type { Repository } from "./repositorySession";
 import { useI18n } from "./i18n";
 import { Icon } from "./WorkspaceControls";
 import {
@@ -16,7 +16,6 @@ import {
 } from "./cloneHelpers";
 import "./CloneForm.css";
 
-export { cloneName } from "./cloneHelpers";
 
 export type CloneDraft = {
   url: string;

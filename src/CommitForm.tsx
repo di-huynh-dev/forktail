@@ -5,10 +5,10 @@ import "./CommitForm.css";
 import { isMac, modifierKey } from "./keyboard";
 import { Icon, WipButton } from "./WorkspaceControls";
 import { invoke } from "@tauri-apps/api/core";
-import type { CommitDetails } from "./CommitDetailsPanel";
 import { LayoutDetails, useLayoutSection } from "./LayoutPreferences";
 import { defaultCommitMessagePrompt, gitPreferences, useGitPreferences } from "./gitPreferences";
 import CommitComposerDialog, { type ComposedCommit, type ComposeResult } from "./CommitComposerDialog";
+import type { CommitDetails } from "./gitTypes";
 
 const AI_MENU_WIDTH = 268;
 const AI_MENU_GAP = 6;

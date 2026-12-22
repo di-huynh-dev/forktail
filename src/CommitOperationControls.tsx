@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { requestUndo } from "./UndoControls";
 import { invoke } from "@tauri-apps/api/core";
-import type { Commit } from "./HistoryGraph";
 import { fuzzyMatch } from "./fuzzy";
 import { branchColorIndex, remoteBranchName } from "./graph";
 import { nextItemIndex } from "./keyboard";
@@ -10,6 +9,7 @@ import { useI18n } from "./i18n";
 import { showToast } from "./Toasts";
 import ConfirmDialog from "./ConfirmDialog";
 import "./RepositoryDialogs.css";
+import type { Commit } from "./gitTypes";
 
 export type CommitOperationKind = "cherry-pick" | "revert" | "rebase" | "merge";
 export type CommitOperationState = { kind: CommitOperationKind | null; active: boolean; conflicts: number; detail: string; source?: string | null; target?: string | null };

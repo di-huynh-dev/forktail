@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { GitRef } from "./HistoryGraph";
 import type { BranchWorktree } from "./BranchWorktreeDialog";
 import { blockedByLocalChanges, type BlockedCheckout } from "./CheckoutStashDialog";
 import { useI18n } from "./i18n";
@@ -9,9 +8,8 @@ import { branchColorIndex, remoteBranchName } from "./graph";
 import { fuzzyMatch } from "./fuzzy";
 import { modifierKey } from "./keyboard";
 import "./RepositoryDialogs.css";
+import type { GitRef, ResetMode } from "./gitTypes";
 
-export const resetModeNames = ["soft", "mixed", "hard"] as const;
-export type ResetMode = typeof resetModeNames[number];
 export type BranchRequest = { action: "create" | "checkout" | "rename" | "tag" | "reset"; kind: string; name: string; mode?: ResetMode };
 type Action = BranchRequest["action"];
 type Choice = { kind: string; name: string; current?: boolean };

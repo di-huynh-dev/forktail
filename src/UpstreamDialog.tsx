@@ -3,8 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "./i18n";
 import { Icon } from "./WorkspaceControls";
 import { SearchSelect } from "./SearchSelect";
-import type { GitRef } from "./HistoryGraph";
 import "./RepositoryDialogs.css";
+import type { GitRef } from "./gitTypes";
 
 /** Chooses which remote-tracking branch a local branch pulls from and compares with, or none. */
 export default function UpstreamDialog({ branch, references, repositoryPath, busy, operation, onBusyChange, onClose, onRefresh }: {

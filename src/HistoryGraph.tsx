@@ -10,7 +10,6 @@ import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { toWindowPoint } from "./zoom";
 import { folderName, isWorktreeNode, worktreeNodeId, type Worktree } from "./worktrees";
-import type { WorktreeSource } from "./WorktreeControls";
 import { graphEdgePath, layoutGraph, firstParentIds, selectCommits, branchColorIndex, strandNames, remoteBranchName, branchVisibilityKeys, type GraphVisibility } from "./graph";
 import { ignoresShortcuts, modifierKey, nextItemIndex } from "./keyboard";
 import "./HistoryGraph.css";
@@ -25,15 +24,9 @@ import { setGraphPreferences, useGraphPreferences, type GraphPreferences } from 
 import { branchDragHandlers } from "./branchDrag";
 import Skeleton from "./Skeleton";
 import { paletteEvent } from "./CommandPalette";
-import type { StashAction } from "./StashControls";
-import { resetModeNames, type ResetMode } from "./BranchDialog";
+import { type Commit, type GitRef, type History, type ResetMode, type SearchFilters, type StashAction, type WorktreeSource, resetModeNames } from "./gitTypes";
 
-export type Commit = { id: string; parents: string[]; subject: string; author: string; authorEmail?: string; timestamp: number };
-export type GitRef = { name: string; kind: string; target: string; current: boolean; annotated?: boolean; upstream?: string };
-export type WorkInProgress = { staged: number; unstaged: number; untracked: number; conflicts: number; files: number; added?: number; removed?: number; parent: string | null };
-export type SearchFilters = { author: string; message: string; path: string; code: string; since: string; until: string; branch: string };
 const emptyFilters: SearchFilters = { author: "", message: "", path: "", code: "", since: "", until: "", branch: "" };
-export type History = { commits: Commit[]; refs: GitRef[]; wip: WorkInProgress | null; hasMore: boolean; githubRepository?: string | null };
 
 // Commits and lines off the current branch stay in their own color, only slightly softer.
 const sideOpacity = .8;
