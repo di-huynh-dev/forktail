@@ -18,7 +18,7 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const PORT = 4179;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-const SCENES = ["graph", "staging", "workflows", "conflict", "gitlab"];
+const SCENES = ["workspace", "environments", "graph", "staging", "workflows", "conflict", "gitlab"];
 const THEMES = [
   { id: "forktail", suffix: "dark" },
   { id: "github-light", suffix: "light" },
@@ -284,7 +284,12 @@ async function main() {
         const finalPng = join(outDir, `${scene}-${theme.suffix}.png`);
         const finalWebp = join(outDir, `${scene}-${theme.suffix}.webp`);
         console.log(`Capturing ${scene} (${theme.suffix})...`);
-        captureUrl(url, rawPng, { width: 1440, height: 900, scale: 2, budget: 5000 });
+        captureUrl(url, rawPng, {
+          width: scene === "workspace" ? 1280 : 1440,
+          height: scene === "workspace" ? 580 : 900,
+          scale: 2,
+          budget: 5000,
+        });
         optimizeImage(rawPng, finalPng, finalWebp, 1920);
         try {
           unlinkSync(rawPng);

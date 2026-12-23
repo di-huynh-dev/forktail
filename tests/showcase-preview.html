@@ -17,7 +17,10 @@
         localStorage.setItem("forktail.language", "en");
         localStorage.setItem("forktail.theme", theme);
         localStorage.setItem("forktail.multiSelectLearned", "1");
-        localStorage.setItem("forktail.panelPreferences", JSON.stringify({ startView: "repository" }));
+        localStorage.setItem(
+          "forktail.panelPreferences",
+          JSON.stringify({ startView: scene === "workspace" ? "workspace" : "repository" }),
+        );
         localStorage.setItem("forktail.updateCheckInterval", "manual");
         localStorage.setItem(
           "forktail.repositorySession",
@@ -27,7 +30,22 @@
         localStorage.setItem(
           "forktail.repoGroups",
           JSON.stringify({
-            groups: [{ id: "commerce-stack", name: "commerce-stack", paths: [REPO_MAIN, REPO_API, REPO_WEB] }],
+            groups: [
+              {
+                id: "commerce-stack",
+                name: "Commerce",
+                paths: [REPO_MAIN, REPO_API, REPO_WEB, "/demo/acme-inventory", "/demo/acme-shipping"],
+              },
+              ...(scene === "workspace"
+                ? [
+                    {
+                      id: "platform",
+                      name: "Platform",
+                      paths: ["/demo/acme-gateway", "/demo/acme-auth", "/demo/acme-events", "/demo/acme-design"],
+                    },
+                  ]
+                : []),
+            ],
             activeGroupId: "commerce-stack",
           }),
         );

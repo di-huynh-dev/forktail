@@ -7,89 +7,151 @@
 
 <p align="center"><strong>Git in flight.</strong></p>
 
-[Quick start](#build-from-source) · [Contribute](CONTRIBUTING.md)
+<p align="center">
+  A local-first desktop Git client for developers working across multiple repositories.
+</p>
 
-**Forktail is an open-source desktop Git client for work that spans several repositories.** Group the repositories behind a feature, see which branches have moved and follow a change from a local diff to its CI run.
+<p align="center">
+  <a href="https://github.com/di-huynh-dev/forktail/actions/workflows/ci.yml"><img src="https://github.com/di-huynh-dev/forktail/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-087769" alt="GPL-3.0-only" /></a>
+  <a href="#build-from-source"><img src="https://img.shields.io/badge/desktop-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-164353" alt="Desktop targets: macOS, Windows and Linux" /></a>
+</p>
+
+<p align="center">
+  <a href="#product-tour">Product tour</a> ·
+  <a href="#build-from-source">Quick start</a> ·
+  <a href="#local-data-and-integrations">Privacy</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/workspace-dark.png" />
+  <img width="100%" src="website/assets/screenshots/workspace-light.png" alt="Forktail Workspace with nine repositories grouped under Commerce and Platform, one failed pipeline and three reviews" />
+</picture>
+
+**Which repositories need attention?** Open Workspace to see uncommitted changes, branches waiting to sync, failed pipelines and GitLab merge requests in one place. Filter the list, then open the repository, your editor or a terminal directly from its row.
+
+## Product tour
+
+[Watch the 24-second tour (MP4)](docs/media/forktail-tour.mp4) · [Explore the sample data](tests/showcase-preview.tsx)
+
+<details>
+<summary>Play the quick tour here (GIF)</summary>
+
+![Workspace, environment comparisons, commit history, line staging, a failed CI job and a workflow preview](docs/media/forktail-tour.gif)
+
+</details>
+
+### Update a group of repositories
+
+Group the storefront, payments API and inventory service together. Use **Fetch all** to refresh their remote branches. Choose **Pull** to review which repositories can fast-forward, why others will be skipped and which ones you want to update.
+
+### Compare environments
+
+In the example below, three commits are waiting for staging in the commerce app. The payments service has a production change missing from development. Select a count to inspect the commits behind it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/environments-dark.png" />
+  <img width="100%" src="website/assets/screenshots/environments-light.png" alt="Environments showing three commits from dev to staging for acme-commerce and one payment service change missing from dev" />
+</picture>
+
+Open **Profile** on a repository to map its remote and branches to development, staging and production. You can also save version keys and deployment preferences locally.
+
+> Comparisons use remote-tracking branches from your last fetch. They cannot confirm what is running on a server. Squash counts are estimates, and shallow clones need full history before counts are available.
+
+### Work through a change
+
+<details>
+<summary>Trace a change through the commit graph</summary>
+
+Follow branches and tags, inspect a commit and switch between related repositories without losing your place.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/graph-dark.png" />
-  <img width="100%" src="website/assets/screenshots/graph-light.png" alt="Forktail showing a repository group, commit graph and staged changes" />
+  <img width="100%" src="website/assets/screenshots/graph-light.png" alt="Commit graph with branch labels, repository tabs and local changes" />
 </picture>
 
-*Sample workspace with a storefront, payments service and shared application. All screenshots use [demo data](tests/showcase-preview.tsx).*
-
-## One change across three repositories
-
-Imagine a checkout fix that touches the storefront, API and payment service.
-
-1. **Find the starting point.** Open the repository group, fetch its remotes and see which branches are behind. Use fast-forward pull for eligible repositories.
-2. **Keep commits focused.** Open the diff in each tab. Stage the checkout fix line by line and leave unrelated edits in the working tree.
-3. **Check the result.** After pushing, follow GitHub Actions or GitLab CI in the relevant repository. Open the failing job to read its log.
-4. **Repeat a known sequence.** Preview a repository workflow before promoting branches or creating a tag. Review commands in `.forktail/workflows.json` before approving them.
-
-## See the workspace
+</details>
 
 <details>
 <summary>Stage individual lines</summary>
 
+Select the lines that fix the checkout calculation. Leave unrelated edits in your working tree for a separate commit.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/staging-dark.png" />
-  <img width="100%" src="website/assets/screenshots/staging-light.png" alt="Stage individual lines" />
+  <img width="100%" src="website/assets/screenshots/staging-light.png" alt="Split diff with selected lines in the checkout tax calculation" />
 </picture>
 
 </details>
 
 <details>
-<summary>Resolve a merge conflict side by side</summary>
+<summary>Resolve a merge conflict</summary>
+
+Compare both sides of a conflict and edit the combined result before continuing the merge.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/conflict-dark.png" />
-  <img width="100%" src="website/assets/screenshots/conflict-light.png" alt="Resolve a merge conflict side by side" />
+  <img width="100%" src="website/assets/screenshots/conflict-light.png" alt="Merge editor with current, incoming and combined versions" />
 </picture>
 
 </details>
 
 <details>
-<summary>Preview branch promotions and tags</summary>
+<summary>Investigate a failed pipeline</summary>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/workflows-dark.png" />
-  <img width="100%" src="website/assets/screenshots/workflows-light.png" alt="Preview branch promotions and tags" />
-</picture>
-
-</details>
-
-<details>
-<summary>Inspect a failed GitLab job</summary>
+Follow GitHub Actions runs or GitLab pipelines. In this example, the integration job log points to a failing VAT test.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/gitlab-dark.png" />
-  <img width="100%" src="website/assets/screenshots/gitlab-light.png" alt="Inspect a failed GitLab job" />
+  <img width="100%" src="website/assets/screenshots/gitlab-light.png" alt="GitLab pipeline stages and a failed checkout integration test" />
+</picture>
+
+</details>
+
+<details>
+<summary>Preview a repeatable Git workflow</summary>
+
+Check the source and target branches, commits and proposed tag before running a workflow. Review shell commands in `.forktail/workflows.json` before approving them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/workflows-dark.png" />
+  <img width="100%" src="website/assets/screenshots/workflows-light.png" alt="Workflow preview with branch promotion steps and a proposed release tag" />
 </picture>
 
 </details>
 
 ## Build from source
 
-Forktail is in active development. This checkout builds from source with automatic updates disabled. The desktop targets are macOS, Windows and Linux.
-
-### Prerequisites
-
-Install Git, Node.js 22.12+, npm, Rust 1.90+ and the [Tauri 2 prerequisites for your OS](https://v2.tauri.app/start/prerequisites/). From the project root run
+Install Git, Node.js 22.12 or newer, npm, Rust 1.90 or newer and the [Tauri 2 prerequisites for your operating system](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
+git clone https://github.com/di-huynh-dev/forktail.git
+cd forktail
 npm ci
 npm run tauri dev
 ```
 
-Open a local repository, or use `npm run sandbox` to create disposable repositories for testing. Run `npm run tauri build` to package the desktop app. `npm run build` builds the frontend only.
+**First run.** Open two local repositories to explore Workspace. To try the app with disposable repositories, run `npm run sandbox` in a second terminal. You can change the startup view under **Settings → Interface**.
 
-## What stays local?
+Run `npm run tauri build` to package the desktop application. Use `npm run build` for the frontend alone. Automatic updates are disabled in source builds.
 
-Browsing history, staging and committing use your local Git installation. No Forktail account is required. Fetch and push contact your configured remotes. For CI, authenticate with `gh auth login` or `glab auth login` on the relevant host. Optional AI features may send code to your configured provider.
+## Local data and integrations
 
-[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+Forktail uses your installed Git and requires no Forktail account. Repository groups and project profiles are stored on your device.
 
-Built with Tauri 2, Rust, React and TypeScript.
+| Task | Connection |
+| --- | --- |
+| Browse local history, review diffs, stage and commit | Local Git |
+| Fetch, pull or push | Your configured Git remote |
+| Monitor GitHub Actions | Authenticate with `gh auth login` |
+| Review GitLab merge requests and pipelines | Authenticate with `glab auth login` for your GitLab host |
+| Generate commit messages or explanations | Optional AI providers may receive code and diffs. Check the provider settings before using private code. |
+
+## Contributing
+
+Forktail uses Tauri 2, Rust, React and TypeScript. See the [contribution guide](CONTRIBUTING.md) for project structure, test commands and development conventions.
+
+[Changelog](CHANGELOG.md) · [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 Copyright © 2026 Huynh Tien Di. Distributed under [GPL-3.0-only](LICENSE).

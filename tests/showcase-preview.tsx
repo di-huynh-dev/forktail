@@ -533,7 +533,55 @@ Object.defineProperty(globalThis, "isTauri", { value: true, configurable: true }
 mockIPC(
   async (command, args) => {
     const values = (args ?? {}) as Record<string, unknown>;
-    const path = String(values.path ?? REPO_MAIN);
+    const path = String(values.path ?? (values.target as { path?: string } | undefined)?.path ?? REPO_MAIN);
+    const name = path.split("/").pop() ?? "acme-commerce";
+    if (command === "github_remotes") return [];
+    if (command === "gitlab_merge_request_inbox") {
+      if (!["acme-commerce", "acme-inventory", "acme-auth"].includes(name)) return [];
+      return [
+        {
+          iid: 128,
+          title: "Review checkout changes",
+          author: { name: "Theo Hall", username: "theo" },
+          draft: false,
+          state: "opened",
+          source_branch: "feat/checkout-tax",
+          target_branch: "main",
+          unresolved: 0,
+          has_conflicts: false,
+          updated_at: nowIso(18),
+          web_url: "https://gitlab.example/acme/" + name + "/-/merge_requests/128",
+          pipeline: null,
+        },
+      ];
+    }
+    if (command === "repository_environments") {
+      const index = ["commerce", "payments", "storefront", "inventory", "shipping"].indexOf(name.slice(5));
+      return {
+        remote: "origin",
+        development: "dev",
+        staging: "staging",
+        production: "main",
+        productionChoices: ["main"],
+        shallow: false,
+        pendingStaging: [3, 0, 5, 2, 0][index],
+        pendingProduction: [1, 4, 0, 2, 0][index],
+        missingInDevelopment: index === 1 ? 1 : 0,
+        lastFetch: { at: baseNow + 840, failed: false },
+      };
+    }
+    if (command === "repository_environment_commits") {
+      return [
+        "feat(tax): handle EU VAT exemptions",
+        "fix(cart): preserve quantities on refresh",
+        "test(checkout): cover currency rounding",
+      ].map((subject, i) => ({
+        subject,
+        id: sha(20 - i),
+        author: authors[i % authors.length].name,
+        timestamp: baseNow - i * 3600,
+      }));
+    }
 
     if (command === "plugin:app|version") return "0.8.0";
     if (command === "plugin:updater|check") return null;
@@ -542,7 +590,6 @@ mockIPC(
     if (command.startsWith("plugin:menu|") || command.startsWith("plugin:window|")) return;
 
     if (command === "open_repository") {
-      const name = path.split("/").pop() ?? "acme-commerce";
       return {
         name,
         path,
@@ -648,13 +695,13 @@ mockIPC(
         upstreamGone: false,
         untracked: 0,
         operation: null,
-        lastFetch: null,
+        lastFetch: { at: baseNow + 840, failed: false },
         problem: null,
         branch: p.endsWith("payments") ? "feat/idempotency" : p.endsWith("storefront") ? "release/2.4" : "main",
         upstream: "origin/main",
-        ahead: p.endsWith("commerce") ? 1 : 0,
-        behind: p.endsWith("payments") ? 2 : 0,
-        changes: p.endsWith("commerce") ? 5 : 1,
+        ahead: p.endsWith("commerce") ? 1 : p.endsWith("auth") ? 3 : 0,
+        behind: p.endsWith("payments") ? 2 : p.endsWith("gateway") ? 4 : 0,
+        changes: p.endsWith("commerce") ? 5 : p.endsWith("storefront") ? 2 : p.endsWith("events") ? 1 : 0,
         conflicts: 0,
         error: null,
         index,
@@ -761,9 +808,7 @@ mockIPC(
     if (command === "workflows_clear_run") return null;
 
     if (command === "gitlab_remotes") {
-      return [
-        { name: "origin", host: "gitlab.example", project: "acme/acme-commerce", instance: "https://gitlab.example/" },
-      ];
+      return [{ name: "origin", host: "gitlab.example", project: "acme/" + name, instance: "https://gitlab.example/" }];
     }
     if (command === "gitlab_project") {
       return {
@@ -774,6 +819,13 @@ mockIPC(
       };
     }
     if (command === "gitlab_pipelines") {
+      if (scene === "workspace") {
+        const status = name === "acme-commerce" ? "failed" : name === "acme-payments" ? "running" : "success";
+        return {
+          items: [{ ...pipelines[0], ref: String(values.reference || "main"), status }],
+          nextPage: null,
+        };
+      }
       return { items: pipelines, nextPage: null };
     }
     if (command === "gitlab_pipeline_detail") {
@@ -830,7 +882,11 @@ function ShowcaseHarness() {
       await sleep(250);
       if (cancelled) return;
 
-      if (scene === "graph") {
+      if (scene === "environments") {
+        document.querySelector<HTMLButtonElement>(".environment-switch")?.click();
+        const count = await waitFor<HTMLButtonElement>(".environment-count");
+        if (!cancelled) count?.click();
+      } else if (scene === "graph") {
         // Ensure Local branches and Tags are visible cleanly
         await sleep(150);
       } else if (scene === "staging") {
