@@ -86,3 +86,26 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.keyboard-help-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.keyboard-help-tools input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.keyboard-help-group h3 span {
+  margin-left: 8px;
+  color: var(--accent);
+  font-weight: 400;
+}
+.keyboard-help-empty {
+  padding: 12px 0 20px;
+}
+.keyboard-help-tools .dialog-segments button {
+  padding: 4px 10px;
+  white-space: nowrap;
+}

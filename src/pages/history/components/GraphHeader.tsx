@@ -70,7 +70,7 @@ export function GraphHeader({
       }}
     >
       <tr>
-        {shown.map((column) => (
+        {shown.map((column, position) => (
           <th
             key={column.id}
             scope="col"
@@ -199,7 +199,9 @@ export function GraphHeader({
                 resize.current = {
                   id: column.id,
                   x: event.clientX,
-                  width: event.currentTarget.parentElement!.getBoundingClientRect().width,
+                  width:
+                    event.currentTarget.parentElement!.getBoundingClientRect().width +
+                    (position === shown.length - 1 ? fit.lent : 0),
                 };
                 event.currentTarget.setPointerCapture(event.pointerId);
                 event.currentTarget.focus();

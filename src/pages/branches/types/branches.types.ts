@@ -18,7 +18,7 @@ export type PushInfo = {
 export type RemoteCommit = { sha: string; shortSha: string; subject: string; author: string };
 export type Rejection = { expected: string | null; incoming: number; commits: RemoteCommit[]; outgoing: number };
 export type RemoteInfo = { name: string; fetchUrl: string; pushUrl: string | null };
-export type Stash = { id: string; selector: string; message: string };
+export type Stash = { id: string; selector: string; message: string; createdAt?: number };
 export type TagDetails = {
   name: string;
   target: string;

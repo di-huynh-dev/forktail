@@ -68,7 +68,7 @@
   height: 17px;
   min-width: 0;
   padding: 0 5px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
 }
 .pipelines-divider {
@@ -168,7 +168,7 @@
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 700 9.5px/15px var(--mono);
+  font: 700 11px/15px var(--mono);
   text-align: center;
   box-shadow: 0 0 0 2px var(--panel);
   pointer-events: none;
@@ -226,7 +226,7 @@
   border-bottom: 1px solid var(--divider);
 }
 .pipelines-bell-kicker {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -284,7 +284,7 @@
   white-space: nowrap;
 }
 .pipelines-watched-meta {
-  font: 10px/1.2 var(--mono);
+  font: 11px/1.2 var(--mono);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -353,12 +353,12 @@
   min-width: 0;
 }
 .pipelines-bell-toggle-text strong {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text);
 }
 .pipelines-bell-toggle-text small {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
   line-height: 1.35;
 }
@@ -378,7 +378,7 @@
   padding: 8px 12px;
   background: var(--bg);
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.35;
 }
 .pipelines-bell-foot > .icon {
@@ -388,7 +388,7 @@
 .gitlab-pipelines .pipelines-new-btn {
   height: 28px;
   padding: 0 11px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   border-radius: var(--radius-s);
 }
@@ -616,7 +616,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .pipeline-row-meta {
@@ -631,7 +631,7 @@
   border-radius: 3px;
   background: var(--raised);
   color: var(--text);
-  font: 500 10px/1.3 var(--mono);
+  font: 500 11px/1.3 var(--mono);
   flex: none;
   max-width: 110px;
   overflow: hidden;
@@ -641,7 +641,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font: 10.5px var(--mono);
+  font: 11px var(--mono);
 }
 .pipeline-row time {
   margin-left: auto;
@@ -911,7 +911,7 @@
   flex-wrap: wrap;
 }
 .pipeline-summary-num {
-  font: 600 11.5px/1 var(--mono);
+  font: 600 12px/1 var(--mono);
   color: var(--muted);
 }
 .pipeline-summary-title {
@@ -938,7 +938,7 @@
   border-radius: var(--radius-s);
   background: var(--raised);
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   text-decoration: none;
 }
@@ -982,7 +982,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--muted);
 }
 .pipeline-meta-chip {
@@ -1071,7 +1071,7 @@
   flex-wrap: wrap;
 }
 .pipeline-dag-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1145,7 +1145,7 @@
 .pipeline-stage h4 {
   margin: 0;
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1157,7 +1157,7 @@
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--muted);
-  font: 500 10px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
   font-variant-numeric: tabular-nums;
   flex: none;
 }
@@ -1213,7 +1213,7 @@
   color: var(--text);
 }
 .pipeline-job-sub {
-  font: 10.5px/1.2 var(--mono);
+  font: 11px/1.2 var(--mono);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1315,7 +1315,7 @@
   margin: 0;
   max-width: 340px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -1353,7 +1353,7 @@
   border-radius: 4px;
   background: var(--raised);
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
 }
 .job-log-live {
@@ -1365,7 +1365,7 @@
   background: var(--selected);
   border: 1px solid var(--accent-border);
   color: var(--accent);
-  font: 600 10px/1 var(--mono);
+  font: 600 11px/1 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1516,7 +1516,7 @@
   background: var(--raised);
   color: var(--muted);
   font-weight: 500;
-  font-size: 10px;
+  font-size: 11px;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1699,7 +1699,7 @@
 }
 .pipelines-connect-head p {
   margin: 4px 0 0;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--muted);
   line-height: 1.45;
 }
@@ -1715,7 +1715,7 @@
 }
 .pipelines-connect-hint {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -1735,7 +1735,7 @@
   border-radius: 999px;
   background: var(--selected);
   color: var(--accent);
-  font: 600 9.5px/1.3 var(--sans);
+  font: 600 11px/1.3 var(--sans);
 }
 .pipelines-connect-field {
   display: flex;
@@ -1756,7 +1756,7 @@
 }
 .pipelines-connect-error {
   margin: 0 !important;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .pipelines-connect-actions {
   display: flex;
@@ -1919,7 +1919,7 @@
   border: 1px solid var(--border);
   background: var(--raised);
   color: var(--muted);
-  font: 600 9.5px/1 var(--mono);
+  font: 600 11px/1 var(--mono);
   letter-spacing: 0.03em;
   flex: none;
 }
@@ -1985,7 +1985,7 @@
   border-radius: 3px;
   background: var(--selected);
   color: var(--accent);
-  font: 600 10px/1.3 var(--sans);
+  font: 600 11px/1.3 var(--sans);
   flex: none;
   max-width: 90px;
   overflow: hidden;
@@ -2019,7 +2019,7 @@
   border-radius: var(--radius-s);
   background: var(--panel);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .job-live-steps-note > .icon {
   flex: none;
@@ -2042,7 +2042,7 @@
   border-radius: var(--radius-s);
   background: var(--panel);
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .job-live-step[data-status="running"] {
   border-color: var(--accent-border);
@@ -2070,7 +2070,7 @@
 }
 .job-live-step-dur {
   margin-left: auto;
-  font: 10.5px var(--mono);
+  font: 11px var(--mono);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   flex: none;
@@ -2118,7 +2118,7 @@
   white-space: nowrap;
 }
 .job-step-chip-dur {
-  font: 10px var(--mono);
+  font: 11px var(--mono);
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }

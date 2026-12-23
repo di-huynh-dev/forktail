@@ -15,6 +15,7 @@ test("layout restores panel sizes, views and open sections through a storage rou
     sidebarOpen: false,
     refTree: false,
     tagsDescending: true,
+    branchSort: "recent",
     authorPhotos: false,
     diffMode: "inline",
     sections: { "refs:local": false, "files:staged": false, "folders:unstaged/src": true },
@@ -32,6 +33,7 @@ test("invalid layout values are bounded and older sidebar preferences migrate wi
       composerSize: "60",
       listSplit: 0,
       diffMode: "unknown",
+      branchSort: "size",
       sections: { collapsed: false, invalid: "false", opened: true },
     }),
   );
@@ -40,6 +42,7 @@ test("invalid layout values are bounded and older sidebar preferences migrate wi
   assert.equal(layout.detailsSize, 28);
   assert.equal(layout.composerSize, 42);
   assert.equal(layout.listSplit, 20);
+  assert.equal(layout.branchSort, "name");
   assert.equal(readRepositoryLayout('{"split":64}').listSplit, null);
   assert.deepEqual(layout.sections, { collapsed: false, opened: true });
   assert.equal(readRepositoryLayout("{").historySize, 52);

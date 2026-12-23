@@ -278,7 +278,8 @@ function CommandPaletteDialog({
       ref={dialog}
       className="command-palette"
       aria-labelledby={titleId}
-      onClose={() => {
+      onClose={(event) => {
+        if (event.currentTarget.open) return;
         if (nested && !chosen.current) nested.cancel?.();
         chosen.current = false;
         onDismiss?.();

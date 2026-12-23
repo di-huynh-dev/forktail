@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import { showToast } from "@/core/components/feedback/Toasts";
-import { pipelineStatuses, pipelineStatusKey, safeGitLabUrl } from "@/core/gitlab/gitlab";
-import { safeGitHubUrl } from "../utils/github";
+import { pipelineStatuses, pipelineStatusKey } from "@/core/gitlab/gitlab";
+import { openLink } from "@/core/links/open-link";
+import { resolveLink } from "@/core/links/web-url";
 import { sortTagNames } from "@/core/git/tag-order";
 import type { GitRef } from "@/core/types/git.types";
 
@@ -16,6 +15,7 @@ export type UnifiedRemote = {
   host: string;
   project: string;
   instance: string;
+  origin?: string | null;
 };
 
 export type PipelineRef = { name: string; tag: boolean };
@@ -197,26 +197,26 @@ export function ProviderLink({
   provider,
   url,
   instance,
+  project,
+  page,
   className,
   children,
 }: {
   provider: PipelineProvider;
   url: string | null;
   instance: string;
+  project?: string | null;
+  page?: string;
   className?: string;
   children: ReactNode;
 }) {
-  const { t } = useI18n();
-  const safe = url ? (provider === "github" ? safeGitHubUrl(url, instance) : safeGitLabUrl(url, instance)) : null;
+  const address = { url, instance, project, page };
   return (
     <button
       type="button"
       className={className ? `gitlab-link ${className}` : "gitlab-link"}
-      disabled={!safe}
-      title={safe ?? t("pipelines.linkUnavailable")}
-      onClick={() => {
-        if (safe) void openUrl(safe).catch(() => showToast({ error: true, text: t("pipelines.error.openFailed") }));
-      }}
+      title={resolveLink(address).url ?? undefined}
+      onClick={() => openLink({ provider, ...address })}
     >
       {children}
       <Icon name="square-arrow-out-up-right" size={11} />

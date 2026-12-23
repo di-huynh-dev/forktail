@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -32,7 +33,7 @@ export function RunWorkflowDialog({
   onRun: (workflowId: number, reference: string, inputs: Record<string, string>) => void;
 }) {
   const { t } = useI18n();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const listId = useId();
   const dispatchable = workflows.filter((w) => w.canDispatch);
   const available = dispatchable.length > 0 ? dispatchable : workflows;
@@ -49,15 +50,6 @@ export function RunWorkflowDialog({
   const picked = useRef(false);
   const reference = selected.slice(selected.indexOf(":") + 1);
   const [inputValues, setInputValues] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
-    return () => {
-      dialog.current?.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
 
   useEffect(() => {
     let current = true;

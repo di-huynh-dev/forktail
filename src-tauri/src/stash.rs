@@ -15,10 +15,20 @@ use std::{
 static MUTATION: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Stash {
     pub id: String,
     pub selector: String,
     pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<i64>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StashTime {
+    pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<i64>,
 }
 #[derive(Debug, Serialize)]
 pub struct StashResult {
@@ -33,11 +43,31 @@ fn required(output: Output) -> Result<Output, String> {
     }
 }
 
+fn seconds(text: &str) -> Option<i64> {
+    text.trim().parse().ok().filter(|&time| time > 0)
+}
+
+pub fn stash_times(root: &Path, common_dir: &Path) -> Vec<StashTime> {
+    if !common_dir.join("logs/refs/stash").exists() && !common_dir.join("reftable").exists() {
+        return Vec::new();
+    }
+    let Ok(output) = git(root, &["stash", "list", "--format=%H %ct"]) else {
+        return Vec::new();
+    };
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| {
+            let (id, time) = line.split_once(' ').unwrap_or((line, ""));
+            StashTime { id: id.into(), created_at: seconds(time) }
+        })
+        .collect()
+}
+
 pub fn read_stashes(path: &Path) -> Result<Vec<Stash>, String> {
     let repository = inspect_repository(path)?;
     let output = required(git(
         Path::new(&repository.path),
-        &["stash", "list", "--format=%H%x00%gd%x00%gs%x00"],
+        &["stash", "list", "--format=%H%x00%gd%x00%gs%x00%ct%x00"],
     )?)?;
     let mut records = output.stdout.split(|b| *b == 0);
     let mut stashes = Vec::new();
@@ -50,7 +80,9 @@ pub fn read_stashes(path: &Path) -> Result<Vec<Stash>, String> {
         }
         let selector = records.next().ok_or_else(|| app_error!("stash.error.incompleteResponse"))?;
         let message = records.next().ok_or_else(|| app_error!("stash.error.incompleteResponse"))?;
+        let created = records.next().ok_or_else(|| app_error!("stash.error.incompleteResponse"))?;
         stashes.push(Stash {
+            created_at: seconds(&String::from_utf8_lossy(created)),
             id: id.into(),
             selector: String::from_utf8_lossy(selector).into_owned(),
             message: String::from_utf8_lossy(message).into_owned(),
@@ -805,6 +837,27 @@ mod tests {
         assert!(f.0.join("renamed").exists());
         assert!(!f.0.join("old").exists());
         assert_eq!(fs::read_to_string(f.0.join("a")).unwrap(), "keep\n");
+    }
+
+    #[test]
+    fn stashes_carry_the_time_they_were_made_and_reading_it_changes_nothing() {
+        let repo = Fixture::new();
+        let common = repo.0.join(".git");
+        assert_eq!(stash_times(&repo.0, &common), []);
+        repo.write("a.txt", "one\n");
+        repo.run(&["add", "."]);
+        repo.run(&["commit", "-qm", "base"]);
+        repo.write("a.txt", "two\n");
+        repo.run(&["stash", "push", "-qm", "work"]);
+        let before = repo.run(&["for-each-ref"]);
+        let listed = read_stashes(&repo.0).unwrap();
+        let times = stash_times(&repo.0, &common);
+        assert_eq!(listed.len(), 1);
+        assert!(listed[0].created_at.is_some_and(|time| time > 1_700_000_000));
+        assert_eq!(times, [StashTime { id: listed[0].id.clone(), created_at: listed[0].created_at }]);
+        assert_eq!(repo.run(&["for-each-ref"]), before);
+        assert_eq!(seconds("someday"), None);
+        assert_eq!(seconds("0"), None);
     }
 
     #[test]

@@ -20,8 +20,8 @@ export const overscanRows = 20,
 
 export const autoMerge = /^Merge (branch|branches|remote-tracking branch|pull request|tag) /;
 
-// Fits refresh, the hidden count and the gear, so the end column never changes width.
-export const headerCapWidth = 112;
+// Fits refresh and the gear, plus the hidden count while branches are hidden.
+export const headerCapWidth = (hidden: boolean) => (hidden ? 112 : 64);
 
 // The multi-select hint teaches once: after the first multi-selection it lives in the keyboard guide.
 export const multiSelectKey = "forktail.multiSelectLearned";

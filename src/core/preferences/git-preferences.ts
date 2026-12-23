@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { stashReminderDays } from "@/core/git/stale-stashes";
 
 // How Forktail runs Git for commits and pushes. Read when the command runs, so the
 // commit form and the push menu don't need to pass it around.
@@ -13,10 +14,14 @@ export const aiProviders: { id: AiProvider; name: string }[] = [
 ];
 // Minutes between background fetches of the active repository; 0 turns them off.
 export const autoFetchIntervals = [0, 1, 5, 15, 30] as const;
+export const largeFileSizes = [1, 5, 10, 50, 0];
 export type GitPreferences = {
   autoFetchMinutes: number;
   autoPrune: boolean;
   skipHooks: boolean;
+  pushSuggestions: boolean;
+  stashReminderDays: number;
+  largeFileMb: number;
   commitMessagePrompt: string;
   commitExplanationPrompt: string;
   aiProvider: AiProvider;
@@ -39,6 +44,9 @@ export const defaultGitPreferences: GitPreferences = {
   autoFetchMinutes: 5,
   autoPrune: true,
   skipHooks: false,
+  pushSuggestions: true,
+  stashReminderDays: 14,
+  largeFileMb: 5,
   commitMessagePrompt: defaultCommitMessagePrompt,
   commitExplanationPrompt: defaultCommitExplanationPrompt,
   aiProvider: "codex",
@@ -51,6 +59,9 @@ const storageKeys: Record<keyof GitPreferences, string> = {
   autoFetchMinutes: "forktail.autoFetchMinutes",
   autoPrune: "forktail.autoPrune",
   skipHooks: "forktail.skipHooks",
+  pushSuggestions: "forktail.pushSuggestions",
+  stashReminderDays: "forktail.stashReminderDays",
+  largeFileMb: "forktail.largeFileMb",
   commitMessagePrompt: "forktail.commitMessagePrompt",
   commitExplanationPrompt: "forktail.commitExplanationPrompt",
   aiProvider: "forktail.aiProvider",
@@ -72,7 +83,19 @@ export function gitPreferences(): GitPreferences {
   }
   const key = JSON.stringify(saved);
   if (key === cache.key) return cache.value;
-  const [autoFetch, autoPrune, skipHooks, prompt, explanationPrompt, provider, model, reasoning] = saved;
+  const [
+    autoFetch,
+    autoPrune,
+    skipHooks,
+    pushSuggestions,
+    stashDays,
+    largeFile,
+    prompt,
+    explanationPrompt,
+    provider,
+    model,
+    reasoning,
+  ] = saved;
   cache = {
     key,
     value: {
@@ -80,6 +103,10 @@ export function gitPreferences(): GitPreferences {
         autoFetchIntervals.find((minutes) => String(minutes) === autoFetch) ?? defaultGitPreferences.autoFetchMinutes,
       autoPrune: autoPrune === null ? defaultGitPreferences.autoPrune : autoPrune === "true",
       skipHooks: skipHooks === "true",
+      pushSuggestions: pushSuggestions !== "false",
+      stashReminderDays:
+        stashReminderDays.find((days) => String(days) === stashDays) ?? defaultGitPreferences.stashReminderDays,
+      largeFileMb: largeFileSizes.find((size) => String(size) === largeFile) ?? defaultGitPreferences.largeFileMb,
       commitMessagePrompt: prompt ?? defaultCommitMessagePrompt,
       commitExplanationPrompt: explanationPrompt ?? defaultCommitExplanationPrompt,
       aiProvider: aiProviders.find((item) => item.id === provider)?.id ?? defaultGitPreferences.aiProvider,

@@ -60,6 +60,14 @@ test("a repository with several problems keeps all its reasons and counts once",
   assert.deepEqual(countRows([busy], "pipelines"), { count: 1, complete: true, unknown: 0 });
 });
 
+test("a failed fetch asks for attention after what is stopped and before the counts it makes old", () => {
+  assert.deepEqual(reasonsOf(row("shop", { behind: 1, conflicts: 1 }, { fetchFailed: true })), [
+    "conflict",
+    "fetch",
+    "behind",
+  ]);
+});
+
 test("a repository that is only ahead, or was not read yet, does not ask for attention", () => {
   assert.deepEqual(reasonsOf(row("shop", { ahead: 3 })), []);
   assert.deepEqual(reasonsOf(row("shop", null)), []);

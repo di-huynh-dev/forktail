@@ -7,7 +7,7 @@ use crate::{
 };
 use std::path::{Path, PathBuf};
 
-fn root_of(path: &Path, commits: [&str; 2]) -> Result<PathBuf, String> {
+pub(crate) fn root_of(path: &Path, commits: [&str; 2]) -> Result<PathBuf, String> {
     if !commits.into_iter().all(is_commit_id) {
         return Err(app_error!("commitDetails.error.invalidSha"));
     }

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -31,18 +32,9 @@ export function FileDialog({
 }) {
   const { t, message } = useI18n();
   const id = useId(),
-    dialog = useRef<HTMLDialogElement>(null);
+    dialog = useModalDialog();
   const [path, setPath] = useState(request.path);
   const [pending, setPending] = useState(false);
-  useEffect(() => {
-    const element = dialog.current!,
-      previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    return () => {
-      element.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
   async function submit() {
     if (pending || operation.current || !path) return;
     if (request.action === "create") {

@@ -1,4 +1,5 @@
 pub mod merge_requests;
+pub mod new_merge_request;
 use crate::repository::git;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
@@ -215,6 +216,7 @@ struct Response {
 }
 
 const LOG_LIMIT: usize = 2 * 1024 * 1024;
+const RESPONSE_LIMIT: usize = 16 * 1024 * 1024;
 #[derive(Debug)]
 struct CliOutput {
     output: std::process::Output,
@@ -235,8 +237,8 @@ fn read_cli_stdout(mut reader: impl Read) -> std::io::Result<(Vec<u8>, bool)> {
         let head = count.min(65536usize.saturating_sub(prefix.len()));
         prefix.extend_from_slice(&buffer[..head]);
         tail.extend(&buffer[head..count]);
-        if tail.len() > LOG_LIMIT {
-            tail.drain(..tail.len() - LOG_LIMIT);
+        if tail.len() > RESPONSE_LIMIT {
+            tail.drain(..tail.len() - RESPONSE_LIMIT);
         }
     }
     let truncated = total > prefix.len() + tail.len();
@@ -1990,11 +1992,11 @@ exit 2
     fn large_cli_traces_are_bounded_and_keep_the_tail() {
         use std::os::unix::process::ExitStatusExt;
         let mut raw = b"HTTP/2.0 200 OK\r\nContent-Type: text/plain\r\n\r\n".to_vec();
-        raw.extend(vec![b'x'; LOG_LIMIT * 3]);
+        raw.extend(vec![b'x'; RESPONSE_LIMIT + LOG_LIMIT]);
         raw.extend_from_slice(b"\nlast failure\n");
         let (stdout, truncated) = read_cli_stdout(raw.as_slice()).unwrap();
         assert!(truncated);
-        assert!(stdout.len() <= LOG_LIMIT + 65536);
+        assert!(stdout.len() <= RESPONSE_LIMIT + 65536);
         let response = parse_cli_response(CliOutput {
             output: std::process::Output {
                 status: std::process::ExitStatus::from_raw(0),

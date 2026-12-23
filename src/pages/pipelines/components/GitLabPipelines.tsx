@@ -3,6 +3,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import ResizeHandle from "@/core/components/layout/ResizeHandle";
+import { projectUrl } from "@/core/links/web-url";
 import { useLayoutValue } from "@/core/preferences/LayoutPreferences";
 import GitHubPipelines from "./GitHubPipelines";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
@@ -354,6 +355,7 @@ export default function GitLabPipelines({
         repositoryPath={repositoryPath}
         remoteName={activeRemote.name}
         remoteProject={activeRemote.project}
+        projectUrl={projectUrl(activeRemote, instance)}
         instance={instance}
         branch={branch}
         refs={refs}
@@ -550,6 +552,7 @@ export default function GitLabPipelines({
             setCancel={setCancel}
             act={act}
             instance={instance}
+            projectUrl={activeRemote ? projectUrl(activeRemote, instance) : null}
             allJobStatuses={allJobStatuses}
             detail={detail}
             stageEntries={stageEntries}

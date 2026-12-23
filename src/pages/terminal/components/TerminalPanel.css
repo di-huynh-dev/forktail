@@ -128,7 +128,7 @@
 }
 .terminal-tab > button[role="tab"] > small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
 }
 .terminal-tab[data-state="error"] > button[role="tab"] > small {

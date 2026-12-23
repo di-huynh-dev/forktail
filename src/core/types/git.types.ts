@@ -1,3 +1,4 @@
+import type { StashTime } from "@/core/git/stale-stashes";
 import type { ChangedFile } from "@/core/git/worktree";
 
 export type Commit = {
@@ -15,6 +16,7 @@ export type GitRef = {
   current: boolean;
   annotated?: boolean;
   upstream?: string;
+  committedAt?: number;
 };
 export type WorkInProgress = {
   staged: number;
@@ -80,9 +82,14 @@ export type RepositoryStatus = {
   conflicts: number;
   operation: string | null;
   lastFetch: LastFetch | null;
+  shallow: boolean;
+  stashes: StashTime[];
   problem: "missing" | "notRepository" | "unreadable" | null;
   error: string | null;
 };
+export type RepositoryView =
+  { kind: "stashes" } | { kind: "upstream"; branch: string } | { kind: "compare"; base: string; compare: string };
+export type RepositoryJump = { id: number; repositoryPath: string; view: RepositoryView };
 export type StashAction = "apply" | "pop" | "drop";
 export type WorktreeSource = { kind: "local" | "remote" | "tag" | "commit"; name: string };
 export const resetModeNames = ["soft", "mixed", "hard"] as const;

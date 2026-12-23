@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import type { RepositoryStatus } from "@/core/types/git.types";
+import type { RepositoryStatus, RepositoryView } from "@/core/types/git.types";
 
 export type DashboardRepository = { path: string; name: string };
 export type DashboardSection = { id: string | null; name: string | null; repositories: DashboardRepository[] };
 
 export type AttentionReason =
-  "unreadable" | "conflict" | "operation" | "diverged" | "uncommitted" | "behind" | "pipeline" | "review";
+  "unreadable" | "conflict" | "operation" | "fetch" | "diverged" | "uncommitted" | "behind" | "pipeline" | "review";
 export type DashboardFilter = "all" | "attention" | "uncommitted" | "behind" | "pipelines" | "review";
 export type DashboardSources = { pipelines: boolean; review: boolean };
 export type AttentionRow = {
@@ -13,6 +13,27 @@ export type AttentionRow = {
   failed: number | null;
   reviews: number | null;
   unknown?: (keyof DashboardSources)[];
+  fetchFailed?: boolean;
+};
+export type HealthAction =
+  { kind: "open" } | { kind: "fetch" } | { kind: "pull" } | { kind: "unshallow" } | RepositoryView;
+export type HealthReason = {
+  id:
+    | "conflict"
+    | "operation"
+    | "fetchFailed"
+    | "neverFetched"
+    | "staleFetch"
+    | "shallow"
+    | "noUpstream"
+    | "upstreamGone"
+    | "diverged"
+    | "behind"
+    | "ahead"
+    | "stashes";
+  tone: "error" | "warning" | "info";
+  values: Record<string, string | number>;
+  action: HealthAction | null;
 };
 export type FilterCount = { count: number; complete: boolean; unknown: number };
 
@@ -21,6 +42,7 @@ export type DashboardRow = DashboardRepository &
     hint: string | null;
     fetching: boolean;
     fetchError: string | null;
+    health: HealthReason[];
     pipeline: ReactNode;
     review: ReactNode;
     details: ReactNode;
@@ -31,6 +53,9 @@ export type RowActions = {
   onEditor: (path: string, editor: DashboardEditor) => void;
   onTerminal: (path: string) => void;
   onFetch: (paths: string[]) => void;
+  onPull: (paths: string[]) => void;
+  onShow: (path: string, view: RepositoryView) => void;
+  onCopyCommand: (command: string) => void;
   onCopyPath: (path: string) => void;
   onLocate: (path: string) => void;
   onRemove: (path: string) => void;

@@ -10,15 +10,20 @@ import { useMergeRequestActions } from "../hooks/use-merge-request-actions";
 import { useMergeRequestDetail } from "../hooks/use-merge-request-detail";
 import type { InboxProject, LineFocus, MergeRequest } from "../types/merge-requests.types";
 import { mergeBlock } from "../utils/merge";
+import { viewedKey } from "../utils/viewed";
+import ClosePage from "./ClosePage";
 import MergeRequestChanges from "./MergeRequestChanges";
 import MergeRequestMergeDialog from "./MergeRequestMergeDialog";
 import MergeRequestOverview from "./MergeRequestOverview";
 import "./MergeRequestReview.css";
 
 export default function MergeRequestReview({
+  active,
   titleId,
   project,
   iid,
+  reviewedSha,
+  url,
   profile,
   preferences,
   onBack,
@@ -26,23 +31,27 @@ export default function MergeRequestReview({
   onMerged,
   onClose,
 }: {
+  active: boolean;
   titleId: string;
   project: InboxProject;
   iid: number;
+  reviewedSha?: string;
+  url?: string;
   profile: ProjectProfile | null;
   preferences: EditorPreferences;
   onBack: () => void;
-  onOpenUrl: (url: string) => void;
+  onOpenUrl: (url: string | null) => void;
   onMerged: (request: MergeRequest) => void;
   onClose: () => void;
 }) {
   const { t, locale } = useI18n();
   const { target, username, name } = project;
-  const { detail, error, refresh } = useMergeRequestDetail(target, iid);
+  const { detail, error, refresh } = useMergeRequestDetail(target, iid, active);
   const { comment, approve, merge, ...actions } = useMergeRequestActions(target, iid, refresh);
   const [view, setView] = useState<"overview" | "changes">("overview");
   const [focus, setFocus] = useState<LineFocus | null>(null);
   const [version, setVersion] = useState<MergeRequest | null>(null);
+  const [seen, setSeen] = useState(reviewedSha ?? null);
   const [merging, setMerging] = useState(false);
   const [approving, setApproving] = useState(false);
   const back = useRef<HTMLButtonElement>(null);
@@ -51,7 +60,8 @@ export default function MergeRequestReview({
   useEffect(() => {
     if (request) setVersion((current) => (current?.sha && current.diff_refs ? current : request));
   }, [request]);
-  const outdated = !!request && !!version && request.sha !== version.sha;
+  const changed = !!seen && !!request?.sha && request.sha !== seen;
+  const outdated = changed || (!!request && !!version && request.sha !== version.sha);
   const reviewed = version ?? request;
   const block = request && mergeBlock(request, outdated);
   const approvals = detail?.approvals;
@@ -70,7 +80,7 @@ export default function MergeRequestReview({
   const author = request?.author?.name ?? request?.author?.username;
   return (
     <>
-      <header className="dialog-header merge-request-header">
+      <header className="merge-request-page-header merge-request-header">
         <button
           ref={back}
           type="button"
@@ -82,9 +92,9 @@ export default function MergeRequestReview({
           <Icon name="arrow-left" />
         </button>
         <div>
-          <h2 id={titleId}>
+          <h1 id={titleId}>
             !{iid} {request?.title}
-          </h2>
+          </h1>
           <p>
             {name}
             {request && (
@@ -107,6 +117,7 @@ export default function MergeRequestReview({
             ))}
           </div>
         )}
+        <ClosePage onClose={onClose} />
       </header>
       {error && (
         <div className="merge-request-failed" role="alert">
@@ -118,8 +129,14 @@ export default function MergeRequestReview({
       )}
       {outdated && (
         <div className="merge-request-failed" role="status">
-          <span>{t("mergeRequests.newVersion")}</span>
-          <button type="button" onClick={() => setVersion(request)}>
+          <span>{t(changed ? "mergeRequests.compose.changed" : "mergeRequests.newVersion")}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setSeen(null);
+              setVersion(request);
+            }}
+          >
             {t("mergeRequests.showNewVersion")}
           </button>
         </div>
@@ -142,6 +159,8 @@ export default function MergeRequestReview({
           view === "changes" &&
           (reviewed?.diff_refs ? (
             <MergeRequestChanges
+              active={active}
+              viewedKey={viewedKey(target, project.project, iid)}
               target={target}
               iid={iid}
               refs={reviewed.diff_refs}
@@ -160,14 +179,9 @@ export default function MergeRequestReview({
         <p className="merge-request-block" id={`${titleId}-block`} role="status">
           {block && t(block)}
         </p>
-        {request && (
-          <button type="button" onClick={() => onOpenUrl(request.web_url)}>
-            <Icon name="square-arrow-out-up-right" size={14} />
-            {t("pipelines.openInGitlab")}
-          </button>
-        )}
-        <button type="button" onClick={onClose}>
-          {t("common.close")}
+        <button type="button" onClick={() => onOpenUrl(request?.web_url || url || null)}>
+          <Icon name="square-arrow-out-up-right" size={14} />
+          {t("pipelines.openInGitlab")}
         </button>
         {canApprove && (
           <button

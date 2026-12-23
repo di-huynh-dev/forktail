@@ -37,6 +37,8 @@ pub struct GitRef {
     /// Local branches only: the remote-tracking branch it tracks, as `<remote>/<branch>`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub upstream: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub committed_at: Option<i64>,
 }
 
 #[derive(Debug, Serialize, Default)]
@@ -109,13 +111,9 @@ fn parse_commits(raw: &[u8]) -> Result<Vec<(Commit, i64)>, String> {
                     subject: string(2),
                     author: string(3),
                     author_email: string(4),
-                    timestamp: string(5)
-                        .parse()
-                        .map_err(|_| app_error!("history.error.invalidCommitDate"))?,
+                    timestamp: string(5).parse().unwrap_or(0),
                 },
-                string(6)
-                    .parse()
-                    .map_err(|_| app_error!("history.error.invalidCommitDate"))?,
+                string(6).parse().unwrap_or(0),
             ))
         })
         .collect()
@@ -166,7 +164,7 @@ pub fn read_history_revealing(
         &[
             "for-each-ref",
             "--sort=refname",
-            "--format=%(refname)%00%(objectname)%00%(*objectname)%00%(objecttype)%00%(*objecttype)%00%(upstream)",
+            "--format=%(refname)%00%(objectname)%00%(*objectname)%00%(objecttype)%00%(*objecttype)%00%(upstream)%00%(committerdate:unix)",
             "refs/heads",
             "refs/remotes",
             "refs/tags",
@@ -175,7 +173,7 @@ pub fn read_history_revealing(
     let raw_refs = String::from_utf8_lossy(&raw_refs);
     for line in raw_refs.lines() {
         let fields: Vec<_> = line.split('\0').collect();
-        if fields.len() != 6 {
+        if fields.len() != 7 {
             return Err(app_error!("history.error.invalidRefsResponse"));
         }
         let (kind, name) = if let Some(name) = fields[0].strip_prefix("refs/heads/") {
@@ -220,6 +218,10 @@ pub fn read_history_revealing(
             upstream: (kind == "local")
                 .then(|| fields[5].strip_prefix("refs/remotes/").map(str::to_owned))
                 .flatten(),
+            committed_at: fields[6]
+                .parse()
+                .ok()
+                .filter(|&time: &i64| time > 0 && kind != "tag"),
         });
     }
     if let Some(head) = &repository.head {
@@ -230,6 +232,7 @@ pub fn read_history_revealing(
             current: true,
             annotated: false,
             upstream: None,
+            committed_at: None,
         });
     }
     let stashes = if show_stashes {
@@ -251,6 +254,7 @@ pub fn read_history_revealing(
         current: false,
         annotated: false,
         upstream: None,
+        committed_at: None,
     }));
     let roots: Vec<_> = refs
         .iter()
@@ -734,6 +738,71 @@ mod tests {
         }
         repo.run(&["remote", "set-url", "origin", "https://gitlab.com/team/project.git"]);
         assert!(read_history(&repo.0, 20).unwrap().github_repository.is_none());
+    }
+
+    #[test]
+    fn branches_carry_the_committer_time_of_their_tip_in_one_read() {
+        let repo = Fixture::new();
+        repo.init();
+        repo.commit("base");
+        let tree = git(&repo.0, &["rev-parse", "HEAD^{tree}"]).unwrap();
+        let tree = String::from_utf8_lossy(&tree.stdout).trim().to_owned();
+        let object = |time: &str| {
+            let body = format!(
+                "tree {tree}\nauthor A <a@example.test> 1000 +0000\ncommitter A <a@example.test> {time}\n\nold\n"
+            );
+            let file = repo.0.join("commit-object");
+            fs::write(&file, body).unwrap();
+            let id = git(
+                &repo.0,
+                &[
+                    "hash-object",
+                    "-t",
+                    "commit",
+                    "-w",
+                    "--literally",
+                    file.to_str().unwrap(),
+                ],
+            )
+            .unwrap();
+            fs::remove_file(file).unwrap();
+            String::from_utf8_lossy(&id.stdout).trim().to_owned()
+        };
+        let old = object("1700000000 +0200");
+        let broken = object("someday");
+        let mut updates: String = (0..1000)
+            .map(|index| format!("create refs/heads/many/{index:04} {old}\n"))
+            .collect();
+        updates += &format!("create refs/remotes/origin/old {old}\n");
+        updates += &format!("create refs/heads/broken {broken}\n");
+        updates += &format!("create refs/tags/v1 {old}\n");
+        let list = repo.0.join("updates");
+        fs::write(&list, updates).unwrap();
+        let updated = std::process::Command::new("git")
+            .args(["update-ref", "--stdin"])
+            .current_dir(&repo.0)
+            .stdin(fs::File::open(&list).unwrap())
+            .status()
+            .unwrap();
+        assert!(updated.success());
+        fs::remove_file(list).unwrap();
+        let refs = read_history(&repo.0, 20).unwrap().refs;
+        let time = |kind: &str, name: &str| {
+            refs.iter()
+                .find(|reference| reference.kind == kind && reference.name == name)
+                .unwrap()
+                .committed_at
+        };
+        assert_eq!(time("local", "many/0999"), Some(1_700_000_000));
+        assert_eq!(time("remote", "origin/old"), Some(1_700_000_000));
+        assert_eq!(time("tag", "v1"), None);
+        assert_eq!(time("local", "broken"), None);
+        assert_eq!(
+            refs.iter()
+                .filter(|reference| reference.kind == "local" && reference.committed_at.is_some())
+                .count(),
+            1001
+        );
     }
 
     #[test]

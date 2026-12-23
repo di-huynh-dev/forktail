@@ -37,6 +37,7 @@ const row = (name, values = {}, extra = {}) => ({
   reviews: 0,
   fetching: false,
   fetchError: null,
+  health: [],
   pipeline: null,
   review: null,
   details: null,
@@ -44,10 +45,19 @@ const row = (name, values = {}, extra = {}) => ({
 });
 const nothing = () => {};
 const actions = Object.fromEntries(
-  ["onOpen", "onEditor", "onTerminal", "onFetch", "onCopyPath", "onLocate", "onRemove", "onRetry"].map((name) => [
-    name,
-    nothing,
-  ]),
+  [
+    "onOpen",
+    "onEditor",
+    "onTerminal",
+    "onFetch",
+    "onPull",
+    "onShow",
+    "onCopyCommand",
+    "onCopyPath",
+    "onLocate",
+    "onRemove",
+    "onRetry",
+  ].map((name) => [name, nothing]),
 );
 const groups = [
   { id: "acme", name: "acme", rows: [row("shop", { changes: 2 }), row("api", { behind: 1 }), row("panel")] },

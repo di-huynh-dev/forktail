@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { requestUndo } from "@/core/components/undo/UndoControls";
 import historyApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
@@ -28,21 +29,12 @@ export default function RewordDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const summaryInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<RewordPreview | null>(null);
   const [summary, setSummary] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
   useEffect(() => {
     let current = true;
     historyApi

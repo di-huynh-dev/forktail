@@ -3,6 +3,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction, type CSSProperties } from "react";
+import { useToggledDialog } from "@/core/components/dialog/use-modal-dialog";
 import changesApi from "../services/api";
 import { selectFiles, reconcileSelection, type WorktreeChanges, type FileSelection } from "@/core/git/worktree";
 import { ignoresShortcuts, nextItemIndex } from "@/core/utils/keyboard";
@@ -18,7 +19,8 @@ import IgnoreDialog from "./IgnoreDialog";
 import "./WorktreePanel.css";
 import { useLayoutSection, useLayoutValue } from "@/core/preferences/LayoutPreferences";
 import { proportionalSplit } from "@/core/preferences/repository-layout";
-import type { ComposedCommit } from "../types/changes.types";
+import type { CheckedCommit, ComposedCommit } from "../types/changes.types";
+import { reviewPaths } from "../utils/checklist";
 import { FileGroup, type Group, type Selection } from "./WorktreeFileGroup";
 
 export default function WorktreePanel({
@@ -85,11 +87,7 @@ export default function WorktreePanel({
   // The files to discard, or "all" for the whole working directory.
   const [discardTarget, setDiscardTarget] = useState<string[] | "all" | null>(null);
   const [ignoring, setIgnoring] = useState<string[] | null>(null);
-  const discardDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (discardTarget) discardDialog.current?.showModal();
-    else discardDialog.current?.close();
-  }, [discardTarget]);
+  const discardDialog = useToggledDialog(!!discardTarget);
   const [composerSize, setComposerSize] = useLayoutValue("composerSize");
   const [descriptionOpen] = useLayoutSection("commit:description", false);
   const [listSplit, setListSplit] = useLayoutValue("listSplit");
@@ -211,6 +209,7 @@ export default function WorktreePanel({
     amendHead: string | null,
     stageAll: boolean,
     skipHooks: boolean,
+    checked: CheckedCommit | null,
   ) {
     if (operation.current || busy || error || !changes) throw new Error("files.disabled.waitForRefresh");
     operation.current = true;
@@ -219,8 +218,22 @@ export default function WorktreePanel({
     setCommitting(true);
     setActionError("");
     try {
+      let snapshot = checked?.snapshot ?? null;
       if (stageAll) await changesApi.stage({ path: repositoryPath, paths: null, action: "stage" });
-      const result = await changesApi.commit({ path: repositoryPath, summary, description, amendHead, skipHooks });
+      if (stageAll && checked) {
+        const staged = await changesApi.commitCheck({ path: repositoryPath, amendHead, stageAll: false });
+        if (reviewPaths(staged.files).some((path) => !checked.confirmed.includes(path)))
+          throw new Error("commit.error.changedSinceCheck");
+        snapshot = staged.snapshot;
+      }
+      const result = await changesApi.commit({
+        path: repositoryPath,
+        summary,
+        description,
+        amendHead,
+        skipHooks,
+        snapshot,
+      });
       setSelection(null);
       showToast({
         text: t("commit.created", { id: result.id.slice(0, 8) }),
@@ -867,6 +880,13 @@ export default function WorktreePanel({
           onCommit={createCommit}
           onCompose={createComposedCommits}
           onMessageChange={onCommitMessage}
+          revision={refreshRevision}
+          onReviewDiff={(path) => {
+            const group = changes?.staged.length ? "staged" : "unstaged";
+            if (!changes?.[group].some((file) => file.path === path)) return false;
+            setSelection({ group, path, paths: [path] });
+            return true;
+          }}
         />
       )}
       {(conflict || error || changes?.bare) && (

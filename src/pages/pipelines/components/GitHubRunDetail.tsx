@@ -28,6 +28,7 @@ export function GitHubRunDetail({
   setCancelRun,
   actRun,
   instance,
+  projectUrl,
   allJobStatuses,
   runDuration,
   detail,
@@ -57,6 +58,7 @@ export function GitHubRunDetail({
     opts?: { runId?: number; workflowId?: number; reference?: string; inputs?: Record<string, string> },
   ) => Promise<void>;
   instance: string;
+  projectUrl: string | null;
   allJobStatuses: string[];
   runDuration: number | null;
   detail: GitHubRunDetail | null;
@@ -93,6 +95,7 @@ export function GitHubRunDetail({
             setCancelRun={setCancelRun}
             actRun={actRun}
             instance={instance}
+            projectUrl={projectUrl}
             allJobStatuses={allJobStatuses}
             runDuration={runDuration}
           />
@@ -154,7 +157,13 @@ export function GitHubRunDetail({
                   live={isGitHubActiveStatus(currentLogJob.status, currentLogJob.conclusion)}
                   status={<Status status={currentLogStatus} compact size={13} />}
                   jobLink={
-                    <ProviderLink provider="github" instance={instance} url={currentLogJob.html_url}>
+                    <ProviderLink
+                      provider="github"
+                      instance={instance}
+                      url={currentLogJob.html_url}
+                      project={projectUrl}
+                      page={run ? `actions/runs/${run.id}/job/${currentLogJob.id}` : undefined}
+                    >
                       {t("github.openJobInGithub")}
                     </ProviderLink>
                   }

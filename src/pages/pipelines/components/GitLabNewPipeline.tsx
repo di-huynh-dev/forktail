@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import gitApi from "@/core/services/git.api";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import { showToast } from "@/core/components/feedback/Toasts";
+import { openLink } from "@/core/links/open-link";
 import { fuzzyMatch } from "@/core/utils/fuzzy";
 import { branchColorIndex } from "@/core/git/graph";
 import { nextItemIndex } from "@/core/utils/keyboard";
@@ -34,7 +34,7 @@ export function NewPipeline({
   onRun: (reference: string, variables: PipelineVariable[]) => void;
 }) {
   const { t } = useI18n();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const listId = useId();
   const [selected, setSelected] = useState(() =>
     refs.some((ref) => !ref.tag && ref.name === branch) ? `branch:${branch}` : "",
@@ -43,14 +43,6 @@ export function NewPipeline({
   const picked = useRef(false);
   const reference = selected.slice(selected.indexOf(":") + 1);
   const [variables, setVariables] = useState<PipelineVariable[]>([]);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
-    return () => {
-      dialog.current?.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
   useEffect(() => {
     // Default to the current branch's upstream when it lives on the GitLab remote (it may differ from the local name).
     let current = true;
@@ -123,10 +115,7 @@ export function NewPipeline({
                   type="button"
                   disabled={!webForm || !reference}
                   onClick={() => {
-                    if (webForm)
-                      void openUrl(webForm).catch(() =>
-                        showToast({ error: true, text: t("pipelines.error.openFailed") }),
-                      );
+                    if (webForm) openLink({ provider: "gitlab", url: webForm, instance, project: projectUrl });
                   }}
                 >
                   {t("pipelines.runFromWebsite")}

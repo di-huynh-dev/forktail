@@ -11,9 +11,9 @@ export function unifyRemotes(
 ): UnifiedRemote[] {
   const unified: UnifiedRemote[] = [];
   for (const provider of ["github", "gitlab"] as const) {
-    for (const { name, host, project, instance: known } of remotes[provider]) {
+    for (const { name, host, project, instance: known, origin } of remotes[provider]) {
       const instance = saved[provider]?.bindings[name] ?? known;
-      if (instance) unified.push({ provider, name, host, project, instance });
+      if (instance) unified.push({ provider, name, host, project, instance, origin });
     }
   }
   return unified;

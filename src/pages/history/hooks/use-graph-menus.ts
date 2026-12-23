@@ -21,7 +21,6 @@ import {
 } from "@/core/types/git.types";
 import { branchDragHandlers } from "../utils/branch-drag";
 import { showToast } from "@/core/components/feedback/Toasts";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   columnMenuItems,
   readGraphColumnOrder,
@@ -30,6 +29,7 @@ import {
   type GraphColumnId,
   type GraphColumns,
 } from "../utils/graph-columns";
+import { openLink } from "@/core/links/open-link";
 import { useI18n } from "@/core/i18n/i18n";
 import type { GraphPreferences } from "@/core/preferences/graph-preferences";
 
@@ -415,9 +415,11 @@ export function useGraphMenus({
         text: t("graph.openOnGithub"),
         enabled: !!github,
         action: () =>
-          void openUrl(`https://github.com/${github}/commit/${id}`).catch((cause) =>
-            showToast({ text: String(cause), error: true }),
-          ),
+          openLink({
+            provider: "github",
+            url: `https://github.com/${github}/commit/${id}`,
+            instance: "https://github.com/",
+          }),
       },
     ];
   }

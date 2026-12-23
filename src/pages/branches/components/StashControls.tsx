@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useToggledDialog } from "@/core/components/dialog/use-modal-dialog";
 import branchesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
@@ -7,6 +8,15 @@ import { showToast } from "@/core/components/feedback/Toasts";
 import type { WorktreeChanges } from "@/core/git/worktree";
 import "./StashControls.css";
 import type { StashAction } from "@/core/types/git.types";
+import {
+  ignoreStash,
+  snoozeStashes,
+  staleStashes,
+  updateStashReminders,
+  useStashReminders,
+} from "@/core/git/stale-stashes";
+import { useGitPreferences } from "@/core/preferences/git-preferences";
+import { useLayoutSection } from "@/core/preferences/LayoutPreferences";
 import type { Stash } from "../types/branches.types";
 import { StashList, type StashPick } from "./StashList";
 
@@ -28,6 +38,8 @@ export default function useStashes({
   onBusyChange,
   onRefresh,
   onWorktree,
+  repositoryKey,
+  now,
 }: {
   showStashes: boolean;
   onToggleStashes: () => void;
@@ -43,11 +55,17 @@ export default function useStashes({
   onBusyChange: (busy: boolean) => void;
   onRefresh: () => void;
   onWorktree: () => void;
+  repositoryKey: string;
+  now: number;
 }) {
   const { t, message } = useI18n();
   const stashId = useId();
   const [stashes, setStashes] = useState<Stash[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reviewing, setReviewing] = useState(false);
+  const [, setSectionOpen] = useLayoutSection("refs:stashes", false);
+  const { stashReminderDays: days } = useGitPreferences();
+  const stale = staleStashes(stashes, { days, now, reminder: useStashReminders()[repositoryKey] });
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -56,7 +74,7 @@ export default function useStashes({
   const [pending, setPending] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const pickAnchor = useRef<string | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useToggledDialog(!!prompt);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuControl = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -101,10 +119,6 @@ export default function useStashes({
     setPicked([]);
     pickAnchor.current = null;
   }, [repositoryPath]);
-  useEffect(() => {
-    if (prompt) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [prompt]);
   useEffect(() => {
     if (notice) {
       showToast({ text: notice });
@@ -256,6 +270,10 @@ export default function useStashes({
   }
   return {
     stashes,
+    review: () => {
+      setSectionOpen(true);
+      setReviewing(true);
+    },
     canCreate,
     canPop: !latestDisabled,
     create,
@@ -385,6 +403,23 @@ export default function useStashes({
         onPick={pick}
         onDeletePicked={dropPicked}
         onClearPicked={clearPicked}
+        now={now}
+        reminder={{
+          stale,
+          days,
+          reviewing,
+          onReview: setReviewing,
+          onSnooze: () => updateStashReminders((reminders) => snoozeStashes(reminders, repositoryKey)),
+          onIgnore: ({ id }) =>
+            updateStashReminders((reminders) =>
+              ignoreStash(
+                reminders,
+                repositoryKey,
+                id,
+                stashes.map((stash) => stash.id),
+              ),
+            ),
+        }}
       />
     ),
     dialogs: (

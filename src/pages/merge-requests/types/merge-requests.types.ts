@@ -25,11 +25,13 @@ export type MergeRequest = {
   force_remove_source_branch?: boolean | null;
   user?: { can_merge: boolean } | null;
 };
+export type PushedBranch = { projectUrl: string; default: boolean; fork: boolean; requests: MergeRequest[] };
 export type InboxRequest = MergeRequest & { unresolved: number | null; pipeline: Pipeline | null };
 export type InboxRepository = { path: string; name: string };
 export type InboxProject = InboxRepository & {
   clones: string[];
   project: string;
+  url: string | null;
   username: string;
   target: GitLabTarget;
   requests: InboxRequest[] | null;
@@ -80,4 +82,4 @@ export type DiscussionActions = {
   onReply: (discussion: string, body: string) => Promise<string | null>;
   onResolve: (discussion: string, resolved: boolean) => Promise<string | null>;
 };
-export type SelectedRequest = { path: string; iid: number };
+export type SelectedRequest = { path: string; iid: number; sha?: string; url?: string };

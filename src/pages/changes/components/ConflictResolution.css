@@ -296,7 +296,7 @@
   width: 16px;
   height: 16px;
   border-radius: var(--radius-s);
-  font: 600 10px/1 var(--sans);
+  font: 600 11px/1 var(--sans);
   font-style: normal;
   color: var(--on-accent);
   background: var(--merge-ours);
@@ -811,6 +811,7 @@
   color: var(--muted);
 }
 .merge-view > footer kbd {
+  flex: none;
   display: inline-block;
   min-width: 18px;
   margin-right: 2px;
@@ -818,7 +819,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-s);
   background: var(--bg);
-  font: 10px var(--sans);
+  font: 11px var(--sans);
   text-align: center;
 }
 .conflict-state {

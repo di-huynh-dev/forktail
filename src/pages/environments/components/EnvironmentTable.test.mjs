@@ -185,3 +185,52 @@ test("a project names the merge requests that wait for staging or production", a
   assert.match(html, /<button[^>]*title="Release"[^>]*>MR !11 waiting</);
   assert.doesNotMatch(await render({ rows: { [shop.path]: row() } }), /waiting</);
 });
+
+const promotions = async (values, props = {}) => {
+  const html = await render({
+    rows: { [shop.path]: row({ status: status({ remote: "origin", ...values }) }) },
+    onPromote() {},
+    ...props,
+  });
+  return [...html.matchAll(/<button[^>]*class="environment-promote"[^>]*>([^<]*)</g)].map((match) => match[1]);
+};
+
+test("a pair with waiting commits can be promoted, an equal pair or a hotfix cannot", async () => {
+  assert.deepEqual(await promotions({ pendingStaging: 3, pendingProduction: 2, missingInDevelopment: 1 }), [
+    "Promote",
+    "Promote",
+  ]);
+  assert.deepEqual(await promotions({ missingInDevelopment: 1 }), []);
+  assert.deepEqual(await promotions({ pendingStaging: null, staging: null }), []);
+});
+
+test("an open request of the pair replaces its promotion and is not listed twice", async () => {
+  const waiting = {
+    [shop.path]: [
+      { iid: 11, title: "Release", source: "dev", target: "staging" },
+      { iid: 12, title: "Hotfix", source: "hotfix/a", target: "main" },
+    ],
+  };
+  const props = { waiting };
+  assert.deepEqual(await promotions({ pendingStaging: 3, pendingProduction: 2 }, props), ["View MR !11", "Promote"]);
+  const html = await render({
+    rows: { [shop.path]: row({ status: status({ pendingStaging: 3 }) }) },
+    onPromote() {},
+    waiting,
+  });
+  assert.deepEqual(html.match(/MR !\d+ waiting/g), ["MR !12 waiting"]);
+});
+
+test("a shallow clone can still be promoted because GitLab makes the comparison", async () => {
+  const unknown = { shallow: true, pendingStaging: null, pendingProduction: null, missingInDevelopment: null };
+  assert.deepEqual(await promotions(unknown), ["Promote", "Promote"]);
+});
+
+test("a cherry-pick project says that a release branch has to be chosen", async () => {
+  const html = await render({
+    rows: { [shop.path]: row({ status: status({ pendingStaging: 3 }) }) },
+    onPromote() {},
+    profiles: { [shop.path]: { stagingMode: "pick" } },
+  });
+  assert.match(html, /title="This project cherry-picks to staging\. Choose a prepared release branch/);
+});

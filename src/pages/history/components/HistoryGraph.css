@@ -416,7 +416,7 @@
   border-radius: 999px;
   background: var(--selected);
   color: var(--text);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -880,9 +880,6 @@
 .selected-commit .period-label {
   background: transparent;
 }
-.commit-table td.graph-row-cap {
-  padding: 0;
-}
 .commit-table th.graph-header-cap {
   position: sticky;
   right: 0;
@@ -1191,7 +1188,7 @@
   border-radius: var(--radius-s);
   background: var(--selected);
   color: var(--accent);
-  font: 600 10px/1 var(--mono);
+  font: 600 11px/1 var(--mono);
   letter-spacing: 0.03em;
 }
 .wip-title {

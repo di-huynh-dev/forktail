@@ -14,6 +14,7 @@ export function GitHubRunSummary({
   setCancelRun,
   actRun,
   instance,
+  projectUrl,
   allJobStatuses,
   runDuration,
 }: {
@@ -27,6 +28,7 @@ export function GitHubRunSummary({
     opts?: { runId?: number; workflowId?: number; reference?: string; inputs?: Record<string, string> },
   ) => Promise<void>;
   instance: string;
+  projectUrl: string | null;
   allJobStatuses: string[];
   runDuration: number | null;
 }) {
@@ -84,7 +86,14 @@ export function GitHubRunSummary({
               {t("github.rerunAll")}
             </button>
           )}
-          <ProviderLink provider="github" instance={instance} url={run.html_url} className="pipeline-action-btn">
+          <ProviderLink
+            provider="github"
+            instance={instance}
+            url={run.html_url}
+            project={projectUrl}
+            page={`actions/runs/${run.id}`}
+            className="pipeline-action-btn"
+          >
             {t("github.openInGithub")}
           </ProviderLink>
         </div>

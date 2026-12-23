@@ -44,7 +44,7 @@ pub struct Discussion {
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Commit {
-    id: String,
+    pub(super) id: String,
     title: String,
     author_name: String,
     created_at: String,
@@ -87,7 +87,7 @@ pub struct Detail {
     approvals: Option<Approvals>,
 }
 
-fn all_pages<T: DeserializeOwned>(api: &ProjectApi, tail: &[&str], query: &[(&str, &str)]) -> Result<Vec<T>> {
+pub(super) fn all_pages<T: DeserializeOwned>(api: &ProjectApi, tail: &[&str], query: &[(&str, &str)]) -> Result<Vec<T>> {
     let mut items = Vec::new();
     let mut current = 1;
     loop {
@@ -224,7 +224,7 @@ fn merge(api: &ProjectApi, iid: u64, sha: &str, remove_source: bool) -> Result<M
     decode(response)
 }
 
-async fn run<T: Send + 'static>(
+pub(super) async fn run<T: Send + 'static>(
     app: tauri::AppHandle,
     target: Target,
     work: impl FnOnce(&ProjectApi) -> Result<T> + Send + 'static,

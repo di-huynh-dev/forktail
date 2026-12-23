@@ -31,6 +31,7 @@ export function GitLabPipelineDetail({
   setCancel,
   act,
   instance,
+  projectUrl,
   allJobStatuses,
   detail,
   stageEntries,
@@ -61,6 +62,7 @@ export function GitLabPipelineDetail({
     variables?: PipelineVariable[],
   ) => Promise<void>;
   instance: string | null;
+  projectUrl: string | null;
   allJobStatuses: string[];
   detail: PipelineDetail | null;
   stageEntries: [string, StageEntry[]][];
@@ -96,6 +98,7 @@ export function GitLabPipelineDetail({
             setCancel={setCancel}
             act={act}
             instance={instance}
+            projectUrl={projectUrl}
             allJobStatuses={allJobStatuses}
           />
           {!detail ? (
@@ -116,6 +119,7 @@ export function GitLabPipelineDetail({
                     <PipelineStagesDag
                       stages={stageEntries}
                       instance={instance!}
+                      projectUrl={projectUrl}
                       logJobId={logJob?.id ?? null}
                       disabled={busy || rateLimited}
                       onSelectJob={(job) =>
@@ -138,7 +142,13 @@ export function GitLabPipelineDetail({
                   live={activeStatus(currentLogJob?.status ?? logJob.status)}
                   status={<Status status={currentLogJob?.status ?? logJob.status} compact size={13} />}
                   jobLink={
-                    <ProviderLink provider="gitlab" instance={instance!} url={logJob.web_url}>
+                    <ProviderLink
+                      provider="gitlab"
+                      instance={instance!}
+                      url={logJob.web_url}
+                      project={projectUrl}
+                      page={`-/jobs/${logJob.id}`}
+                    >
                       {t("pipelines.openJobInGitlab")}
                     </ProviderLink>
                   }

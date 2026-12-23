@@ -1,8 +1,10 @@
-import { Fragment, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, useId, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import type { DashboardEditor, DashboardGroup, DashboardRow, RowActions } from "../types/dashboard.types";
+import { nextStep, reasonText, runHealthAction } from "../utils/health";
 import { popUp, rowMenuItems } from "../utils/row-menu";
+import { HealthDetails } from "./HealthDetails";
 import { BranchCell, ChangesCell, FetchedCell, SyncCell, useBranchText } from "./StatusCells";
 import "./DashboardTable.css";
 
@@ -30,6 +32,10 @@ export default function DashboardTable({
 }) {
   const { t, message } = useI18n();
   const branchText = useBranchText();
+  const healthId = useId();
+  const [openHealth, setOpenHealth] = useState<string[]>([]);
+  const toggleHealth = (path: string) =>
+    setOpenHealth((open) => (open.includes(path) ? open.filter((entry) => entry !== path) : [...open, path]));
   const [openErrors, setOpenErrors] = useState<string[]>([]);
   const toggleError = (path: string) =>
     setOpenErrors((open) => (open.includes(path) ? open.filter((entry) => entry !== path) : [...open, path]));
@@ -144,8 +150,13 @@ export default function DashboardTable({
     );
   };
   const line = (row: DashboardRow) => {
-    const { path, name, hint, status, fetchError, details } = row;
+    const { path, name, hint, status, fetching, fetchError, details, health } = row;
     const broken = !!status?.problem;
+    const explained = health.length > 0 && openHealth.includes(path);
+    const detailsId = `${healthId}-${path}`;
+    const stashes = health.find(({ id }) => id === "stashes");
+    const next = nextStep(health);
+    const nextLabel = next && t(`dashboard.why.action.${next.action!.kind}`);
     const openFromRow = (event: MouseEvent) => {
       if ((event.target as Element).closest("button") || window.getSelection()?.toString()) return;
       actions.onOpen(path);
@@ -170,10 +181,60 @@ export default function DashboardTable({
                 </button>
               )}
               {hint && <span className="dashboard-muted">{hint}</span>}
+              {health.length > 0 && (
+                <button
+                  type="button"
+                  className="dashboard-why"
+                  data-tone={health.some(({ tone }) => tone !== "info") ? "warning" : "info"}
+                  aria-expanded={explained}
+                  aria-controls={explained ? detailsId : undefined}
+                  aria-label={t("dashboard.why.title", { name })}
+                  title={t("dashboard.why.title", { name })}
+                  onClick={() => toggleHealth(path)}
+                >
+                  <Icon name={health.some(({ tone }) => tone !== "info") ? "triangle-alert" : "info"} size={12} />
+                </button>
+              )}
+              {stashes && (
+                <button
+                  type="button"
+                  className="dashboard-why"
+                  data-tone="info"
+                  aria-label={t("dashboard.why.stashes", stashes.values)}
+                  title={t("dashboard.why.stashes", stashes.values)}
+                  onClick={() => actions.onShow(path, { kind: "stashes" })}
+                >
+                  <Icon name="archive" size={12} />
+                  {stashes.values.count}
+                </button>
+              )}
+              {next && (
+                <button
+                  type="button"
+                  className="dashboard-next"
+                  aria-label={t("dashboard.why.next", { action: nextLabel!, name })}
+                  title={reasonText(next, t)}
+                  disabled={fetching && next.action!.kind === "fetch"}
+                  onClick={(event) => {
+                    if (next.action!.kind === "fetch")
+                      event.currentTarget.closest("tr")?.querySelector<HTMLElement>(nameSelector)?.focus();
+                    runHealthAction(path, next.action!, actions);
+                  }}
+                >
+                  {nextLabel}
+                </button>
+              )}
             </span>
           </th>
           {broken ? problem(row) : cells(row)}
         </tr>
+        {explained && (
+          <tr className="dashboard-detail">
+            <td colSpan={columns}>
+              <HealthDetails id={detailsId} path={path} name={name} reasons={health} actions={actions} />
+            </td>
+          </tr>
+        )}
         {fetchError && openErrors.includes(path) && (
           <tr className="dashboard-detail">
             <td colSpan={columns}>

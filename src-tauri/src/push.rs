@@ -231,7 +231,7 @@ pub fn push_branch(
     target_branch: &str,
     set_upstream: bool,
     skip_hooks: bool,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     run_push(path, branch, remote, target_branch, set_upstream, None, skip_hooks)
 }
 
@@ -320,7 +320,7 @@ pub fn force_push_branch(
     expected: &str,
     confirmed: bool,
     skip_hooks: bool,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     if !confirmed {
         return Err(app_error!("push.error.forceNeedsConfirmation"));
     }
@@ -340,7 +340,7 @@ fn run_push(
     set_upstream: bool,
     lease: Option<&str>,
     skip_hooks: bool,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let repository = inspect_repository(path)?;
     if repository.branch.as_deref() != Some(branch) {
         return Err(
@@ -399,7 +399,10 @@ fn run_push(
         }
         return Err(app_error!("push.error.failedTo", remote = remote, detail = details.trim()));
     }
-    Ok(())
+    let updated = updated_refs(&String::from_utf8_lossy(&output.stdout))
+        .next()
+        .is_some();
+    Ok(updated)
 }
 
 #[cfg(test)]
@@ -485,6 +488,32 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn a_push_says_whether_the_remote_branch_moved() {
+        let f = Fixture::new();
+        let base = f.commit("one");
+        f.remote("origin");
+        assert!(push_branch(&f.work(), "main", "origin", "review/main", false, false).unwrap());
+        assert!(!push_branch(&f.work(), "main", "origin", "review/main", false, false).unwrap());
+        f.commit("two");
+        assert!(push_branch(&f.work(), "main", "origin", "review/main", false, false).unwrap());
+        let seen = f.run(&["rev-parse", "HEAD"]);
+        f.run(&["reset", "--hard", &base]);
+        assert!(
+            force_push_branch(
+                &f.work(),
+                "main",
+                "origin",
+                "review/main",
+                false,
+                &seen,
+                true,
+                false
+            )
+            .unwrap()
+        );
     }
 
     #[test]

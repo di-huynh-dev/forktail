@@ -8,6 +8,7 @@ import type {
   EnvironmentRepository,
   EnvironmentRow,
   EnvironmentStatus,
+  Promotion,
   WaitingRequests,
 } from "../types/environments.types";
 import { profileOf, type ProjectProfile, type ProjectProfiles } from "@/core/environments/project-profiles";
@@ -33,6 +34,7 @@ export default function EnvironmentTable({
   saveError,
   waiting = {},
   onOpenRequest,
+  onPromote,
 }: {
   repositories: EnvironmentRepository[];
   rows: Record<string, EnvironmentRow>;
@@ -46,6 +48,7 @@ export default function EnvironmentTable({
   onRetry: (path: string) => void;
   waiting?: WaitingRequests;
   onOpenRequest?: (path: string, iid: number) => void;
+  onPromote?: (path: string, promotion: Promotion) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const { t, message, locale } = useI18n();
@@ -62,6 +65,46 @@ export default function EnvironmentTable({
       target: status[target] ?? "",
     });
   };
+  const requestsOf = (path: string, status: EnvironmentStatus, comparison: Comparison) => {
+    const [source, target] = sides[comparison];
+    return (waiting[path] ?? []).filter(
+      (request) =>
+        !!status[source] && request.source === status[source] && !!status[target] && request.target === status[target],
+    );
+  };
+  const promotion = (repository: EnvironmentRepository, status: EnvironmentStatus, comparison: Comparison) => {
+    const [from, to] = sides[comparison];
+    const source = status[from];
+    const target = status[to];
+    if (!onPromote || comparison === "missingInDevelopment" || !source || !target || source === target) return null;
+    const requests = requestsOf(repository.path, status, comparison);
+    if (requests.length)
+      return requests.map(({ iid, title }) => (
+        <button
+          key={iid}
+          type="button"
+          className="environment-promote"
+          title={title}
+          onClick={() => onOpenRequest?.(repository.path, iid)}
+        >
+          {t("mergeRequests.compose.view", { iid })}
+        </button>
+      ));
+    if (status[comparison] === 0) return null;
+    const picked = to === "staging" && profileOf(profiles, repository.path)?.stagingMode === "pick";
+    const hint = t(picked ? "environments.promotePick" : "environments.promoteHint", { source, target });
+    return (
+      <button
+        type="button"
+        className="environment-promote"
+        title={hint}
+        aria-label={`${repository.name}: ${hint}`}
+        onClick={() => onPromote(repository.path, { remote: status.remote, ...(picked ? {} : { source }), target })}
+      >
+        {t("environments.promote")}
+      </button>
+    );
+  };
   const count = (repository: EnvironmentRepository, status: EnvironmentStatus, comparison: Comparison) => {
     const value = status[comparison];
     if (value === null)
@@ -71,7 +114,12 @@ export default function EnvironmentTable({
           <span className="sr-only">{missing(status, comparison)}</span>
         </td>
       );
-    if (!value) return <td className="environment-none">0</td>;
+    if (!value)
+      return (
+        <td className="environment-none" title={t("environments.upToDate")}>
+          0{promotion(repository, status, comparison)}
+        </td>
+      );
     const expanded = detail?.path === repository.path && detail.comparison === comparison;
     return (
       <td>
@@ -85,6 +133,7 @@ export default function EnvironmentTable({
         >
           {value}
         </button>
+        {promotion(repository, status, comparison)}
       </td>
     );
   };
@@ -115,7 +164,10 @@ export default function EnvironmentTable({
     if (status.shallow)
       return (
         <td colSpan={4} className="profile-warning">
-          {t("environments.shallow")}
+          {t("environments.shallow")}{" "}
+          {(["pendingStaging", "pendingProduction"] as const).map((comparison) => (
+            <Fragment key={comparison}>{promotion(repository, status, comparison)}</Fragment>
+          ))}
         </td>
       );
     return (
@@ -162,6 +214,13 @@ export default function EnvironmentTable({
           const branches = status
             ? [status.development ?? "–", status.staging ?? "–", ...(choices ? [] : [status.production ?? "–"])]
             : [];
+          const inCells =
+            status && onPromote
+              ? (["pendingStaging", "pendingProduction"] as const).flatMap((comparison) =>
+                  requestsOf(repository.path, status, comparison),
+                )
+              : [];
+          const listed = (waiting[repository.path] ?? []).filter((request) => !inCells.includes(request));
           const opened = detail?.path === repository.path && status && !row.loading ? detail : null;
           return (
             <Fragment key={repository.path}>
@@ -204,7 +263,7 @@ export default function EnvironmentTable({
                       </span>
                     )}
                   </span>
-                  {(waiting[repository.path] ?? []).map(({ iid, title }) => (
+                  {listed.map(({ iid, title }) => (
                     <button
                       key={iid}
                       type="button"

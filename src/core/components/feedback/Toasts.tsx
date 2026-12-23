@@ -9,24 +9,45 @@ export type Toast = {
   text: string;
   title?: string;
   error?: boolean;
+  waiting?: boolean;
   action?: { label: string; run: () => void };
 };
 let nextId = 0;
 let current: Toast[] = [];
+const timers = new Map<number, number>();
 const listeners = new Set<(toasts: Toast[]) => void>();
 function publish(toasts: Toast[]) {
   current = toasts;
   listeners.forEach((listener) => listener(current));
 }
+export const shownToasts = () => current;
+function expire({ id, error, waiting, action }: Toast) {
+  window.clearTimeout(timers.get(id));
+  timers.delete(id);
+  if (!error)
+    timers.set(
+      id,
+      window.setTimeout(() => dismissToast(id), waiting ? 15000 : action ? 8000 : 3000),
+    );
+}
 export function dismissToast(id: number) {
+  window.clearTimeout(timers.get(id));
+  timers.delete(id);
   publish(current.filter((toast) => toast.id !== id));
 }
 /** One place for operation feedback; actions such as Undo stay available a little longer, errors stay until closed. */
 export function showToast(toast: Omit<Toast, "id">) {
   const id = ++nextId;
   publish([...current.slice(-2), { ...toast, id }]);
-  if (!toast.error) window.setTimeout(() => dismissToast(id), toast.action ? 8000 : 3000);
+  expire({ ...toast, id });
   return id;
+}
+export function settleToast(id: number, change: Partial<Pick<Toast, "text" | "action">> = {}) {
+  const toast = current.find((item) => item.id === id);
+  if (!toast) return;
+  const settled = { ...toast, ...change, waiting: false };
+  publish(current.map((item) => (item.id === id ? settled : item)));
+  expire(settled);
 }
 
 let stackElement: HTMLElement | undefined;

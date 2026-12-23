@@ -38,16 +38,26 @@ const row = (name, values = {}, extra = {}) => ({
   reviews: 0,
   fetching: false,
   fetchError: null,
+  health: [],
   pipeline: createElement("i", null, `pipeline of ${name}`),
   review: createElement("i", null, `review of ${name}`),
   details: null,
   ...extra,
 });
 const actions = Object.fromEntries(
-  ["onOpen", "onEditor", "onTerminal", "onFetch", "onCopyPath", "onLocate", "onRemove", "onRetry"].map((name) => [
-    name,
-    () => {},
-  ]),
+  [
+    "onOpen",
+    "onEditor",
+    "onTerminal",
+    "onFetch",
+    "onPull",
+    "onShow",
+    "onCopyCommand",
+    "onCopyPath",
+    "onLocate",
+    "onRemove",
+    "onRetry",
+  ].map((name) => [name, () => {}]),
 );
 const editors = [
   { id: "code", name: "VS Code", command: "code", found: true },
@@ -196,4 +206,17 @@ test("the table speaks Italian too", async () => {
   const html = text(await render([row("shop", { problem: "missing" }), row("panel", { behind: 1 })], {}, "it"));
   assert.match(html, /Cartella non trovata/);
   assert.match(html, /Nessuna modifica/);
+});
+
+test("the next step is on the row itself, says why and names its repository", async () => {
+  const health = [
+    { id: "behind", tone: "warning", values: { count: 2, upstream: "origin/main" }, action: { kind: "pull" } },
+  ];
+  const html = line(await render([row("shop", { behind: 2 }, { health })]), "shop");
+  assert.match(html, /<button[^>]*class="dashboard-next"[^>]*aria-label="Pull…: shop"[^>]*>Pull…<\/button>/);
+  assert.match(html, /class="dashboard-next"[^>]*title="[^"]*origin\/main[^"]*"/);
+  const fetching = [{ id: "neverFetched", tone: "info", values: {}, action: { kind: "fetch" } }];
+  const busy = line(await render([row("shop", {}, { health: fetching, fetching: true })]), "shop");
+  assert.match(busy, /class="dashboard-next"[^>]*disabled=""/);
+  assert.doesNotMatch(await render([row("shop")]), /dashboard-next/);
 });

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import branchesApi from "../services/api";
 import { blockedByLocalChanges, type BlockedCheckout } from "./CheckoutStashDialog";
 import { useI18n } from "@/core/i18n/i18n";
@@ -59,6 +60,7 @@ export default function BranchDialog({
   onCheckout,
   onBranchInWorktree,
   onLocalChanges,
+  onRenamed,
 }: {
   request: BranchRequest;
   references: GitRef[];
@@ -72,11 +74,13 @@ export default function BranchDialog({
   onCheckout: () => void;
   onBranchInWorktree?: (name: string, worktree: BranchWorktree) => void;
   onLocalChanges?: (blocked: BlockedCheckout) => void;
+  onRenamed?: (from: string, to: string) => void;
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
   const listId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  // A reset opens on the chosen mode, so focus and selection point at the same option.
+  const dialog = useModalDialog(request.action === "reset" ? "input[name=reset-mode]:checked" : "input");
   const filterInput = useRef<HTMLInputElement>(null);
   const currentBranch = references.find((ref) => ref.kind === "local" && ref.current);
   const choices: Choice[] = references.filter(
@@ -113,19 +117,6 @@ export default function BranchDialog({
     ["head", "HEAD"],
     ["commit", t("common.commit")],
   ] as const;
-  // A reset opens on the chosen mode, so focus and selection point at the same option.
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element
-      .querySelector<HTMLInputElement>(request.action === "reset" ? "input[name=reset-mode]:checked" : "input")
-      ?.focus();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
   const [resetPreview, setResetPreview] = useState<ResetPreview | null>(null);
   useEffect(() => {
     if (request.action !== "reset") return;
@@ -216,7 +207,8 @@ export default function BranchDialog({
               newName: name,
               confirmed: danger,
             });
-            if (action !== "rename" && action !== "tag") onCheckout();
+            if (action === "rename") onRenamed?.(reference, name);
+            else if (action !== "tag") onCheckout();
             onClose();
           } catch (cause) {
             if ((action === "checkout" || action === "create") && onLocalChanges && blockedByLocalChanges(cause)) {

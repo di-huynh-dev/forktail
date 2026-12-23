@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -37,7 +38,7 @@ export default function CommitComposerDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const summaryField = useRef<HTMLInputElement>(null);
   const [plan, setPlan] = useState<ComposePlan | null>(null);
   const [commits, setCommits] = useState<ComposedCommit[]>([]);
@@ -50,16 +51,6 @@ export default function CommitComposerDialog({
   const [created, setCreated] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const run = useRef(0);
-
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
 
   useEffect(() => {
     const id = ++run.current;

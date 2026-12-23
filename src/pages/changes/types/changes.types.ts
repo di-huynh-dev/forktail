@@ -41,3 +41,13 @@ export type BlameLine = {
 };
 export type FileBlame = { lines: BlameLine[]; message: string | null };
 export type HunkAction = "stage" | "unstage" | "discard";
+
+export type CheckedFile = {
+  path: string;
+  originalPath: string | null;
+  status: "added" | "modified" | "deleted" | "renamed";
+  size: number | null;
+  privateKey: boolean;
+};
+export type CommitCheck = { snapshot: string; complete: boolean; files: CheckedFile[] };
+export type CheckedCommit = { snapshot: string; confirmed: string[] };

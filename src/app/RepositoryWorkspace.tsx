@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -30,6 +31,7 @@ import ResizeHandle from "@/core/components/layout/ResizeHandle";
 import { useAppUpdate } from "@/core/services/app-updater";
 import { readGraphVisibility, isHiddenGraphSelection, branchColorIndex, remoteBranchName } from "@/core/git/graph";
 import type { FileSelection, WorktreeChanges } from "@/core/git/worktree";
+import { worktreeFamily } from "@/core/git/worktrees";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import ErrorBoundary from "@/core/components/feedback/ErrorBoundary";
 import { NavigationRail } from "@/app/components/NavigationRail";
@@ -41,6 +43,7 @@ import CommandPalette, {
 import PushButton from "@/pages/branches/components/PushButton";
 import PullButton from "@/pages/branches/components/PullButton";
 import CommitDetailsPanel from "@/pages/history/components/CommitDetailsPanel";
+import { pinRef, renamePin, togglePin, updatePins, usePinnedBranches } from "@/pages/branches/utils/pinned-branches";
 import BranchDialog, { type BranchRequest } from "@/pages/branches/components/BranchDialog";
 import BranchWorktreeDialog from "@/pages/branches/components/BranchWorktreeDialog";
 import useWorktrees from "@/pages/branches/components/WorktreeControls";
@@ -59,6 +62,11 @@ import useCommitOperation from "@/pages/history/components/CommitOperationContro
 import useUndo from "@/core/components/undo/UndoControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { openInExternalEditor, openInExternalTerminal, openWithDefaultApp } from "@/core/services/external-tools";
+import type { ComposeStart } from "@/pages/merge-requests/types/compose.types";
+import type { BranchPush } from "@/app/hooks/use-request-composer";
+import type { CompareStart } from "@/pages/compare/types/compare.types";
+import type { RepositoryJump, RepositoryView } from "@/core/types/git.types";
+import { defaultCompare } from "@/pages/compare/utils/compare";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
 import "@/pages/workflows/components/Workflows.css";
 import "./RepositoryWorkspace.css";
@@ -77,6 +85,7 @@ import { WorkflowQuickMenu } from "@/app/components/WorkflowQuickMenu";
 import { RepositoryMenu } from "@/app/components/RepositoryMenu";
 import { WorkspaceStatusBar } from "@/app/components/WorkspaceStatusBar";
 
+const CompareDialog = lazy(() => import("@/pages/compare/components/CompareDialog"));
 const GitLabPipelines = lazy(() => import("@/pages/pipelines/components/GitLabPipelines"));
 const WorkflowsPanel = lazy(() => import("@/pages/workflows/components/WorkflowsPanel"));
 const TerminalPanel = lazy(() => import("@/pages/terminal/components/TerminalPanel"));
@@ -118,6 +127,10 @@ function RepositoryWorkspaceContent({
   onTerminalStateChange,
   pipelineJump = null,
   onPipelineJumpHandled,
+  jump = null,
+  onJumpHandled,
+  onCreateRequest,
+  onPushed,
 }: {
   onTerminalStateChange?: (path: string, count: number) => void;
   active?: boolean;
@@ -147,6 +160,10 @@ function RepositoryWorkspaceContent({
   onOpenRepositoryInPlace?: (path: string) => void;
   pipelineJump?: PipelineJumpTarget | null;
   onPipelineJumpHandled?: () => void;
+  jump?: RepositoryJump | null;
+  onJumpHandled?: () => void;
+  onCreateRequest?: (start: Omit<ComposeStart, "path">) => void;
+  onPushed?: (push: BranchPush) => void;
 }) {
   const { t, message } = useI18n();
   const workspace = useRef<HTMLDivElement>(null);
@@ -303,6 +320,10 @@ function RepositoryWorkspaceContent({
   const [sidebarPreference, setSidebarOpen] = useLayoutValue("sidebarOpen");
   const [refTree, setRefTree] = useLayoutValue("refTree");
   const [tagsDescending, setTagsDescending] = useLayoutValue("tagsDescending");
+  const [branchSort, setBranchSort] = useLayoutValue("branchSort");
+  const repositoryKey = worktreeFamily(gitDir);
+  const pinned = usePinnedBranches(repositoryKey);
+  const togglePinned = (ref: string) => updatePins((pins) => togglePin(pins, repositoryKey, ref));
   // Numeric collation keeps version tags in release order: v1.9 before v1.10.
   // In menu mode the commit panel and the repository sidebar share the slot next to the rail, one view at a time like VS Code.
   // The group view takes the same slot, like another activity-bar entry.
@@ -336,6 +357,7 @@ function RepositoryWorkspaceContent({
   const [gitlabDialog, setGitlabDialog] = useState<"fork" | "merge-requests" | null>(null);
   const [removeRemote, setRemoveRemote] = useState<string | null>(null);
   const [upstreamBranch, setUpstreamBranch] = useState<string | null>(null);
+  const [comparison, setComparison] = useState<CompareStart | null>(null);
   const [rewordCommit, setRewordCommit] = useState<string | null>(null);
   const [squashCommits, setSquashCommits] = useState<string[] | null>(null);
   const [explainCommits, setExplainCommits] = useState<string[] | null>(null);
@@ -394,6 +416,8 @@ function RepositoryWorkspaceContent({
     onBusyChange: setOperationBusy,
     onRefresh,
     onWorktree: showWorktree,
+    repositoryKey: repositoryKey,
+    now: clock,
   });
   const worktrees = useWorktrees({
     repositoryPath,
@@ -490,6 +514,20 @@ function RepositoryWorkspaceContent({
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, []);
+  const showJump = useEffectEvent((view: RepositoryView) => {
+    if (view.kind === "upstream") setUpstreamBranch(view.branch);
+    else if (view.kind === "compare") setComparison({ base: view.base, compare: view.compare });
+    else {
+      onGroupViewChange?.(false);
+      setSidebarRequested(true);
+      if (commitPanelInMenu) setCommitPanelOpen(false);
+      stash.review();
+    }
+    onJumpHandled?.();
+  });
+  useEffect(() => {
+    if (jump && active) showJump(jump.view);
+  }, [jump, active]);
   const closeFloatingSidebar = () => {
     setFloatingOpen(false);
     if (showGroup) onGroupViewChange?.(false);
@@ -610,6 +648,20 @@ function RepositoryWorkspaceContent({
       currentBranch,
       (total ?? 0) > 0,
     );
+  const compareBranches = (kind: "local" | "remote" | null, name: string | null) => {
+    const base = currentBranch ? pinRef("local", currentBranch) : "HEAD";
+    const chosen = kind && name ? pinRef(kind, name) : base;
+    setComparison({ base, compare: chosen === base ? defaultCompare(history?.refs ?? [], base) : chosen });
+  };
+  const createRequest = (kind: "local" | "remote", name: string | null) => {
+    const remote = kind === "remote" && name ? remoteOf(name) : undefined;
+    onCreateRequest?.({
+      remote,
+      source: remote && name ? name.slice(remote.length + 1) : (name ?? undefined),
+      local: kind === "local" && !!name,
+      push: kind === "local" && name && name === currentBranch ? click(".push-options") : undefined,
+    });
+  };
   const {
     branchTargets,
     canDelete,
@@ -641,16 +693,42 @@ function RepositoryWorkspaceContent({
     setGitlabDialog,
     refTree,
     setRefTree,
+    branchSort,
+    setBranchSort,
+    pinned,
+    togglePinned,
     remoteOf,
     checkoutReference,
     worktrees,
     setUpstreamBranch,
     setBranchRequest,
     setDeleteBranches,
+    onCompare: compareBranches,
+    onCreateRequest: onCreateRequest && ((kind, name) => createRequest(kind, name)),
   });
   const openExternally = (open: () => Promise<unknown>) =>
     void open().catch((cause) => showToast({ text: String(cause), error: true }));
   const buildCommands = (): Command[] => [
+    ...(onCreateRequest && !bare
+      ? [
+          {
+            id: "create-merge-request",
+            label: t("mergeRequests.compose.menu"),
+            group: branchGroup,
+            icon: "git-pull-request" as const,
+            disabled: !remoteList.length,
+            run: () => createRequest("local", currentBranch),
+          },
+        ]
+      : []),
+    {
+      id: "compare-branches",
+      label: t("compare.command"),
+      group: branchGroup,
+      icon: "git-fork",
+      disabled: !history?.refs.some(({ kind }) => kind === "local" || kind === "remote"),
+      run: () => compareBranches(null, null),
+    },
     { id: "pipelines", label: t("pipelines.title"), group: go, icon: "workflow", run: showPipelines },
     { id: "workflows", label: t("workflows.title"), group: go, icon: "zap", disabled: bare, run: showWorkflows },
     ...workflowList.map((wf): Command => ({
@@ -1204,6 +1282,7 @@ function RepositoryWorkspaceContent({
             refreshRevision={refreshRevision}
             onRefresh={onRefresh}
             onConflicts={showWorktree}
+            onPushed={onPushed}
             setupOpen={pushSetupOpen}
             onSetupChange={setPushSetupOpen}
             operation={operation}
@@ -1380,6 +1459,11 @@ function RepositoryWorkspaceContent({
           tagsDescending={tagsDescending}
           setTagsDescending={setTagsDescending}
           selectedCommit={selectedCommit}
+          branchSort={branchSort}
+          setBranchSort={setBranchSort}
+          pinned={pinned}
+          togglePinned={togglePinned}
+          clock={clock}
         />
         <ResizeHandle
           className="repository-resizer"
@@ -1680,6 +1764,7 @@ function RepositoryWorkspaceContent({
           onCheckout={showWorktree}
           onBranchInWorktree={(name, worktree) => setHeldBranch({ name, worktree })}
           onLocalChanges={setBlockedCheckout}
+          onRenamed={(from, to) => updatePins((pins) => renamePin(pins, repositoryKey, from, to))}
         />
       )}
       {blockedCheckout && (
@@ -1747,6 +1832,17 @@ function RepositoryWorkspaceContent({
           commitIds={explainCommits}
           onClose={() => setExplainCommits(null)}
         />
+      )}
+      {comparison && (
+        <Suspense fallback={null}>
+          <CompareDialog
+            path={repositoryPath}
+            refs={history?.refs ?? []}
+            start={comparison}
+            preferences={editorPreferences}
+            onClose={() => setComparison(null)}
+          />
+        </Suspense>
       )}
       {upstreamBranch && history?.refs.some((ref) => ref.kind === "local" && ref.name === upstreamBranch) && (
         <UpstreamDialog

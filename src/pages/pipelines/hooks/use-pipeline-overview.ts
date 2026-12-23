@@ -3,6 +3,7 @@ import { profileOf, type ProjectProfiles } from "@/core/environments/project-pro
 import { activeStatus, pollDelay } from "@/core/gitlab/gitlab";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import gitApi from "@/core/services/git.api";
+import { projectUrl } from "@/core/links/web-url";
 import { perHost } from "@/core/utils/per-host";
 import { runLimited } from "@/core/utils/run-limited";
 import { useActiveRefresh } from "@/core/utils/use-active-refresh";
@@ -28,6 +29,7 @@ const overviewDelay = 180_000;
 export type ProjectPipelines = {
   provider: PipelineProvider;
   instance: string;
+  url: string | null;
   newest: BranchPipeline[] | null;
   error: string | null;
 };
@@ -97,10 +99,12 @@ export function usePipelineOverview({
         return;
       }
       const { provider, name, instance } = remote;
+      const url = projectUrl(remote, instance);
       const show = (values: Partial<ProjectAnswer>) =>
         update((known) => ({
           provider,
           instance,
+          url,
           remote: name,
           pipelines: known?.instance === instance ? known.pipelines : null,
           error: null,
@@ -150,9 +154,9 @@ export function usePipelineOverview({
           const { path } = status;
           const answer = answers[path];
           if (!answer) return answer === null ? [[path, null]] : [];
-          const { provider, instance, remote, pipelines, error } = answer;
+          const { provider, instance, url, remote, pipelines, error } = answer;
           const branches = watchedBranches(profileOf(profiles, path), status, remote);
-          return [[path, { provider, instance, error, newest: pipelines && newestByBranch(pipelines, branches) }]];
+          return [[path, { provider, instance, url, error, newest: pipelines && newestByBranch(pipelines, branches) }]];
         }),
       ),
     [answers, repositories, profiles],

@@ -1,39 +1,20 @@
 import { useI18n } from "@/core/i18n/i18n";
-import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import "./CommitForm.css";
 import { isMac, modifierKey } from "@/core/utils/keyboard";
-import { Icon, WipButton } from "@/core/components/icon/WorkspaceControls";
+import { Icon } from "@/core/components/icon/WorkspaceControls";
 import changesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { LayoutDetails, useLayoutSection } from "@/core/preferences/LayoutPreferences";
 import { defaultCommitMessagePrompt, gitPreferences, useGitPreferences } from "@/core/preferences/git-preferences";
 import CommitComposerDialog from "./CommitComposerDialog";
-import type { ComposeResult, ComposedCommit } from "../types/changes.types";
-
-const AI_MENU_WIDTH = 268;
-const AI_MENU_GAP = 6;
-const AI_MENU_MARGIN = 8;
-
-export function aiMenuPosition(
-  anchor: Pick<DOMRect, "left" | "right" | "top" | "bottom">,
-  viewport: { width: number; height: number },
-  container?: Pick<DOMRect, "left" | "right"> | null,
-): { left: number; top?: number; bottom?: number } {
-  const width = Math.min(AI_MENU_WIDTH, viewport.width - AI_MENU_MARGIN * 2);
-  const maxRight = Math.min(container ? container.right : viewport.width, viewport.width - AI_MENU_MARGIN);
-  const minLeft = Math.max(AI_MENU_MARGIN, container ? container.left : AI_MENU_MARGIN);
-  let left: number;
-  if (anchor.left + width <= maxRight) left = anchor.left;
-  else if (anchor.right - width >= minLeft) left = anchor.right - width;
-  else left = anchor.left;
-  left = Math.max(AI_MENU_MARGIN, Math.min(left, viewport.width - width - AI_MENU_MARGIN));
-  const spaceAbove = anchor.top - AI_MENU_GAP - AI_MENU_MARGIN;
-  const spaceBelow = viewport.height - anchor.bottom - AI_MENU_GAP - AI_MENU_MARGIN;
-  return spaceAbove >= 160 || spaceAbove >= spaceBelow
-    ? { left, bottom: viewport.height - anchor.top + AI_MENU_GAP }
-    : { left, top: anchor.bottom + AI_MENU_GAP };
-}
+import type { CheckedCommit, CommitCheck, ComposeResult, ComposedCommit } from "../types/changes.types";
+import { reviewPaths } from "../utils/checklist";
+import { useCommitCheck } from "../hooks/use-commit-check";
+import { CommitChecklist } from "./CommitChecklist";
+import { CommitMenu } from "./CommitMenu";
+import { CommitOptions } from "./CommitOptions";
+import { CommitReviewDialog } from "./CommitReviewDialog";
 
 export default function CommitForm({
   staged,
@@ -47,7 +28,11 @@ export default function CommitForm({
   repositoryPath,
   head,
   onMessageChange,
+  revision = 0,
+  onReviewDiff = () => false,
 }: {
+  revision?: number;
+  onReviewDiff?: (path: string) => boolean;
   onMessageChange?: (summary: string) => void;
   onCompose: (commits: ComposedCommit[], expectedHead: string | null, skipHooks: boolean) => Promise<ComposeResult>;
   repositoryPath: string;
@@ -64,6 +49,7 @@ export default function CommitForm({
     amendHead: string | null,
     stageAll: boolean,
     skipHooks: boolean,
+    checked: CheckedCommit | null,
   ) => Promise<void>;
 }) {
   const { t, message } = useI18n();
@@ -76,9 +62,9 @@ export default function CommitForm({
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState("");
   const [composing, setComposing] = useState(false);
-  const [aiMenu, setAiMenu] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const [aiMenu, setAiMenu] = useState(false);
+  const closeAiMenu = useCallback(() => setAiMenu(false), []);
   const aiMenuRef = useRef<HTMLDivElement>(null);
-  const aiMenuPopover = useRef<HTMLDivElement>(null);
   const aiMenuButton = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
   // Starts from the Settings default and can be changed for the next commit only.
@@ -90,6 +76,7 @@ export default function CommitForm({
   const formId = useId();
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLInputElement>(null);
+  const focusTitle = useRef(false);
   const body = useRef<HTMLTextAreaElement>(null);
   const submitting = useRef(false);
   const length = Array.from(summary).length;
@@ -110,6 +97,16 @@ export default function CommitForm({
                 ? t("commitForm.enterSummary")
                 : "";
   const stageAll = !staged && unstaged > 0 && !amendHead;
+  const checkable = (staged > 0 || stageAll || !!amendHead) && !conflicts;
+  const checklist = useCommitCheck({
+    path: repositoryPath,
+    amendHead,
+    stageAll,
+    enabled: checkable && !pending && !loading,
+    revision: `${revision} ${staged} ${unstaged}`,
+  });
+  const [review, setReview] = useState<{ check: CommitCheck | null; changed: boolean } | null>(null);
+  const [checking, setChecking] = useState(false);
   useEffect(
     () => () => {
       ++request.current;
@@ -134,39 +131,8 @@ export default function CommitForm({
   }
   // Stop generation when the form goes away or shows another repository.
   useEffect(() => stopGenerating, [repositoryPath]);
-  function openAiMenu() {
-    const anchor = aiMenuRef.current?.getBoundingClientRect();
-    if (!anchor) return;
-    setAiMenu(
-      aiMenuPosition(
-        anchor,
-        { width: window.innerWidth, height: window.innerHeight },
-        form.current?.getBoundingClientRect(),
-      ),
-    );
-  }
   useEffect(() => {
-    if (!aiMenu) return;
-    aiMenuPopover.current?.focus({ preventScroll: true });
-    const inside = (target: EventTarget | null) =>
-      target instanceof Node && (aiMenuRef.current?.contains(target) || aiMenuPopover.current?.contains(target));
-    const close = (event: Event) => {
-      if (!inside(event.target)) setAiMenu(null);
-    };
-    const dismiss = () => setAiMenu(null);
-    document.addEventListener("pointerdown", close, true);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", dismiss);
-    window.addEventListener("blur", dismiss);
-    return () => {
-      document.removeEventListener("pointerdown", close, true);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", dismiss);
-      window.removeEventListener("blur", dismiss);
-    };
-  }, [aiMenu]);
-  useEffect(() => {
-    if (pending || loading || loadingMessage) setAiMenu(null);
+    if (pending || loading || loadingMessage) setAiMenu(false);
   }, [pending, loading, loadingMessage]);
   async function generateMessage() {
     if (generating) {
@@ -202,12 +168,30 @@ export default function CommitForm({
       }
     }
   }
-  async function submit(stageAll: boolean) {
+  async function submit(seen: CommitCheck | null | undefined) {
     if (reason || submitting.current) return;
     submitting.current = true;
     setError("");
+    setChecking(true);
+    const check = await changesApi.commitCheck({ path: repositoryPath, amendHead, stageAll }).catch(() => null);
+    setChecking(false);
+    const changed = seen !== undefined && seen?.snapshot !== check?.snapshot;
+    const confirmed = reviewPaths(check?.files ?? []);
+    if (changed || (seen === undefined && (!check?.complete || confirmed.length))) {
+      setReview({ check, changed });
+      submitting.current = false;
+      return;
+    }
+    setReview(null);
     try {
-      await onCommit(summary, description, amendHead, stageAll, skipHooks);
+      await onCommit(
+        summary,
+        description,
+        amendHead,
+        stageAll,
+        skipHooks,
+        check && { snapshot: check.snapshot, confirmed },
+      );
       setSummary("");
       setDescription("");
       setAmendHead(null);
@@ -252,9 +236,17 @@ export default function CommitForm({
         draft.current = null;
       }
     } finally {
-      if (id === request.current) setLoadingMessage(false);
+      if (id === request.current) {
+        focusTitle.current = true;
+        setLoadingMessage(false);
+      }
     }
   }
+  useEffect(() => {
+    if (loadingMessage || !focusTitle.current) return;
+    focusTitle.current = false;
+    title.current?.focus({ preventScroll: true });
+  }, [loadingMessage]);
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (
@@ -286,7 +278,7 @@ export default function CommitForm({
         aria-busy={pending}
         onSubmit={async (event) => {
           event.preventDefault();
-          await submit(stageAll);
+          await submit(undefined);
         }}
       >
         <h2 id={`${formId}-commit-form-title`} className="sr-only">
@@ -354,22 +346,33 @@ export default function CommitForm({
             />
           </LayoutDetails>
           <div className="commit-options">
-            <span className="commit-checks">
-              <label className="amend-checkbox">
-                <input
-                  type="checkbox"
-                  checked={!!amendHead}
-                  disabled={!head || pending || loading}
-                  onChange={(event) => void toggleAmend(event.target.checked)}
-                />
-                {t("commitForm.amendLastCommit")}
-              </label>
-              <label className="amend-checkbox" title={t("commitForm.skipHooksHint")}>
-                <input type="checkbox" checked={skipHooks} onChange={(event) => setSkipHooks(event.target.checked)} />
-                {t("commitForm.skipHooks")}
-              </label>
-              <WipButton label={t("commitForm.signedCommit")} icon="shield-check" className="signed-commit" />
-            </span>
+            <CommitOptions
+              options={[
+                {
+                  id: "amend",
+                  label: t("commitForm.amendLastCommit"),
+                  short: t("commitForm.amendShort"),
+                  hint: t("commitForm.amendHint"),
+                  checked: !!amendHead,
+                  disabled: !head || pending || loading,
+                  onChange: (checked) => void toggleAmend(checked),
+                },
+                {
+                  id: "hooks",
+                  label: t("commitForm.skipHooks"),
+                  hint: t("commitForm.skipHooksHint"),
+                  checked: skipHooks,
+                  onChange: setSkipHooks,
+                },
+                {
+                  id: "signed",
+                  label: t("commitForm.signedCommit"),
+                  hint: t("common.wip"),
+                  checked: false,
+                  disabled: true,
+                },
+              ]}
+            />
             <div ref={aiMenuRef} className="commit-ai-split" role="group" aria-label={t("commitForm.aiActions")}>
               <button
                 type="button"
@@ -378,7 +381,7 @@ export default function CommitForm({
                 aria-label={generating ? t("commitForm.stopGenerating") : t("commitForm.generateMessage")}
                 title={generating ? t("commitForm.stopGenerating") : t("commitForm.generateMessageHint")}
                 onClick={() => {
-                  setAiMenu(null);
+                  setAiMenu(false);
                   void generateMessage();
                 }}
               >
@@ -392,16 +395,13 @@ export default function CommitForm({
                 disabled={generateBlocked && composeBlocked}
                 aria-label={t("commitForm.aiMenu")}
                 aria-haspopup="menu"
-                aria-expanded={aiMenu !== null}
+                aria-expanded={aiMenu}
                 title={t("commitForm.aiMenu")}
-                onClick={() => {
-                  if (aiMenu) setAiMenu(null);
-                  else openAiMenu();
-                }}
+                onClick={() => setAiMenu(!aiMenu)}
                 onKeyDown={(event) => {
                   if (event.key === "ArrowDown") {
                     event.preventDefault();
-                    openAiMenu();
+                    setAiMenu(true);
                   }
                 }}
               >
@@ -409,6 +409,7 @@ export default function CommitForm({
               </button>
             </div>
           </div>
+          {checkable && <CommitChecklist check={checklist?.check ?? null} failed={!!checklist?.failed} />}
           {amendHead && <p className="amend-warning">{t("commitForm.amendDescription")}</p>}
           {generateError && (
             <div className="commit-error" role="alert">
@@ -449,59 +450,51 @@ export default function CommitForm({
         </fieldset>
       </form>
       {/* Portaled outside the scroll-clipped commit form so the menu is never cut off at panel edges. */}
-      {aiMenu &&
-        createPortal(
-          <div
-            ref={aiMenuPopover}
-            className="commit-ai-menu"
-            role="menu"
-            aria-label={t("commitForm.aiActions")}
-            tabIndex={-1}
-            style={aiMenu}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              if (event.key === "Escape") {
-                event.preventDefault();
-                setAiMenu(null);
-                aiMenuButton.current?.focus();
-              }
+      {aiMenu && (
+        <CommitMenu anchor={aiMenuRef} trigger={aiMenuButton} label={t("commitForm.aiActions")} onClose={closeAiMenu}>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!generating && generateBlocked}
+            onClick={() => {
+              setAiMenu(false);
+              void generateMessage();
             }}
           >
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!generating && generateBlocked}
-              onClick={() => {
-                setAiMenu(null);
-                void generateMessage();
-              }}
-            >
-              <Icon name="sparkles" size={13} />
-              <span>
-                <strong>{t("commitForm.generateMessage")}</strong>
-                <small>{t("commitForm.generateMessageHint")}</small>
-              </span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="compose-commits"
-              disabled={composeBlocked}
-              onClick={() => {
-                setAiMenu(null);
-                setComposing(true);
-              }}
-            >
-              <Icon name="layers" size={13} />
-              <span>
-                <strong>{t("commitComposer.open")}</strong>
-                <small>{t("commitComposer.openHint")}</small>
-              </span>
-            </button>
-          </div>,
-          document.body,
-        )}
+            <Icon name="sparkles" size={13} />
+            <span>
+              <strong>{t("commitForm.generateMessage")}</strong>
+              <small>{t("commitForm.generateMessageHint")}</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="compose-commits"
+            disabled={composeBlocked}
+            onClick={() => {
+              setAiMenu(false);
+              setComposing(true);
+            }}
+          >
+            <Icon name="layers" size={13} />
+            <span>
+              <strong>{t("commitComposer.open")}</strong>
+              <small>{t("commitComposer.openHint")}</small>
+            </span>
+          </button>
+        </CommitMenu>
+      )}
       {/* Outside the form, so Enter in the dialog never submits the commit below it. */}
+      {review && (
+        <CommitReviewDialog
+          {...review}
+          checking={checking}
+          onReviewDiff={onReviewDiff}
+          onBack={() => setReview(null)}
+          onConfirm={() => void submit(review.check)}
+        />
+      )}
       {composing && (
         <CommitComposerDialog
           repositoryPath={repositoryPath}

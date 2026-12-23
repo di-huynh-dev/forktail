@@ -31,13 +31,16 @@ import { GroupPanel } from "@/pages/repositories/components/RepoGroupViews";
 import { GroupDialog } from "@/pages/repositories/components/RepoGroupDialog";
 import type { GroupDialogState } from "@/pages/repositories/types/repositories.types";
 import EnvironmentBoard from "@/pages/environments/components/EnvironmentBoard";
-import MergeRequestDialog from "@/pages/merge-requests/components/MergeRequestDialog";
+import MergeRequestComposer from "@/pages/merge-requests/components/MergeRequestComposer";
+import PushedRequests from "@/pages/merge-requests/components/PushedRequests";
+import MergeRequestPage from "@/pages/merge-requests/components/MergeRequestPage";
 import { useMergeRequestInbox } from "@/pages/merge-requests/hooks/use-merge-request-inbox";
+import type { ComposeStart } from "@/pages/merge-requests/types/compose.types";
 import type { SelectedRequest } from "@/pages/merge-requests/types/merge-requests.types";
 import { inboxEntries, waitingFor } from "@/pages/merge-requests/utils/inbox";
 import { loadProjectProfiles } from "@/core/environments/project-profiles";
-import { safeGitLabUrl } from "@/core/gitlab/gitlab";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import LinkProblem from "@/core/components/feedback/LinkProblem";
+import { openLink } from "@/core/links/open-link";
 import { nameOf } from "@/pages/repositories/utils/repo-names";
 import {
   activeGroup,
@@ -67,13 +70,15 @@ import { configurePipelineNotifier } from "@/pages/pipelines/services/pipeline-a
 import { watchPushedPipelines } from "@/pages/pipelines/services/pushed-pipelines";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
 import { useDiagnosticsCommands } from "@/app/hooks/use-diagnostics-commands";
+import { useRequestComposer } from "@/app/hooks/use-request-composer";
 import { useUpdateActions } from "@/app/hooks/use-update-actions";
 import { useAppShortcuts } from "@/app/hooks/use-app-shortcuts";
 import { useGroupActions } from "@/app/hooks/use-group-actions";
 import { useCloneJob } from "@/app/hooks/use-clone-job";
 import { useAppPreferences } from "@/app/hooks/use-app-preferences";
 import { useWorkspaceEditors } from "@/app/hooks/use-workspace-editors";
-import { afterRestore, openingHome, toggledHome, type Home } from "@/app/utils/home";
+import { afterRestore, leftReviews, openingHome, toggledHome, type Home } from "@/app/utils/home";
+import type { RepositoryJump, RepositoryView } from "@/core/types/git.types";
 import { moveSavedProject } from "@/app/utils/move-project";
 import { workspaceCommands, type WorkspaceAction, type WorkspaceRequest } from "@/app/utils/workspace-commands";
 import { workspaceSections } from "@/app/utils/workspace-sections";
@@ -151,12 +156,17 @@ function App() {
   );
   const showOpen = home !== null;
   const onWorkspace = home === "workspace";
+  const onReviews = home === "reviews";
   const homeRef = useRef(home);
   homeRef.current = home;
   const activePathRef = useRef(session.activePath);
   activePathRef.current = session.activePath;
   const workspaceVisited = useRef(onWorkspace);
   if (onWorkspace) workspaceVisited.current = true;
+  const reviewsVisited = useRef(false);
+  if (onReviews) reviewsVisited.current = true;
+  const beforeReviews = useRef<Home>(null);
+  const [reviewed, setReviewed] = useState<SelectedRequest | null>(null);
   const setShowOpen = useCallback(
     (value: SetStateAction<boolean>) =>
       setHome((current) => ((typeof value === "function" ? value(current === "start") : value) ? "start" : null)),
@@ -165,13 +175,20 @@ function App() {
   const [workspaceRequest, setWorkspaceRequest] = useState<WorkspaceRequest | null>(null);
   const workspaceRequestSeq = useRef(0);
   const clearWorkspaceRequest = useCallback(() => setWorkspaceRequest(null), []);
-  const [pendingOpen, setPendingOpen] = useState<{ path: string; pipelineId?: number } | null>(null);
+  const [pendingOpen, setPendingOpen] = useState<{
+    path: string;
+    pipelineId?: number;
+    view?: RepositoryView;
+  } | null>(null);
+  const [jump, setJump] = useState<RepositoryJump | null>(null);
+  const jumpSeq = useRef(0);
+  const clearJump = useCallback(() => setJump(null), []);
   const [locatedCount, setLocatedCount] = useState(0);
   const editors = useWorkspaceEditors();
   const [groupDialog, setGroupDialog] = useState<GroupDialogState | null>(null);
   const [groupViewOpen, setGroupViewOpen] = useState(false);
   const [environmentsOpen, setEnvironmentsOpen] = useState(false);
-  const [mergeRequestsOpen, setMergeRequestsOpen] = useState<{ selected: SelectedRequest | null } | null>(null);
+  const [composing, setComposing] = useState<ComposeStart | null>(null);
   const terminalCounts = useRef(new Map<string, number>());
   const reportTerminals = useCallback((path: string, count: number) => {
     if (count) terminalCounts.current.set(path, count);
@@ -318,7 +335,7 @@ function App() {
     cancelActiveClone,
   } = useCloneJob({
     showOpen: home === "start",
-    onWorkspace,
+    onWorkspace: onWorkspace || onReviews,
     openMode,
     session,
     desktop,
@@ -438,7 +455,7 @@ function App() {
 
   const { switchGroup, selectGroupRepository, saveGroup, deleteGroup } = useGroupActions({
     busy,
-    onWorkspace,
+    onWorkspace: onWorkspace || onReviews,
     opening,
     groups,
     session,
@@ -533,11 +550,12 @@ function App() {
 
   useEffect(() => {
     if (!pendingOpen || busy) return;
-    const { path, pipelineId } = pendingOpen;
+    const { path, pipelineId, view } = pendingOpen;
     setPendingOpen(null);
     selectGroupRepository(path);
     if (pipelineId !== undefined)
       setPipelineJump({ id: ++pipelineJumpSeq.current, repositoryPath: path, pipelineId, job: null });
+    if (view) setJump({ id: ++jumpSeq.current, repositoryPath: path, view });
   }, [pendingOpen, busy]);
 
   function removeFromWorkspace(path: string, confirmed = false) {
@@ -636,13 +654,29 @@ function App() {
     showToast({ text: message(String(cause).replace(/^Error: /, "")), error: true });
   const inbox = useMergeRequestInbox({
     repositories: sections.flatMap(({ repositories }) => repositories),
-    open: onWorkspace || environmentsOpen || !!mergeRequestsOpen,
+    open: onWorkspace || environmentsOpen || onReviews || !!composing,
   });
-  const profiles = useMemo(() => loadProjectProfiles(), [environmentsOpen, locatedCount, !!mergeRequestsOpen]);
-  const openMergeRequest = (path: string, iid: number) => {
-    setEnvironmentsOpen(false);
-    setMergeRequestsOpen({ selected: { path, iid } });
+  const profiles = useMemo(() => loadProjectProfiles(), [environmentsOpen, locatedCount, onReviews]);
+  const openReviews = () => {
+    if (homeRef.current !== "reviews") beforeReviews.current = homeRef.current;
+    setHome("reviews");
   };
+  const closeReviews = () => setHome(leftReviews(beforeReviews.current, !!repository));
+  const showMergeRequest = (selected: SelectedRequest) => {
+    setEnvironmentsOpen(false);
+    setReviewed(selected);
+    openReviews();
+  };
+  const openMergeRequest = (path: string, iid: number) => showMergeRequest({ path, iid });
+  const openGitLabUrl = (url: string, instance: string) => openLink({ provider: "gitlab", url, instance });
+  const composer = useRequestComposer({
+    setComposing,
+    inbox,
+    profiles,
+    onShow: showMergeRequest,
+    onOpenUrl: openGitLabUrl,
+    onConnect: () => openSettings("gitlab"),
+  });
   const paletteCommands: Command[] = [
     ...workspaceCommands({
       t,
@@ -777,8 +811,19 @@ function App() {
       label: t("mergeRequests.title"),
       group: t("groups.title"),
       icon: "git-pull-request",
-      run: () => setMergeRequestsOpen({ selected: null }),
+      run: openReviews,
     },
+    ...(showOpen
+      ? [
+          {
+            id: "create-merge-request",
+            label: t("mergeRequests.compose.menu"),
+            group: t("groups.title"),
+            icon: "git-pull-request" as const,
+            run: () => setComposing({ path: null }),
+          },
+        ]
+      : []),
     ...groups.groups
       .filter((group) => group.id !== groups.activeId)
       .map((group) => ({
@@ -884,7 +929,7 @@ function App() {
         ]
       : []),
     ...paletteCommands.filter((command) =>
-      /^(workspace|zoom-|theme$|switch:|group-new|group-edit|group:|environments$|merge-requests$|app-update$|diagnostics-)/.test(
+      /^(workspace|zoom-|theme$|switch:|group-new|group-edit|group:|environments$|merge-requests$|create-merge-request$|app-update$|diagnostics-)/.test(
         command.id,
       ),
     ),
@@ -933,7 +978,7 @@ function App() {
           inbox.connected
             ? {
                 waiting: inboxEntries(inbox.projects ?? [], "waiting", profiles).length,
-                onOpen: () => setMergeRequestsOpen({ selected: null }),
+                onOpen: onReviews ? closeReviews : openReviews,
               }
             : null
         }
@@ -952,7 +997,7 @@ function App() {
         runUpdateDownload={runUpdateDownload}
         openSettings={openSettings}
       />
-      <main className={repository || onWorkspace ? "has-repository" : undefined}>
+      <main className={repository || onWorkspace || onReviews ? "has-repository" : undefined}>
         {restoreFailures.length > 0 && (
           <ToastSlot>
             <aside className="session-warning" role="alert">
@@ -993,6 +1038,7 @@ function App() {
             onRefreshPath={refreshRepository}
             onOpen={(path) => setPendingOpen({ path })}
             onOpenPipeline={(path, pipelineId) => setPendingOpen({ path, pipelineId })}
+            onShow={(path, view) => setPendingOpen({ path, view })}
             onAdd={(targetId) => setGroupDialog({ group: null, adding: { targetId } })}
             onOpenRepository={() => {
               setOpenMode("open");
@@ -1001,6 +1047,38 @@ function App() {
             onConnect={() => openSettings("gitlab")}
             onLocate={(path) => void locateRepository(path)}
             onRemove={removeFromWorkspace}
+          />
+        )}
+        {reviewsVisited.current && (
+          <MergeRequestPage
+            active={onReviews}
+            inbox={inbox}
+            profiles={profiles}
+            preferences={editorPreferences}
+            selected={reviewed}
+            onSelect={setReviewed}
+            onOpenUrl={(project, iid, url) =>
+              openLink({
+                provider: "gitlab",
+                url,
+                instance: project.target.instance,
+                project: project.url,
+                page: `-/merge_requests/${iid}`,
+              })
+            }
+            onCreate={() => setComposing({ path: null })}
+            onSettings={() => openSettings("gitlab")}
+            onMerged={(project, request) => {
+              const local = session.tabs.some((tab) => tab.repository.path === project.path);
+              showToast({
+                text: t("mergeRequests.merged", { iid: request.iid, target: request.target_branch }),
+                action: local
+                  ? { label: t("mergeRequests.fetch"), run: () => void fetchRepositories([project.path]) }
+                  : undefined,
+              });
+              void inbox.refresh();
+            }}
+            onClose={closeReviews}
           />
         )}
         {home === "start" && (
@@ -1088,6 +1166,10 @@ function App() {
                   onOpenRepositoryInPlace={(path) => void openRecentInTab(path)}
                   pipelineJump={pipelineJump?.repositoryPath === tab.repository.path ? pipelineJump : null}
                   onPipelineJumpHandled={clearPipelineJump}
+                  jump={jump?.repositoryPath === tab.repository.path ? jump : null}
+                  onJumpHandled={clearJump}
+                  onCreateRequest={(start) => setComposing({ path: tab.repository.path, ...start })}
+                  onPushed={(push) => void composer.afterPush(tab.repository.path, push)}
                 />
               </div>
             ))}
@@ -1112,34 +1194,28 @@ function App() {
             onClose={() => setEnvironmentsOpen(false)}
             waiting={waitingFor(inbox.projects ?? [], profiles)}
             onOpenRequest={openMergeRequest}
+            onPromote={(path, pair) => setComposing({ path, ...pair, promotion: true })}
           />
         )}
-        {mergeRequestsOpen && (
-          <MergeRequestDialog
-            inbox={inbox}
+        {composer.choice && (
+          <PushedRequests
+            branch={composer.choice.branch}
+            requests={composer.choice.requests}
+            onOpen={(request) => composer.choice && composer.openPushed(composer.choice.place, request)}
+            onClose={composer.closeChoice}
+          />
+        )}
+        {composing && (
+          <MergeRequestComposer
+            start={composing}
+            projects={sections.flatMap(({ repositories }) => repositories)}
             profiles={profiles}
             preferences={editorPreferences}
-            initial={mergeRequestsOpen.selected}
-            onOpenUrl={(project, url) => {
-              const safe = safeGitLabUrl(url, project.target.instance);
-              if (safe) void openUrl(safe).catch(reportFailure);
-              else showToast({ text: t("pipelines.linkUnavailable"), error: true });
-            }}
-            onSettings={() => {
-              setMergeRequestsOpen(null);
-              openSettings("gitlab");
-            }}
-            onMerged={(project, request) => {
-              const local = session.tabs.some((tab) => tab.repository.path === project.path);
-              showToast({
-                text: t("mergeRequests.merged", { iid: request.iid, target: request.target_branch }),
-                action: local
-                  ? { label: t("mergeRequests.fetch"), run: () => void fetchRepositories([project.path]) }
-                  : undefined,
-              });
-              void inbox.refresh();
-            }}
-            onClose={() => setMergeRequestsOpen(null)}
+            onOpen={composer.open}
+            onCreated={composer.created}
+            onOpenUrl={openGitLabUrl}
+            onSettings={() => openSettings("gitlab")}
+            onClose={() => setComposing(null)}
           />
         )}
         {home === "start" && !session.tabs.length && !restoring && !recent.length && openMode === "open" && (
@@ -1160,8 +1236,12 @@ function App() {
           onClose={() => setPendingClose(null)}
         />
       )}
-      <CommandPalette active={onWorkspace || ((showOpen || !repository) && !restoring)} commands={buildStartCommands} />
+      <CommandPalette
+        active={onWorkspace || onReviews || ((showOpen || !repository) && !restoring)}
+        commands={buildStartCommands}
+      />
       <Toasts />
+      <LinkProblem onSettings={() => openSettings("gitlab")} />
     </div>
   );
 }

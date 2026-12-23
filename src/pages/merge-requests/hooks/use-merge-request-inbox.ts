@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { gitLabError, gitLabTargetOf, pollDelay } from "@/core/gitlab/gitlab";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
+import { projectUrl } from "@/core/links/web-url";
 import gitApi from "@/core/services/git.api";
 import { perHost } from "@/core/utils/per-host";
 import { runLimited } from "@/core/utils/run-limited";
@@ -47,6 +48,7 @@ export function useMergeRequestInbox({ repositories, open }: { repositories: Inb
           name,
           clones: [path],
           project: remote.project,
+          url: projectUrl(remote, target.instance),
           username: connection.username,
           target,
           requests: null,

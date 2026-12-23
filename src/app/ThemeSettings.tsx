@@ -1,10 +1,11 @@
+import { stashReminderDays } from "@/core/git/stale-stashes";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { GitAccount, RepositoryGitAccount } from "@/pages/settings/utils/git-accounts";
 import GitAccountSettings from "@/pages/settings/components/GitAccountSettings";
 import PipelineSettings from "@/pages/pipelines/components/PipelineSettings";
 import GitCredentialSettings from "@/pages/settings/components/GitCredentialSettings";
 import AboutSettings from "@/pages/settings/components/AboutSettings";
-import { useI18n, type Language } from "@/core/i18n/i18n";
+import { languages, useI18n } from "@/core/i18n/i18n";
 import { themes, type ThemePreference } from "@/core/theme/themes";
 import {
   codeFonts,
@@ -29,6 +30,7 @@ import {
   defaultCommitExplanationPrompt,
   defaultCommitMessagePrompt,
   defaultGitPreferences,
+  largeFileSizes,
   setGitPreferences,
   useGitPreferences,
   type AiProvider,
@@ -395,12 +397,7 @@ export default function ThemeSettings({
       keywords: "settings.language.keywords",
       control: (
         <div className="dialog-segments settings-segments" role="group" aria-label={t("settings.language.label")}>
-          {(
-            [
-              ["it", "Italiano"],
-              ["en", "English"],
-            ] as [Language, string][]
-          ).map(([value, label]) => (
+          {languages.map(({ id: value, name: label }) => (
             <button
               type="button"
               key={value}
@@ -853,6 +850,66 @@ export default function ThemeSettings({
         gitOptions.skipHooks,
         (value) => setGitPreferences({ skipHooks: value }),
         "settings.git.skipHooks",
+      ),
+    },
+    {
+      id: "push-suggestions",
+      section: "git",
+      title: "settings.git.pushSuggestions",
+      description: "settings.git.pushSuggestionsDescription",
+      keywords: "settings.git.pushSuggestionsKeywords",
+      modified: gitOptions.pushSuggestions !== defaultGitPreferences.pushSuggestions,
+      onReset: () => setGitPreferences({ pushSuggestions: defaultGitPreferences.pushSuggestions }),
+      control: checkbox(
+        gitOptions.pushSuggestions,
+        (value) => setGitPreferences({ pushSuggestions: value }),
+        "settings.git.pushSuggestions",
+      ),
+    },
+    {
+      id: "stash-reminder",
+      section: "git",
+      title: "settings.git.stashReminder",
+      description: "settings.git.stashReminderDescription",
+      keywords: "settings.git.stashReminderKeywords",
+      modified: gitOptions.stashReminderDays !== defaultGitPreferences.stashReminderDays,
+      onReset: () => setGitPreferences({ stashReminderDays: defaultGitPreferences.stashReminderDays }),
+      control: (
+        <select
+          className="settings-select"
+          aria-label={t("settings.git.stashReminder")}
+          value={gitOptions.stashReminderDays}
+          onChange={(event) => setGitPreferences({ stashReminderDays: Number(event.target.value) })}
+        >
+          {stashReminderDays.map((days) => (
+            <option key={days} value={days}>
+              {days ? t("settings.git.stashReminderAfter", { count: days }) : t("settings.git.stashReminderOff")}
+            </option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      id: "large-file",
+      section: "git",
+      title: "settings.git.largeFile",
+      description: "settings.git.largeFileDescription",
+      keywords: "settings.git.largeFileKeywords",
+      modified: gitOptions.largeFileMb !== defaultGitPreferences.largeFileMb,
+      onReset: () => setGitPreferences({ largeFileMb: defaultGitPreferences.largeFileMb }),
+      control: (
+        <select
+          className="settings-select"
+          aria-label={t("settings.git.largeFile")}
+          value={gitOptions.largeFileMb}
+          onChange={(event) => setGitPreferences({ largeFileMb: Number(event.target.value) })}
+        >
+          {largeFileSizes.map((size) => (
+            <option key={size} value={size}>
+              {size ? t("settings.git.largeFileFrom", { size }) : t("settings.git.largeFileOff")}
+            </option>
+          ))}
+        </select>
       ),
     },
     aiRow(

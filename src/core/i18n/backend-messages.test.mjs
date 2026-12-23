@@ -12,6 +12,7 @@ test("coded backend messages follow the interface language", async () => {
   const { localizeMessage } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
   const message = coded("commit.error.nothingStaged");
   assert.equal(localizeMessage("en", message), "Stage at least one change before committing.");
+  assert.equal(localizeMessage("vi", message), "Stage ít nhất một thay đổi trước khi commit.");
   assert.equal(localizeMessage("it", message), "Aggiungi almeno una modifica allo stage prima del commit.");
   const inaccessible = coded("filePreview.error.inaccessible", { error: "No such file or directory (os error 2)" });
   assert.equal(
@@ -45,9 +46,9 @@ test("nested, wrapped and parameterized messages are translated and keep Git out
   assert.equal(decodeMessage("plain text"), null);
 });
 
-test("every key the backend sends exists in both catalogs", async () => {
+test("every key the backend sends exists in every catalog", async () => {
   const { readFileSync, readdirSync } = await import("node:fs");
-  const catalogs = ["en", "it"].map((language) =>
+  const catalogs = ["en", "it", "vi"].map((language) =>
     JSON.parse(readFileSync(new URL(`./locales/${language}.json`, import.meta.url), "utf8")),
   );
   const directory = new URL("../../../src-tauri/src/", import.meta.url);

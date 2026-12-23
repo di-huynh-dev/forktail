@@ -438,8 +438,8 @@ test("Italian and English catalogs cover UI keys with matching placeholders", as
       /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9_]*)+$/,
       `translation keys must be semantic English identifiers: ${key}`,
     );
-    for (const language of ["it", "en"]) {
-      assert.equal(typeof catalogs[language][key], "string");
+    for (const language of /_(zero|one|two|few|many|other)$/.test(key) ? ["it", "en"] : ["it", "en", "vi"]) {
+      assert.equal(typeof catalogs[language][key], "string", `${language}: ${key}`);
       assert(catalogs[language][key].length > 0, key);
       assert.deepEqual(
         [...catalogs[language][key].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(),
@@ -460,6 +460,11 @@ test("Italian and English catalogs cover UI keys with matching placeholders", as
   }
   assert.equal(translate("en", "changes.stashSelected", { count: 3 }), "Stash 3 selected files");
   assert.equal(translate("it", "changes.stashSelected", { count: 3 }), "Stash 3 file selezionati");
+  assert.equal(translate("vi", "changes.stashSelected", { count: 3 }), "Stash 3 file đã chọn");
+  assert.deepEqual(
+    Object.keys(catalogs.vi).filter((key) => !Object.hasOwn(catalogs.it, key)),
+    [],
+  );
   assert.equal(translate("en", "unknown message"), "unknown message");
   assert.equal(translate("en", "__proto__"), "__proto__");
   assert.equal(resolveLanguage("it", "en-US"), "it");
@@ -467,6 +472,9 @@ test("Italian and English catalogs cover UI keys with matching placeholders", as
   assert.equal(resolveLanguage(null, "en-GB"), "en");
   assert.equal(resolveLanguage("invalid", "it-IT"), "it");
   assert.equal(resolveLanguage(null, "de-DE"), "it");
+  assert.equal(resolveLanguage("vi", "en-US"), "vi");
+  assert.equal(resolveLanguage(null, "vi-VN"), "vi");
+  assert.equal(resolveLanguage("en", "vi-VN"), "en");
 });
 
 test("application messages switch language without changing paths or Git diagnostics", async () => {
@@ -863,7 +871,9 @@ test("graph columns fit the panel: Commit takes spare room, then SHA hides and A
     Object.fromEntries(ids.map((id) => [id, columns[id].width])),
   );
   const wide = fitGraphColumns(ids, columns, 1200, 112, 46);
-  assert.equal(wide.widths.commit, columns.commit.width + 96);
+  assert.equal(wide.widths.commit, columns.commit.width + 140);
+  assert.equal(wide.widths.date, 56);
+  assert.equal(wide.lent, columns.date.width - 56);
   assert.deepEqual(wide.squeezed, []);
   // The 576px panel of a 1280px window: every column but SHA stays on screen without scrolling.
   const narrow = fitGraphColumns(ids, columns, 576, 112, 46);
@@ -871,7 +881,8 @@ test("graph columns fit the panel: Commit takes spare room, then SHA hides and A
   assert.equal(narrow.widths.sha, undefined);
   assert.equal(narrow.widths.author, compactAuthorWidth);
   assert.equal(narrow.compactAuthor, true);
-  assert.equal(narrow.compactDate, true);
+  assert.equal(narrow.compactDate, false);
+  assert.equal(narrow.widths.date, 56);
   assert.equal(narrow.widths.refs, 120);
   assert.ok(narrow.widths.commit >= 140);
   assert.equal(sum(narrow) + 112, 576);
@@ -881,6 +892,14 @@ test("graph columns fit the panel: Commit takes spare room, then SHA hides and A
   const noSha = fitGraphColumns(["graph", "refs", "commit", "date"], columns, 576, 112, 46);
   assert.equal(noSha.compactAuthor, false);
   assert.deepEqual(noSha.squeezed, []);
+  const shaLast = fitGraphColumns(["graph", "refs", "commit", "date", "sha"], columns, 480, 64, 46);
+  assert.deepEqual(shaLast.squeezed, ["sha"]);
+  assert.equal(shaLast.widths.date, 56);
+  assert.equal(shaLast.lent, columns.date.width - 56);
+  assert.equal(sum(shaLast) + 64, 480);
+  const commitLast = fitGraphColumns(["graph", "refs", "author", "date", "commit"], columns, 1200, 64, 46);
+  assert.equal(commitLast.lent, 0);
+  assert.equal(commitLast.widths.date, columns.date.width);
 });
 
 test("theme choices expose every palette and apply all colors including light mode and graph lanes", async () => {
@@ -1342,7 +1361,7 @@ test("merged workspace retains active amend and branch creation with stash and t
     onStash() {},
   };
   const panel = renderToStaticMarkup(createElement(WorktreePanel, { ...common, head: "a".repeat(40) }));
-  assert.match(panel, /class="amend-checkbox"/);
+  assert.match(panel, /class="commit-options-button"[^>]*aria-haspopup="menu"/);
   assert.match(panel, /commit-composer-resizer/);
   const html = renderToStaticMarkup(
     createElement(RepositoryWorkspace, {
@@ -1569,9 +1588,12 @@ test("with nothing staged the commit button says it stages everything", async ()
   assert.doesNotMatch(ready, /staged file/);
 });
 
-test("the commit form offers skipping hooks for a single commit, off unless set by default", async () => {
+test("commit options sit in one menu and the ones that are on stay in sight", async () => {
   const { default: CommitForm } = await server.ssrLoadModule("/src/pages/changes/components/CommitForm.tsx");
-  const html = renderToStaticMarkup(
+  const { CommitOptions, CommitOptionItems } = await server.ssrLoadModule(
+    "/src/pages/changes/components/CommitOptions.tsx",
+  );
+  const form = renderToStaticMarkup(
     createElement(CommitForm, {
       branch: "main",
       staged: 1,
@@ -1581,10 +1603,20 @@ test("the commit form offers skipping hooks for a single commit, off unless set 
       onCommit: async () => {},
     }),
   );
-  assert.match(
-    html,
-    /<label class="amend-checkbox" title="[^"]*--no-verify[^"]*"><input type="checkbox"\/>Salta hook<\/label>/,
-  );
+  assert.match(form, /class="commit-options-button"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(form, /commit-option-chip/);
+  const options = [
+    { id: "amend", label: "Amend last commit", short: "Amend", hint: "a", checked: true },
+    { id: "hooks", label: "Skip hooks", hint: "h", checked: false },
+    { id: "signed", label: "Signed commit", hint: "WIP", checked: false, disabled: true },
+  ];
+  const row = renderToStaticMarkup(createElement(CommitOptions, { options }));
+  assert.equal(row.match(/commit-option-chip/g).length, 1);
+  assert.match(row, /aria-label="Disattiva: Amend last commit"[^>]*>Amend</);
+  const items = renderToStaticMarkup(createElement(CommitOptionItems, { options, onToggle() {} }));
+  assert.equal(items.match(/role="menuitemcheckbox"/g).length, 3);
+  assert.match(items, /aria-checked="true"[^>]*>.*?Amend last commit/);
+  assert.match(items, /aria-checked="false" disabled=""[^>]*>(?:(?!<button).)*Signed commit/);
 });
 
 test("the sparkle button generates a message only when there is something to commit", async () => {
@@ -1714,6 +1746,9 @@ test("OpenRouter asks for a key in a password field and hides the reasoning row"
       "auto-fetch",
       "auto-prune",
       "skip-hooks",
+      "push-suggestions",
+      "stash-reminder",
+      "large-file",
       "git-aiProvider",
       "git-aiOpenrouterKey",
       "git-aiModel",
@@ -2189,6 +2224,9 @@ test("settings show one section at a time with a selected navigation tab", async
       "auto-fetch",
       "auto-prune",
       "skip-hooks",
+      "push-suggestions",
+      "stash-reminder",
+      "large-file",
       "git-aiProvider",
       "git-aiModel",
       "git-aiReasoning",
@@ -3948,26 +3986,26 @@ test("nextUnresolvedBlock jumps to the next open conflict and wraps cleanly", as
 });
 
 test("AI commit menu stays inside the panel and viewport whether the split control wraps or not", async () => {
-  const { aiMenuPosition } = await server.ssrLoadModule("/src/pages/changes/components/CommitForm.tsx");
+  const { commitMenuPosition } = await server.ssrLoadModule("/src/pages/changes/components/CommitMenu.tsx");
   const viewport = { width: 1280, height: 800 };
   // Wrapped to the left side of a narrow commit panel: opens aligned to the control's left edge.
   assert.deepEqual(
-    aiMenuPosition({ left: 972, right: 1072, top: 700, bottom: 726 }, viewport, { left: 960, right: 1280 }),
+    commitMenuPosition({ left: 972, right: 1072, top: 700, bottom: 726 }, viewport, { left: 960, right: 1280 }),
     { left: 972, bottom: 106 },
   );
   // Single-row wide commit panel: opens flush with the control's right edge.
   assert.deepEqual(
-    aiMenuPosition({ left: 1168, right: 1268, top: 700, bottom: 726 }, viewport, { left: 880, right: 1280 }),
+    commitMenuPosition({ left: 1168, right: 1268, top: 700, bottom: 726 }, viewport, { left: 880, right: 1280 }),
     { left: 1000, bottom: 106 },
   );
   // Panel narrower than the menu: clamps inside the viewport instead of clipping off the right edge.
   assert.deepEqual(
-    aiMenuPosition({ left: 1052, right: 1152, top: 700, bottom: 726 }, viewport, { left: 1040, right: 1280 }),
+    commitMenuPosition({ left: 1052, right: 1152, top: 700, bottom: 726 }, viewport, { left: 1040, right: 1280 }),
     { left: 1004, bottom: 106 },
   );
   // Near the top of the viewport: flips below the trigger.
   assert.deepEqual(
-    aiMenuPosition({ left: 972, right: 1072, top: 80, bottom: 106 }, viewport, { left: 960, right: 1280 }),
+    commitMenuPosition({ left: 972, right: 1072, top: 80, bottom: 106 }, viewport, { left: 960, right: 1280 }),
     { left: 972, top: 112 },
   );
 });

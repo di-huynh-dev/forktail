@@ -11,6 +11,7 @@ export type RepositoryLayout = {
   commitPanelOpen: boolean;
   refTree: boolean;
   tagsDescending: boolean;
+  branchSort: "name" | "recent";
   authorPhotos: boolean;
   diffMode: "hunk" | "split" | "inline";
   sections: Record<string, boolean>;
@@ -29,6 +30,7 @@ export const defaultRepositoryLayout: RepositoryLayout = {
   commitPanelOpen: true,
   refTree: true,
   tagsDescending: false,
+  branchSort: "name",
   authorPhotos: true,
   diffMode: "split",
   sections: {},
@@ -69,6 +71,7 @@ export function readRepositoryLayout(
     commitPanelOpen: typeof saved.commitPanelOpen === "boolean" ? saved.commitPanelOpen : true,
     refTree: saved.refTree !== false,
     tagsDescending: saved.tagsDescending === true,
+    branchSort: saved.branchSort === "recent" ? "recent" : "name",
     authorPhotos: saved.authorPhotos !== false,
     diffMode: saved.diffMode === "hunk" || saved.diffMode === "inline" ? saved.diffMode : "split",
     sections:

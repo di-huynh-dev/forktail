@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import historyApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -20,7 +21,7 @@ export default function CommitExplanationDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const [explanation, setExplanation] = useState("");
   const [cached, setCached] = useState(false);
   const [error, setError] = useState("");
@@ -28,16 +29,6 @@ export default function CommitExplanationDialog({
   const [attempt, setAttempt] = useState(0);
   const run = useRef(0);
   const ids = commitIds.join(",");
-
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
 
   // A new selection starts over; a retry reaches the provider again. Closing the dialog
   // does not cancel: the tokens are already being spent, so the reply is kept in the

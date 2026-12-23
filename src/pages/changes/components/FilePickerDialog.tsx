@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import changesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -22,23 +23,13 @@ export function FilePickerDialog({
 }) {
   const { t, message } = useI18n();
   const id = useId(),
-    dialog = useRef<HTMLDialogElement>(null),
+    dialog = useModalDialog("input"),
     input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
 
-  useEffect(() => {
-    const element = dialog.current!,
-      previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    input.current?.focus();
-    return () => {
-      element.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
   useEffect(() => {
     let active = true;
     changesApi.trackedFiles({ path: repositoryPath, revision }).then(

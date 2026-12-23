@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import gitApi from "@/core/services/git.api";
 import repositoriesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
@@ -23,7 +24,7 @@ export function GroupDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog(adding ? ".group-folder" : "input");
   const tabCandidates: Candidate[] = [...(group?.paths ?? []), ...tabs.map((tab) => tab.repository.path)]
     .filter((path, index, all) => all.indexOf(path) === index)
     .map((path) => ({ path, name: nameOf(path, tabs) }));
@@ -37,16 +38,6 @@ export function GroupDialog({
   );
   const [error, setError] = useState("");
   const [searching, setSearching] = useState(false);
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLElement>(adding ? ".group-folder" : "input")?.focus();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
   const candidates = mode === "tabs" ? tabCandidates : (folder?.repositories ?? []);
   const selected = candidates.filter((candidate) => checked.has(candidate.path)).map((candidate) => candidate.path);
   const complete = (!!target || !!name.trim()) && selected.length > 0;

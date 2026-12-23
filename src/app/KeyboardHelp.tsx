@@ -1,16 +1,42 @@
 import { useI18n } from "@/core/i18n/i18n";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { shortcutContext, shortcutGroups, visibleShortcuts, type ShortcutContext } from "@/app/utils/shortcuts";
 import { altKey, controlKey, ignoresShortcuts, isMac, modifierKey } from "@/core/utils/keyboard";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
+import "@/core/components/dialog/RepositoryDialogs.css";
 import "./KeyboardHelp.css";
-
-type Shortcut = [keys: string, description: string];
 
 export default function KeyboardHelp() {
   const { t } = useI18n();
   const titleId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const panel = useRef<ShortcutContext | null>(null);
+  const composing = useRef(false);
+  const [context, setContext] = useState<ShortcutContext | null>(null);
+  const [onlyContext, setOnlyContext] = useState(false);
+  const [query, setQuery] = useState("");
+  const showHelp = () => {
+    setContext(panel.current);
+    setOnlyContext(false);
+    setQuery("");
+    dialog.current?.showModal();
+    search.current?.focus();
+  };
+  const open = useEffectEvent(showHelp);
+  useEffect(() => {
+    const remember = ({ target }: Event) => {
+      if (!(target instanceof Element) || trigger.current?.contains(target) || target.closest("dialog")) return;
+      panel.current = shortcutContext(target);
+    };
+    document.addEventListener("focusin", remember);
+    document.addEventListener("pointerdown", remember, true);
+    return () => {
+      document.removeEventListener("focusin", remember);
+      document.removeEventListener("pointerdown", remember, true);
+    };
+  }, []);
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (
@@ -25,83 +51,43 @@ export default function KeyboardHelp() {
       )
         return;
       event.preventDefault();
-      dialog.current?.showModal();
+      open();
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   }, []);
-  const mod = `${modifierKey} + `,
-    ctrl = `${controlKey} + `,
-    click = t("shortcuts.keys.click");
-  // Grouped by area; only the modifier of the current platform is shown.
-  const groups: [title: string, shortcuts: Shortcut[]][] = [
-    [
-      t("shortcuts.group.general"),
-      [
-        [`${mod}P`, t("shortcuts.openPalette")],
-        [`${mod}Shift + H`, t("shortcuts.openWorkspace")],
-        [`${mod}1 / 2`, t("shortcuts.switchGraphFiles")],
-        [`${mod}N`, t("shortcuts.newRepositoryTab")],
-        [`${mod}W`, t("shortcuts.closeRepositoryTab")],
-        [`${ctrl}Tab / ${ctrl}Shift + Tab`, t("shortcuts.nextPreviousRepository")],
-        [`${ctrl}\``, t("shortcuts.toggleTerminal")],
-        [`${mod}+ / - / 0`, t("shortcuts.zoom")],
-        [`${mod}Z · ${mod}Shift + Z`, t("shortcuts.undoRedo")],
-        ["?", t("shortcuts.showGuide")],
-      ],
-    ],
-    [
-      t("shortcuts.group.navigation"),
-      [
-        [t("shortcuts.keys.arrows"), t("shortcuts.previousNextItem")],
-        // ⌘ + arrows is handled through the Meta key, which Windows keeps for itself.
-        [isMac ? "Home / End · ⌘ + ↑ / ↓" : "Home / End", t("shortcuts.firstLastItem")],
-        [t("shortcuts.keys.tabEnter"), t("shortcuts.moveFocus")],
-        ["Tab · ↑ / ↓ / ← / → · Home / End", t("shortcuts.resizePanels")],
-      ],
-    ],
-    [
-      t("shortcuts.group.graph"),
-      [
-        [`${mod}F`, t("shortcuts.searchCommits")],
-        [`${mod}${click} · Shift + ${click}`, t("shortcuts.selectMultipleCommits")],
-        ["→ / L", t("shortcuts.openFirstFile")],
-        ["Esc", t("shortcuts.clearCommitSelection")],
-      ],
-    ],
-    [
-      t("shortcuts.group.files"),
-      [
-        ["← / H", t("pipelines.returnToGraph")],
-        ["Esc", t("shortcuts.closeDiff")],
-        [`${altKey} + ↑ / ↓`, t("shortcuts.previousNextHunk")],
-        [`${mod}F · Enter / Shift + Enter`, t("shortcuts.findInFile")],
-        [`${mod}${click}`, t("shortcuts.toggleFileSelection")],
-        [`Shift + ${click} / ↑ / ↓`, t("shortcuts.selectFileRange")],
-        ["S / U", t("shortcuts.stageSelected")],
-        [`${mod}Shift + S / U`, t("shortcuts.stageAll")],
-      ],
-    ],
-    [
-      t("shortcuts.group.commit"),
-      [
-        [t("shortcuts.keys.commit", { modifier: modifierKey }), t("shortcuts.createCommit")],
-        [`${mod}Shift + M`, t("shortcuts.focusCommitSummary")],
-      ],
-    ],
-  ];
+  const groups = visibleShortcuts(
+    shortcutGroups(t, { modifier: modifierKey, control: controlKey, alt: altKey, mac: isMac }),
+    { query, context, onlyContext },
+  );
+  const count = groups.reduce((total, group) => total + group.shortcuts.length, 0);
   return (
     <>
       <button
         ref={trigger}
         className="keyboard-help-trigger"
-        onClick={() => dialog.current?.showModal()}
+        onClick={showHelp}
         aria-label={t("shortcuts.title")}
         title={t("shortcuts.titleWithKey")}
       >
         <Icon name="keyboard" size={20} />
       </button>
-      <dialog className="keyboard-help" ref={dialog} aria-labelledby={titleId}>
+      <dialog
+        className="keyboard-help"
+        ref={dialog}
+        aria-labelledby={titleId}
+        onCancel={(event) => {
+          if (composing.current) event.preventDefault();
+        }}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          composing.current = event.nativeEvent.isComposing;
+          if (event.key !== "Escape" || composing.current || !query) return;
+          event.preventDefault();
+          setQuery("");
+          search.current?.focus();
+        }}
+      >
         <header>
           <h2 id={titleId}>{t("shortcuts.title")}</h2>
           <form method="dialog">
@@ -111,12 +97,57 @@ export default function KeyboardHelp() {
           </form>
         </header>
         <p>{t("shortcuts.intro")}</p>
+        <div className="keyboard-help-tools">
+          <input
+            ref={search}
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("shortcuts.search")}
+            aria-label={t("shortcuts.search")}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <div className="dialog-segments" role="group" aria-label={t("shortcuts.scope")}>
+            {[false, true].map((value) => (
+              <button
+                type="button"
+                key={String(value)}
+                aria-pressed={onlyContext === value}
+                onClick={() => setOnlyContext(value)}
+              >
+                {t(value ? "shortcuts.currentContext" : "shortcuts.all")}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="sr-only" role="status">
+          {query.trim() && t("shortcuts.found", { count })}
+        </p>
+        {count === 0 && (
+          <div className="keyboard-help-empty">
+            <p>{t("shortcuts.noResults", { query: query.trim() })}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setOnlyContext(false);
+                search.current?.focus();
+              }}
+            >
+              {t("shortcuts.showAll")}
+            </button>
+          </div>
+        )}
         <div className="keyboard-help-groups">
-          {groups.map(([title, shortcuts]) => (
-            <section key={title} className="keyboard-help-group">
-              <h3>{title}</h3>
+          {groups.map(({ id, title, shortcuts }) => (
+            <section key={id} className="keyboard-help-group">
+              <h3>
+                {title}
+                {id === context && <span>{t("shortcuts.currentPanel")}</span>}
+              </h3>
               <dl>
-                {shortcuts.map(([keys, description]) => (
+                {shortcuts.map(({ keys, description }) => (
                   <div key={description}>
                     <dt>{keys}</dt>
                     <dd>{description}</dd>

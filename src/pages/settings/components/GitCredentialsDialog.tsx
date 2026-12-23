@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import settingsApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -29,22 +30,12 @@ export default function GitCredentialsDialog() {
 function CredentialsForm({ request, onDone }: { request: CredentialRequest; onDone: (provided: boolean) => void }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog(request.username ? "input[type=password]" : "input");
   const [username, setUsername] = useState(request.username);
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLInputElement>(request.username ? "input[type=password]" : "input")?.focus();
-    return () => {
-      element.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, [request.username]);
   const host = request.origin.replace(/^https?:\/\//, "");
   return (
     <dialog
