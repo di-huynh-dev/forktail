@@ -79,22 +79,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: macOS Apple Silicon
+          - label: macOS
             platform: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
             args: --target aarch64-apple-darwin
-            target: aarch64-apple-darwin
-          - label: macOS Intel
-            platform: macos-latest
-            args: --target x86_64-apple-darwin
-            target: x86_64-apple-darwin
           - label: Windows x64
             platform: windows-latest
+            targets: x86_64-pc-windows-msvc
             args: ""
-            target: x86_64-pc-windows-msvc
           - label: Linux x64
             platform: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
             args: ""
-            target: x86_64-unknown-linux-gnu
 
     runs-on: ${{ matrix.platform }}
 
@@ -123,12 +119,14 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          shared-key: release
+          save-if: false
 
       - name: Install frontend dependencies
         run: npm ci
@@ -153,13 +151,29 @@ jobs:
           prerelease: ${{ needs.create-release.outputs.prerelease == 'true' }}
           args: ${{ matrix.args }}
 
+      - name: Build and upload macOS Intel assets
+        if: runner.os == 'macOS'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          tagName: ${{ needs.create-release.outputs.tag }}
+          releaseName: "Forktail ${{ needs.create-release.outputs.tag }}"
+          includeUpdaterJson: false
+          releaseDraft: true
+          prerelease: ${{ needs.create-release.outputs.prerelease == 'true' }}
+          args: --target x86_64-apple-darwin
+
       - name: Verify macOS notification identity
         if: runner.os == 'macOS'
         run: |
-          app="src-tauri/target/${{ matrix.target }}/release/bundle/macos/Forktail.app"
-          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")
-          codesign --verify --strict --verbose "$app"
-          codesign -d --verbose=2 "$app" 2>&1 | grep -Fx "Identifier=$bundle_id"
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            app="src-tauri/target/$target/release/bundle/macos/Forktail.app"
+            bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")
+            codesign --verify --strict --verbose "$app"
+            codesign -d --verbose=2 "$app" 2>&1 | grep -Fx "Identifier=$bundle_id"
+          done
 
       # Stable filenames consumed by install.sh without the optional updater manifest.
       - name: Package shell installer assets
@@ -167,15 +181,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.create-release.outputs.tag }}
-          TARGET: ${{ matrix.target }}
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then
-            arch="${TARGET%%-*}"
-            [ "$arch" != "x86_64" ] || arch=x64
-            asset="Forktail_${arch}.app.tar.gz"
-            tar -czf "$asset" -C "src-tauri/target/$TARGET/release/bundle/macos" Forktail.app
+            tar -czf Forktail_aarch64.app.tar.gz -C src-tauri/target/aarch64-apple-darwin/release/bundle/macos Forktail.app
+            tar -czf Forktail_x64.app.tar.gz -C src-tauri/target/x86_64-apple-darwin/release/bundle/macos Forktail.app
+            gh release upload "$RELEASE_TAG" Forktail_aarch64.app.tar.gz Forktail_x64.app.tar.gz --clobber
           else
-            asset="Forktail_amd64.AppImage"
-            cp src-tauri/target/release/bundle/appimage/Forktail_*_amd64.AppImage "$asset"
+            cp src-tauri/target/release/bundle/appimage/Forktail_*_amd64.AppImage Forktail_amd64.AppImage
+            gh release upload "$RELEASE_TAG" Forktail_amd64.AppImage --clobber
           fi
-          gh release upload "$RELEASE_TAG" "$asset" --clobber

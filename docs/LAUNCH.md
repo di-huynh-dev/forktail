@@ -22,6 +22,12 @@ A local-first desktop Git client for managing multiple repositories, reviewing c
 - [ ] Confirm the license, attribution, reporting channel and workflow permissions.
 - [ ] Run `npm ci` and `npm run check`. Record any failures and the operating systems actually tested.
 
+## How a release is built
+
+Pushing a `v*` tag builds the installers into a draft release. Both macOS versions are built one after the other on the same runner, so a release waits for a macOS machine only once.
+
+Release builds reuse compiled dependencies saved by the `Release cache` workflow. It runs every day on `main` and rebuilds only when the dependencies or the Rust version changed. After a dependency update, run it by hand from the Actions tab before tagging.
+
 ## Before publishing binaries
 
 - [ ] Match versions in npm, Cargo and Tauri. Add a dated changelog entry.
