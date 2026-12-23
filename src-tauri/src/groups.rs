@@ -293,7 +293,10 @@ mod tests {
         let main = read_group_status(&path);
         assert_eq!(tree.branch.as_deref(), Some("other"));
         assert_ne!(tree.root, main.root);
-        assert_eq!(main.root.as_deref(), Some(f.run(&["rev-parse", "--show-toplevel"]).as_str()));
+        assert_eq!(
+            main.root.as_deref().map(Path::new),
+            Some(Path::new(&f.run(&["rev-parse", "--show-toplevel"])))
+        );
         fs::remove_dir_all(&linked).unwrap();
     }
 
