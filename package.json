@@ -1,7 +1,7 @@
 {
   "name": "forktail",
   "private": true,
-  "version": "0.10.0",
+  "version": "1.0.0",
   "description": "A local-first desktop Git client for managing multiple repositories, reviewing changes and following GitHub Actions and GitLab CI.",
   "license": "GPL-3.0-only",
   "homepage": "https://github.com/di-huynh-dev/forktail",

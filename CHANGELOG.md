@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
 ### Changed
 
 - Colored and secondary text is easier to read in every theme, most of all in the light ones.
@@ -11,6 +13,7 @@
 - The merge request inbox in the header has its own icon.
 - The conflict tool shows the file name first, with its folder below it, and more of each branch name.
 - Buttons that can't be used yet in the clone, group, account, credential and pipeline forms say what is missing.
+- The website is rebuilt in English and Vietnamese, with light and dark mode, a sample workspace you can try and a guide to getting started. On macOS it gives the install command instead of a file to download.
 
 ### Fixed
 
