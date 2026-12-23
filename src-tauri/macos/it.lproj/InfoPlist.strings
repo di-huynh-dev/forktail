@@ -1,2 +1,0 @@
-/* Shown by macOS when Forktail asks for local network access. */
-"NSLocalNetworkUsageDescription" = "Forktail deve accedere alla rete locale per raggiungere i server Git della tua rete, come un Gitea o un GitLab installato in proprio.";

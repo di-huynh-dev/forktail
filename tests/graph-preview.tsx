@@ -1,4 +1,4 @@
-// Fixture solo per il dev server: l'entrypoint di produzione non importa questo file.
+// Fixture for the dev server only: the production entry point does not import this file.
 import { createRoot } from "react-dom/client";
 import { emit } from "@tauri-apps/api/event";
 import capabilities from "../src-tauri/capabilities/default.json";
@@ -11,7 +11,7 @@ import type { ChangedFile, WorktreeChanges } from "../src/core/git/worktree";
 import type { Commit, History } from "../src/core/types/git.types";
 
 const sha = (value: number) => value.toString(16).padStart(8, "0").repeat(5);
-const authorEmail = new URLSearchParams(location.search).get("authorEmail") ?? "autore@example.test";
+const authorEmail = new URLSearchParams(location.search).get("authorEmail") ?? "author@example.test";
 const commit = (value: number, parents: number[], subject: string): Commit => ({
   id: sha(value),
   parents: parents.map(sha),
@@ -21,13 +21,13 @@ const commit = (value: number, parents: number[], subject: string): Commit => ({
   timestamp: 1780000000 - value * 3600,
 });
 const commits = [
-  commit(4, [3, 2], "Unisci feature/login in main"),
-  commit(3, [1], "Correggi validazione del form"),
-  commit(2, [1], "Aggiungi accesso utente"),
-  commit(1, [1000], "Imposta struttura del progetto"),
+  commit(4, [3, 2], "Merge feature/login into main"),
+  commit(3, [1], "Fix the form validation"),
+  commit(2, [1], "Add user login"),
+  commit(1, [1000], "Set up the project"),
 ];
 for (let index = 1000; index < 1205; index++)
-  commits.push(commit(index, index === 1204 ? [] : [index + 1], `Commit precedente ${index - 999}`));
+  commits.push(commit(index, index === 1204 ? [] : [index + 1], `Earlier commit ${index - 999}`));
 
 const file = (
   path: string,
@@ -43,12 +43,12 @@ function initialChanges(path?: string | null): WorktreeChanges {
   return {
     bare: false,
     staged: [
-      file("nuovo nome.txt", "renamed", "R", " ", "vecchio nome.txt"),
+      file("new name.txt", "renamed", "R", " ", "old name.txt"),
       file("src/App.tsx", "modified", "M", "M"),
-      file("src/nuovo.ts", "added", "A"),
+      file("src/new.ts", "added", "A"),
     ],
     unstaged: [
-      file("docs/guida è nuova.txt", "untracked", "?", "?"),
+      file("docs/new è guide.txt", "untracked", "?", "?"),
       file("README.md", "modified", " ", "M"),
       file("src/App.tsx", "modified", "M", "M"),
       ...(path === "/fixture/many-files"
@@ -56,14 +56,14 @@ function initialChanges(path?: string | null): WorktreeChanges {
         : []),
       ...(path === "/fixture/diff-cases"
         ? [
-            file("immagine.png", "untracked"),
-            file("grande.txt", "untracked"),
-            file("errore.txt", "modified"),
-            file("vuoto.txt", "untracked"),
+            file("image.png", "untracked"),
+            file("large.txt", "untracked"),
+            file("error.txt", "modified"),
+            file("empty.txt", "untracked"),
           ]
         : []),
     ],
-    conflicts: path === "/fixture/conflicts" ? [file("src/conflitto.txt", "conflicted", "U", "U")] : [],
+    conflicts: path === "/fixture/conflicts" ? [file("src/conflict.txt", "conflicted", "U", "U")] : [],
   };
 }
 const hunkPatches = new Map<string, string>();
@@ -117,7 +117,7 @@ function worktreeFixtures(root: string): WorktreeFixture[] {
               main: false,
               current: false,
               bare: false,
-              locked: "Su disco esterno",
+              locked: "On an external disk",
               prunable: false,
               changes: 0,
             },
@@ -243,7 +243,7 @@ mockIPC(
     if (command === "plugin:window|destroy") {
       if (!capabilities.permissions.includes("core:window:allow-destroy"))
         throw "Window destruction permission missing";
-      appRoot.render(<p>Finestra chiusa (simulazione)</p>);
+      appRoot.render(<p>Window closed (simulated)</p>);
       return;
     }
     if (command === "git_credentials_list") return credentialFixtures;
@@ -286,7 +286,7 @@ mockIPC(
           durationMs: 184,
           status: "error",
           exitCode: 1,
-          output: "pre-commit: controlli non superati\nControlla la formattazione prima di riprovare.",
+          output: "pre-commit: checks failed\nCheck the formatting before trying again.",
           hooksAvailable: true,
           truncated: false,
           hooks: [{ name: "pre-commit", exitCode: 1, durationMs: 132 }],
@@ -333,7 +333,7 @@ mockIPC(
     if (command === "terminal_resize") return;
     if (command === "terminal_close") {
       const { id, confirmed } = args as { id: number; confirmed: boolean };
-      if (!confirmed) throw "Conferma la terminazione del terminale.";
+      if (!confirmed) throw "Confirm terminal termination.";
       terminals.get(id)?.onmessage({ kind: "exit" });
       terminals.delete(id);
       return;
@@ -395,11 +395,11 @@ mockIPC(
           timestamp: commits[index % 3].timestamp,
           subject: commits[index % 3].subject,
           line: index + 1,
-          content: `riga ${index + 1} di ${values.filePath}`,
+          content: `line ${index + 1} of ${values.filePath}`,
         })),
       };
     // Binary images come back as a data URL, like the backend does; other files keep the unmocked fallback.
-    if (command === "repository_file_content" && values.filePath === "immagine.png")
+    if (command === "repository_file_content" && values.filePath === "image.png")
       return {
         content: null,
         binary: true,
@@ -419,14 +419,14 @@ mockIPC(
       const changes = structuredClone(changesFor(key));
       const entry = [...changes.staged, ...changes.unstaged].find((f) => f.path === filePath);
       const original =
-        editedFiles.get(id) ?? (entry || filePath === "README.md" ? "# Forktail\n\nUn progetto di esempio.\n" : null);
+        editedFiles.get(id) ?? (entry || filePath === "README.md" ? "# Forktail\n\nA sample project.\n" : null);
       if (action === "read") {
-        if (original === null) throw "File non trovato.";
+        if (original === null) throw "File not found.";
         return original;
       }
-      if (action === "delete" && !confirmed) throw "Conferma l’eliminazione definitiva del file.";
-      if (action === "create" && original !== null) throw "Esiste già un file con questo nome.";
-      if (action === "save" && original !== expected) throw "Il file è cambiato sul disco.";
+      if (action === "delete" && !confirmed) throw "Confirm permanent file deletion.";
+      if (action === "create" && original !== null) throw "A file with this name already exists.";
+      if (action === "save" && original !== expected) throw "The file changed on disk.";
       changes.unstaged = changes.unstaged.filter((f) => f.path !== filePath);
       if (action === "delete") {
         editedFiles.delete(id);
@@ -441,7 +441,7 @@ mockIPC(
       return null;
     }
     if (command === "repository_git_account")
-      return { id: null, name: "Autore fixture", email: authorEmail, sshKeyPath: null };
+      return { id: null, name: "Author fixture", email: authorEmail, sshKeyPath: null };
     // Counts feed the sync badges on the pull and push icons.
     if (command === "repository_sync_status") {
       const path = values.path ?? "";
@@ -460,7 +460,7 @@ mockIPC(
       return { active: false, conflicts: 0, detail: "" };
     if (command === "select_clone_directory") return "/fixture";
     if (command === "clone_repository") {
-      if (values.url?.includes("fail")) throw "Clonazione non riuscita.";
+      if (values.url?.includes("fail")) throw "Cloning failed.";
       const path = `${values.parent}/${values.name}`;
       return { name: values.name, path, gitDir: `${path}/.git`, branch: "main", head: sha(4), bare: false };
     }
@@ -489,13 +489,13 @@ mockIPC(
         return values.path === "/fixture/conflicts"
           ? { kind: "merge", active: true, conflicts: 1, detail: "", source: "feature/login", target: "main" }
           : { kind: null, active: false, conflicts: 0, detail: "" };
-      throw "Cherry-pick e revert si verificano nell’app nativa su repository reali.";
+      throw "Check cherry-pick and revert in the native app on real repositories.";
     }
     if (command === "repository_branch") {
       const names = fixtureBranches.get(key) ?? ["main", "feature/login"];
       if (values.action === "create" || values.action === "rename") {
         if (!values.newName || values.newName.includes("..") || names.includes(values.newName))
-          throw "Nome branch non valido.";
+          throw "Invalid branch name.";
         if (values.action === "rename") {
           names.splice(names.indexOf(values.name!), 1);
           if (branchNames.get(key) === values.name || values.name === "main") branchNames.set(key, values.newName);
@@ -514,7 +514,7 @@ mockIPC(
       return { branch: branchNames.get(key), head: sha(4) };
     }
     if (command === "repository_search_commits") {
-      if (values.query === "failure") throw "Ricerca non riuscita.";
+      if (values.query === "failure") throw "Search failed.";
       const q = values.query?.toLowerCase() ?? "";
       return [...(savedCommits.get(key) ?? []), ...commits]
         .filter((c) => `${c.id} ${c.author} ${c.subject}`.toLowerCase().includes(q))
@@ -528,16 +528,16 @@ mockIPC(
         (hunkPatches.has(key) && hunkPatches.get(key) !== expectedPatch) ||
         !["stage", "unstage", "discard"].includes(action ?? "")
       )
-        throw "Il diff è cambiato. Aggiorna le modifiche e riprova.";
+        throw "The diff has changed. Refresh changes and try again.";
       const hunks = parsePatch(expectedPatch);
-      if (!hunks[index] || group === "conflicts") throw "Blocco non disponibile.";
+      if (!hunks[index] || group === "conflicts") throw "Hunk unavailable.";
       const chunks = expectedPatch.split(/(?=^@@ )/m);
       const prefix = chunks[0].startsWith("@@ ") ? "" : chunks.shift()!;
       const remaining = chunks.filter((_, current) => current !== index);
       hunkPatches.set(key, prefix + remaining.join(""));
       const changes = structuredClone(changesFor(path));
       const file = changes[group].find((file) => file.path === filePath);
-      if (!file) throw "File non disponibile.";
+      if (!file) throw "File unavailable.";
       if (!remaining.length) changes[group] = changes[group].filter((file) => file.path !== filePath);
       if (action !== "discard") {
         const destination = action === "stage" ? "staged" : "unstaged";
@@ -610,7 +610,7 @@ mockIPC(
     if (command === "repository_stash_create") {
       const path = values.path ?? "",
         current = structuredClone(changesFor(path));
-      if (current.bare || current.conflicts.length) throw "Impossibile creare lo stash.";
+      if (current.bare || current.conflicts.length) throw "Could not create the stash.";
       const paths = values.paths ?? [...current.staged, ...current.unstaged].map((entry) => entry.path);
       const saved = {
         bare: false,
@@ -631,11 +631,11 @@ mockIPC(
       const path = values.path ?? "",
         entries = stashSnapshots.get(path) ?? [],
         entry = entries.find((stash) => stash.id === values.id);
-      if (!entry) throw "Stash non più disponibile.";
+      if (!entry) throw "The stash is no longer available.";
       if (values.action !== "drop") {
         const current = structuredClone(changesFor(path));
         if (path === "/fixture/stash-conflicts") {
-          current.conflicts = [file("src/conflitto.txt", "conflicted", "U", "U")];
+          current.conflicts = [file("src/conflict.txt", "conflicted", "U", "U")];
           stageSnapshots.set(path, current);
           return { conflicts: true };
         }
@@ -643,7 +643,7 @@ mockIPC(
           ...new Map([...entry.changes.staged, ...entry.changes.unstaged].map((entry) => [entry.path, entry])).values(),
         ];
         if (restored.some((entry) => [...current.staged, ...current.unstaged].some((file) => file.path === entry.path)))
-          throw "Le modifiche locali impediscono l’applicazione dello stash.";
+          throw "Local changes prevent applying the stash.";
         current.unstaged.push(...restored.map((entry) => ({ ...entry, indexStatus: " ", worktreeStatus: "M" })));
         stageSnapshots.set(path, current);
       }
@@ -668,7 +668,7 @@ mockIPC(
         behind: path.endsWith("checkout") ? 2 : path.endsWith("gateway") ? 3 : 0,
         changes: path.endsWith("cart") ? 4 : path.endsWith("checkout") ? 3 : 0,
         conflicts: 0,
-        error: path.endsWith("missing") ? "Repository non trovato" : null,
+        error: path.endsWith("missing") ? "Repository not found" : null,
         index,
       }));
     if (command === "find_repositories")
@@ -682,7 +682,7 @@ mockIPC(
       !(args as { remote?: string | null }).remote
     )
       throw '\u0001{"key":"fetch.error.someRemotesFailed","params":{"remotes":"luca","detail":"luca: fatal: unable to access \'https://git.example/luca/app.git/\': Could not resolve host"}}\u0002';
-    if (command === "repository_fetch") return { status: "completed", message: "Fetch completato." };
+    if (command === "repository_fetch") return { status: "completed", message: "Fetch completed." };
     if (command === "gitlab_remotes")
       return [{ name: "origin", host: "gitlab.example", project: "team/preview", instance: "https://gitlab.example/" }];
     if (command === "gitlab_fork")
@@ -746,7 +746,7 @@ mockIPC(
         ]),
       ];
       if (command === "repository_add_remote" && list.some((remote) => remote.name === remoteArgs.name))
-        throw `Esiste già un remote chiamato ${remoteArgs.name}.`;
+        throw `A remote named ${remoteArgs.name} already exists.`;
       const kept = list.filter((remote) => remote.name !== remoteArgs.name);
       if (command !== "repository_remove_remote")
         kept.push({
@@ -767,9 +767,9 @@ mockIPC(
       return { name: "preview", path: key, gitDir: `${key}/.git`, branch: "main", head: sha(4), bare: false };
     }
     if (command === "repository_pull_info") {
-      if (values.path === "/fixture/push-detached") throw "Seleziona un branch locale prima del pull: HEAD è separato.";
-      if (values.path === "/fixture/bare") throw "Un repository bare non permette il pull nella working directory.";
-      if (values.path === "/fixture/empty") throw "Crea almeno un commit prima del pull.";
+      if (values.path === "/fixture/push-detached") throw "Select a local branch before pulling: HEAD is detached.";
+      if (values.path === "/fixture/bare") throw "A bare repository cannot pull into a working directory.";
+      if (values.path === "/fixture/empty") throw "Create at least one commit before pulling.";
       const configured = pullUpstreams.get(values.path ?? "");
       const missing = values.path === "/fixture/pull-no-upstream" && !configured;
       return {
@@ -781,8 +781,8 @@ mockIPC(
     }
     if (command === "repository_configure_pull_upstream") {
       if (values.branch !== "main" || !["origin", "backup"].includes(values.remote ?? "") || !values.targetBranch)
-        throw "Upstream non valido.";
-      if (values.targetBranch === "missing") throw "Il branch upstream non esiste sul remote.";
+        throw "Invalid upstream.";
+      if (values.targetBranch === "missing") throw "The upstream branch does not exist on the remote.";
       pullUpstreams.set(values.path ?? "", { remote: values.remote!, branch: values.targetBranch });
       return {
         branch: "main",
@@ -799,32 +799,31 @@ mockIPC(
         values.targetBranch !== configured.branch ||
         !["merge", "ff-only", "rebase"].includes(values.mode ?? "")
       )
-        throw "Destinazione o modalità pull non valida.";
+        throw "Invalid pull target or mode.";
       await new Promise((resolve) => setTimeout(resolve, 800));
-      if (values.path === "/fixture/pull-failure")
-        throw "Pull non riuscito: impossibile aggiornare in fast-forward le cronologie divergenti.";
+      if (values.path === "/fixture/pull-failure") throw "Pull failed: diverging histories can't be fast-forwarded.";
       if (values.path === "/fixture/pull-conflicts") {
         const changes = structuredClone(changesFor(values.path));
-        changes.conflicts = [file("src/conflitto.txt", "conflicted", "U", "U")];
+        changes.conflicts = [file("src/conflict.txt", "conflicted", "U", "U")];
         stageSnapshots.set(values.path, changes);
         return {
           status: "conflicts",
           message:
-            "Il pull ha prodotto conflitti. L’operazione resta aperta: risolvi i file prima di continuarla o annullarla.",
+            "The pull produced conflicts. The operation stays open: resolve the files before continuing or aborting it.",
         };
       }
       const saved = savedCommits.get(values.path ?? "") ?? [];
       const received = commit(6000 + saved.length, [], `Commit ricevuto con pull ${values.mode}`);
       received.parents = [saved[0]?.id ?? sha(4)];
       savedCommits.set(values.path ?? "", [received, ...saved]);
-      return { status: "completed", message: "Pull completato da origin/main." };
+      return { status: "completed", message: "Pull completed from origin/main." };
     }
     if (command === "repository_commit_details") {
-      if (values.path === "/fixture/commit-details-failure") throw "Oggetto commit non più disponibile.";
+      if (values.path === "/fixture/commit-details-failure") throw "The commit object is no longer available.";
       const selected = [...(savedCommits.get(values.path ?? "") ?? []), ...commits].find(
         (entry) => entry.id === values.commitId,
       );
-      if (!selected) throw "Commit non disponibile.";
+      if (!selected) throw "Commit unavailable.";
       // Make an earlier selection deliberately slower to exercise stale-response protection.
       await new Promise((resolve) => setTimeout(resolve, selected.id === sha(4) ? 350 : 30));
       const files =
@@ -832,14 +831,14 @@ mockIPC(
           ? []
           : [
               file("src/App.tsx", "modified"),
-              file("docs/guida è nuova.txt", "added"),
-              file("nuovo nome.txt", "renamed", " ", " ", "vecchio nome.txt"),
-              file("rimosso.txt", "deleted"),
-              file("immagine.png", "added"),
+              file("docs/new è guide.txt", "added"),
+              file("new name.txt", "renamed", " ", " ", "old name.txt"),
+              file("removed.txt", "deleted"),
+              file("image.png", "added"),
             ];
       return {
         ...selected,
-        message: `${selected.subject}\n\nDescrizione completa del commit storico.\nContenuto <script>letterale</script> e Unicode: è ✓`,
+        message: `${selected.subject}\n\nFull description of the historic commit.\n<script>literal</script> content and Unicode: è ✓`,
         committer: selected.author,
         committerEmail: authorEmail,
         committerTimestamp: selected.timestamp,
@@ -847,12 +846,12 @@ mockIPC(
       };
     }
     if (command === "repository_commit_diff") {
-      if (!values.commitId || !values.filePath) throw "Commit o file non valido.";
-      const renamed = values.filePath === "nuovo nome.txt",
-        binary = values.filePath === "immagine.png";
+      if (!values.commitId || !values.filePath) throw "Invalid commit or file.";
+      const renamed = values.filePath === "new name.txt",
+        binary = values.filePath === "image.png";
       return {
         path: values.filePath,
-        originalPath: renamed ? "vecchio nome.txt" : null,
+        originalPath: renamed ? "old name.txt" : null,
         status: renamed ? "renamed" : "modified",
         group: "commit",
         conflict: false,
@@ -863,7 +862,7 @@ mockIPC(
         patch:
           renamed || binary
             ? ""
-            : `@@ -1,2 +1,3 @@\n-versione del genitore\n+versione nel commit ${values.commitId.slice(-7)}\n+const storico = true;\n fine\n`,
+            : `@@ -1,2 +1,3 @@\n-parent version\n+version in commit ${values.commitId.slice(-7)}\n+const historic = true;\n end\n`,
       };
     }
     if (command === "repository_tag")
@@ -871,7 +870,7 @@ mockIPC(
         name: values.name,
         target: sha(1),
         annotated: values.name === "v1.0",
-        message: values.name === "v1.0" ? "Prima versione pubblica" : "",
+        message: values.name === "v1.0" ? "First public version" : "",
         tagger: values.name === "v1.0" ? "Giulia Rossi <giulia@example.test>" : null,
         date: values.name === "v1.0" ? 1780000000 : null,
       };
@@ -884,12 +883,12 @@ mockIPC(
     if (command === "repository_push_tags") {
       await new Promise((resolve) => setTimeout(resolve, 300));
       if (!values.force && values.names?.includes("v1.0"))
-        throw "Tag già presenti su origin con un contenuto diverso: v1.0";
+        throw "origin already has these tags with different contents: v1.0";
       return null;
     }
     if (command === "repository_push_info") {
-      if (values.path === "/fixture/push-detached") throw "Seleziona un branch locale prima del push: HEAD è separato.";
-      if (values.path === "/fixture/empty") throw "Crea almeno un commit prima del push.";
+      if (values.path === "/fixture/push-detached") throw "Select a local branch before pushing: HEAD is detached.";
+      if (values.path === "/fixture/empty") throw "Create at least one commit before pushing.";
       const upstream =
         pushUpstreams.get(values.path ?? "") ??
         (values.path === "/fixture/push-no-upstream" ? null : { remote: "origin", branch: "main" });
@@ -904,9 +903,9 @@ mockIPC(
     if (command === "repository_push") {
       await new Promise((resolve) => setTimeout(resolve, 500));
       if (values.path === "/fixture/push-failure")
-        throw "Push non riuscito verso origin.\nIl branch remoto contiene commit da integrare (non-fast-forward).";
+        throw "Push failed to origin.\nThe remote branch has commits to integrate (non-fast-forward).";
       if (values.branch !== "main" || !["origin", "backup"].includes(values.remote ?? "") || !values.targetBranch)
-        throw "Destinazione push non valida.";
+        throw "Invalid push destination.";
       if (values.setUpstream)
         pushUpstreams.set(values.path ?? "", { remote: values.remote!, branch: values.targetBranch });
       return null;
@@ -929,17 +928,17 @@ mockIPC(
         unassigned: ["README.md"],
         commits: [
           {
-            summary: "Rinomina il file delle note",
+            summary: "Rename the notes file",
             description: "",
             files: files.filter((entry) => entry.status === "renamed").map((entry) => entry.path),
           },
           {
-            summary: "Aggiungi il modulo nuovo all'app",
-            description: "Collega src/nuovo.ts al componente principale.",
+            summary: "Add the new module to the app",
+            description: "Connects src/new.ts to the main component.",
             files: files.filter((entry) => entry.path.startsWith("src/")).map((entry) => entry.path),
           },
           {
-            summary: "Scrivi la guida",
+            summary: "Write the guide",
             description: "",
             files: files.filter((entry) => entry.path.startsWith("docs/")).map((entry) => entry.path),
           },
@@ -965,10 +964,10 @@ mockIPC(
       return { commits: made.map((entry) => ({ id: entry.id, summary: entry.subject })), error: null };
     }
     if (command === "repository_commit") {
-      if (values.path === "/fixture/commit-failure") throw "Commit non creato: pre-commit hook: riepilogo rifiutato.";
+      if (values.path === "/fixture/commit-failure") throw "Commit not created: pre-commit hook: summary rejected.";
       const changes = structuredClone(changesFor(values.path));
       if (!values.summary?.trim() || (!changes.staged.length && !values.amendHead) || changes.conflicts.length)
-        throw "Messaggio, stage o conflitti non validi.";
+        throw "Invalid message, stage or conflicts.";
       const saved = savedCommits.get(values.path ?? "") ?? [];
       const created = commit(5000 + saved.length, [], values.summary.trim());
       created.parents = values.amendHead
@@ -986,7 +985,7 @@ mockIPC(
     }
     if (command === "repository_stage") {
       if (values.path === "/fixture/stage-failure")
-        throw "Indice Git occupato. Attendi la fine delle altre operazioni Git e riprova.";
+        throw "The Git index is busy. Wait for other Git operations to finish and try again.";
       const result = structuredClone(changesFor(values.path));
       const source = values.action === "stage" ? "unstaged" : "staged";
       const destination = source === "staged" ? "unstaged" : "staged";
@@ -1016,18 +1015,18 @@ mockIPC(
     }
     if (command === "repository_diff") {
       const entry = changesFor(values.path)[values.group ?? "unstaged"].find((file) => file.path === values.filePath);
-      if (!entry || values.filePath === "errore.txt") throw "Il file non è più accessibile. Aggiorna le modifiche.";
-      const binary = entry.path === "immagine.png",
-        truncated = entry.path === "grande.txt";
-      const before = values.group === "staged" ? "base" : "versione in stage";
-      let patch = `diff --git a/${entry.path} b/${entry.path}\n--- a/${entry.path}\n+++ b/${entry.path}\n@@ -1,3 +1,4 @@\n # Forktail\n-${before}\n+${values.group === "staged" ? "versione in stage" : "modifica locale"}\n+Una nuova riga con Unicode: è ✓\n fine\n`;
+      if (!entry || values.filePath === "error.txt") throw "The file is no longer accessible. Refresh changes.";
+      const binary = entry.path === "image.png",
+        truncated = entry.path === "large.txt";
+      const before = values.group === "staged" ? "base" : "staged version";
+      let patch = `diff --git a/${entry.path} b/${entry.path}\n--- a/${entry.path}\n+++ b/${entry.path}\n@@ -1,3 +1,4 @@\n # Forktail\n-${before}\n+${values.group === "staged" ? "staged version" : "local change"}\n+A new line with Unicode: è ✓\n end\n`;
       if (entry.status === "untracked")
-        patch = "@@ -0,0 +1,2 @@\n+Nuovo documento\n+Senza newline finale\n\\ No newline at end of file\n";
-      if (entry.status === "renamed" || entry.path === "vuoto.txt" || binary || truncated) patch = "";
+        patch = "@@ -0,0 +1,2 @@\n+New document\n+No final newline\n\\ No newline at end of file\n";
+      if (entry.status === "renamed" || entry.path === "empty.txt" || binary || truncated) patch = "";
       if (values.group === "conflicts")
-        patch = "@@ -1 +1,5 @@\n+<<<<<<< HEAD\n nostra versione\n+=======\n+altra versione\n+>>>>>>> feature\n";
+        patch = "@@ -1 +1,5 @@\n+<<<<<<< HEAD\n our version\n+=======\n+other version\n+>>>>>>> feature\n";
       if (entry.path === "src/App.tsx")
-        patch = `@@ -1,6 +1,7 @@\n import { useState } from "react";\n /* Componente principale:\n    il commento continua sulla riga successiva. */\n export function App() {\n-  const titolo = "Forktail";\n+  const titolo = "Forktail — diff a colori";\n+  const pronto = true;\n   return <h1>{titolo}</h1>;\n@@ -20,250 +21,250 @@\n${Array.from({ length: 250 }, (_, i) => ` ${i === 42 ? '<script>alert("literal text")</script>' : `const riga${i} = "test dello scroll interno";`}`).join("\n")}\n`;
+        patch = `@@ -1,6 +1,7 @@\n import { useState } from "react";\n /* Main component:\n    the comment continues on the next line. */\n export function App() {\n-  const title = "Forktail";\n+  const title = "Forktail — colored diff";\n+  const ready = true;\n   return <h1>{title}</h1>;\n@@ -20,250 +21,250 @@\n${Array.from({ length: 250 }, (_, i) => ` ${i === 42 ? '<script>alert("literal text")</script>' : `const line${i} = "inner scroll test";`}`).join("\n")}\n`;
       patch = hunkPatches.get(JSON.stringify([values.path ?? "", values.group ?? "unstaged", entry.path])) ?? patch;
       const edited = editedFiles.get(JSON.stringify([key, entry.path]));
       if (edited !== undefined && entry.status === "untracked") {
@@ -1050,7 +1049,7 @@ mockIPC(
     }
     if (command === "open_repository") {
       if (values.path === "/cancel") return null;
-      if (values.path === "/invalid") throw "Il percorso selezionato non è un repository Git.";
+      if (values.path === "/invalid") throw "The selected path is not a Git repository.";
       const path = values.path ?? "/fixture/merge";
       const linked = /^(.*)\.worktrees\/([^/]+)$/.exec(path);
       if (linked)
@@ -1075,11 +1074,11 @@ mockIPC(
       const calls = changesCalls.get(values.path ?? "") ?? 0;
       changesCalls.set(values.path ?? "", calls + 1);
       if (values.path === "/fixture/failure" || (values.path === "/fixture/refresh-failure" && calls > 0))
-        throw "Directory di lavoro non più accessibile.";
+        throw "The working directory is no longer accessible.";
       return changesFor(values.path);
     }
     if (command === "repository_history") {
-      if (values.path === "/fixture/failure") throw "Repository non più accessibile.";
+      if (values.path === "/fixture/failure") throw "The repository is no longer accessible.";
       const saved = savedCommits.get(values.path ?? "") ?? [];
       const empty = values.path === "/fixture/empty" && !saved.length;
       const head = saved[0]?.id ?? sha(4);
@@ -1114,7 +1113,7 @@ mockIPC(
               })),
               { name: "origin/main", kind: "remote", target: sha(4), current: false },
               { name: "v1.0", kind: "tag", target: sha(1), current: false, annotated: true },
-              { name: "prova", kind: "tag", target: sha(3), current: false },
+              { name: "trial", kind: "tag", target: sha(3), current: false },
               { name: "HEAD", kind: "head", target: head, current: true },
               ...stashEntries.map((entry, index) => ({
                 name: `stash@{${index}}`,
@@ -1160,7 +1159,7 @@ mockIPC(
       result.hasMore = visible.length > limit;
       return result;
     }
-    throw new Error(`Comando inatteso nella fixture: ${command}`);
+    throw new Error(`Unexpected command in the fixture: ${command}`);
   },
   { shouldMockEvents: true },
 );
@@ -1170,11 +1169,11 @@ appRoot.render(
   <>
     <div style={{ background: "#514321", padding: 12, fontSize: 12 }}>
       <button type="button" onClick={() => void emit("tauri://close-requested")}>
-        Simula chiusura finestra
+        Simulate closing the window
       </button>{" "}
-      VERIFICA UI · IPC simulato, dati sintetici. Percorsi: /fixture/merge, /fixture/commit-failure,
-      /fixture/stage-failure, /fixture/diff-cases, /fixture/conflicts, /fixture/many-files, /fixture/refresh-failure,
-      /fixture/empty, /fixture/clean, /fixture/bare, /fixture/failure, /fixture/push-failure, /fixture/push-no-remote,
+      UI CHECK · simulated IPC, synthetic data. Paths: /fixture/merge, /fixture/commit-failure, /fixture/stage-failure,
+      /fixture/diff-cases, /fixture/conflicts, /fixture/many-files, /fixture/refresh-failure, /fixture/empty,
+      /fixture/clean, /fixture/bare, /fixture/failure, /fixture/push-failure, /fixture/push-no-remote,
       /fixture/push-no-upstream, /fixture/push-detached, /invalid, /cancel.
     </div>
     <I18nProvider>

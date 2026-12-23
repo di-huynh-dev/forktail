@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import changesApi from "../services/api";
+import { baseName } from "@/core/git/path-kinds";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
@@ -284,6 +285,8 @@ export default function ConflictResolution({
             ? t("conflicts.unresolvedCount", { count: open })
             : t("conflicts.removeMarkers")
           : t("conflicts.readyToSave");
+  const fileName = baseName(filePath);
+  const fileFolder = filePath.slice(0, -fileName.length - 1);
   return (
     <section className="merge-view" aria-labelledby="conflict-title" onKeyDown={keys}>
       <header className="merge-header">
@@ -291,8 +294,11 @@ export default function ConflictResolution({
           <Icon name="git-merge" size={14} />
         </span>
         <div className="merge-heading">
-          <h2 id="conflict-title">{t("conflicts.resolve")}</h2>
-          <code>{filePath}</code>
+          <h2 id="conflict-title" title={filePath}>
+            <span className="sr-only">{t("conflicts.resolve")}: </span>
+            {fileName}
+          </h2>
+          {fileFolder && <code title={filePath}>{fileFolder}</code>}
         </div>
         {blocks.length > 0 && (
           <div className="merge-nav-group">
@@ -596,10 +602,22 @@ export default function ConflictResolution({
         )}
         <footer>
           <p className="dialog-hint">
-            <kbd>↑</kbd>
-            <kbd>↓</kbd> {t("conflicts.conflictsLower")} · <kbd>Alt+↓</kbd> {t("conflicts.nextUnresolvedLower")} ·{" "}
-            <kbd>{shortcutLabel("F")}</kbd> {t("conflicts.searchLower")} · <kbd>{shortcutLabel("Z")}</kbd>{" "}
-            {t("conflicts.undoChoiceLower")} · <kbd>{shortcutLabel("S")}</kbd> {t("conflicts.saveLower")}
+            {(
+              [
+                [["↑", "↓"], "conflicts.conflictsLower"],
+                [["Alt+↓"], "conflicts.nextUnresolvedLower"],
+                [[shortcutLabel("F")], "conflicts.searchLower"],
+                [[shortcutLabel("Z")], "conflicts.undoChoiceLower"],
+                [[shortcutLabel("S")], "conflicts.saveLower"],
+              ] as const
+            ).map(([keys, label]) => (
+              <span key={label}>
+                {keys.map((key) => (
+                  <kbd key={key}>{key}</kbd>
+                ))}{" "}
+                {t(label)}
+              </span>
+            ))}
           </p>
           {status && (
             <span className={`conflict-state${unresolved ? " is-open" : " is-ready"}`} role="status">

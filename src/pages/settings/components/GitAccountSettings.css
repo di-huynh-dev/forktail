@@ -102,11 +102,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--green);
+  color: var(--green-text);
   font-size: 11px;
 }
 .account-to-apply {
-  color: var(--yellow);
+  color: var(--yellow-text);
   font-size: 11px;
 }
 .git-account-editor {
@@ -167,7 +167,7 @@
   background: var(--accent-hover);
 }
 .git-account-settings .git-account-error {
-  color: var(--red);
+  color: var(--red-text);
 }
 @media (max-width: 520px) {
   .git-account-card {

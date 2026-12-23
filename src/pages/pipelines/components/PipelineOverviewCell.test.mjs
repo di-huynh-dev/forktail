@@ -97,6 +97,6 @@ test("on GitHub the failing workflow is named", async () => {
   assert.match(html, /title="[^"]*CI[^"]*Pages/);
 });
 
-test("the cell speaks Italian too", async () => {
-  assert.equal(text(await render(project([]), "it")), "Nessuna pipeline");
+test("the cell speaks Vietnamese too", async () => {
+  assert.equal(text(await render(project([]), "vi")), "Không có pipeline");
 });

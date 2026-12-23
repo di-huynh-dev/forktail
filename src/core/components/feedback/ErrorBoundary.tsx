@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useI18n } from "@/core/i18n/i18n";
-import { Icon } from "@/core/components/icon/WorkspaceControls";
+import { DisclosureSummary, Icon } from "@/core/components/icon/WorkspaceControls";
 import { logEntry } from "@/libs/tauri/diagnostics";
 import "./ErrorBoundary.css";
 
@@ -46,7 +46,7 @@ function ErrorFallback({ error, fullScreen, onRetry }: { error: Error; fullScree
       <strong>{t("errorBoundary.title")}</strong>
       <p>{t("errorBoundary.description")}</p>
       <details>
-        <summary>{t("errorBoundary.details")}</summary>
+        <DisclosureSummary>{t("errorBoundary.details")}</DisclosureSummary>
         <code>{error.message || String(error)}</code>
       </details>
       <button type="button" onClick={onRetry}>

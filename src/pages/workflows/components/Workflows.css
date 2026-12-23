@@ -107,7 +107,7 @@
   gap: 6px;
 }
 .workflows-breadcrumb .icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .workflows-branch-chip {
   display: inline-flex;
@@ -158,7 +158,7 @@
   background: var(--accent-hover);
 }
 .workflows-btn.danger {
-  color: var(--red);
+  color: var(--red-text);
   border-color: var(--red-border);
   background: var(--red-bg);
 }
@@ -269,8 +269,8 @@
   flex-wrap: wrap;
 }
 .workflow-fav-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: var(--radius-s);
@@ -279,11 +279,11 @@
   cursor: pointer;
 }
 .workflow-fav-btn:hover {
-  color: var(--yellow);
+  color: var(--yellow-text);
   background: var(--hover);
 }
 .workflow-fav-btn.is-fav {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .workflow-name {
   font-size: 13px;
@@ -299,13 +299,13 @@
   color: var(--muted);
 }
 .workflow-scope-badge.is-shared {
-  color: var(--blue);
+  color: var(--blue-text);
   border-color: color-mix(in srgb, var(--blue) 40%, var(--border));
   background: var(--blue-bg);
   font-family: var(--mono);
 }
 .workflow-scope-badge.is-global {
-  color: var(--purple);
+  color: var(--purple-text);
   border-color: var(--purple-border);
   background: var(--purple-bg);
 }
@@ -343,17 +343,16 @@
 }
 .workflow-node.branch {
   border-color: color-mix(in srgb, var(--lane, var(--accent)) 45%, var(--border));
-  color: var(--lane, var(--accent));
 }
 .workflow-node.tag {
   border-color: var(--purple-border);
   background: var(--purple-bg);
-  color: var(--purple);
+  color: var(--purple-text);
 }
 .workflow-node.command {
   border-color: var(--yellow-border);
   background: var(--yellow-bg);
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .workflow-arrow {
   color: var(--muted);
@@ -471,7 +470,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--selected);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 700;
   display: inline-flex;
@@ -534,7 +533,7 @@
   border-radius: var(--radius-s);
   border: 1px solid var(--red-border);
   background: var(--red-bg);
-  color: var(--red);
+  color: var(--red-text);
   font-size: 12px;
 }
 .workflow-hint {
@@ -574,10 +573,10 @@
   font-weight: 600;
 }
 .preflight-stat-value.is-ok {
-  color: var(--green);
+  color: var(--green-text);
 }
 .preflight-stat-value.is-warn {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 
 .preflight-tag-box {
@@ -685,7 +684,7 @@
 }
 .runner-step-warning {
   font-size: 11px;
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .runner-step-output {
   margin: 0;
@@ -756,7 +755,7 @@
 }
 .workflows-quick-menu.has-paused > summary {
   border-color: var(--yellow-border);
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .workflows-quick-popover {
   position: absolute;

@@ -1,25 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import it from "./locales/it.json";
 import en from "./locales/en.json";
 import vi from "./locales/vi.json";
 
-export type Language = "it" | "en" | "vi";
+export type Language = "en" | "vi";
 export const languages: { id: Language; name: string; locale: string }[] = [
-  { id: "it", name: "Italiano", locale: "it-IT" },
   { id: "en", name: "English", locale: "en-US" },
   { id: "vi", name: "Tiếng Việt", locale: "vi-VN" },
 ];
 const languageOf = (code: string) => languages.find(({ id }) => id === code)?.id;
 const localeOf = (language: Language) => languages.find(({ id }) => id === language)!.locale;
 type Parameters = Record<string, string | number>;
-export const catalogs: Record<Language, Record<string, string>> = { it, en, vi };
-export function resolveLanguage(saved: string | null, browser = "it"): Language {
-  return languageOf(saved ?? "") ?? languageOf(browser.toLowerCase().split(/[-_]/)[0]) ?? "it";
+export const catalogs: Record<Language, Record<string, string>> = { en, vi };
+export function resolveLanguage(saved: string | null, browser = "en"): Language {
+  return languageOf(saved ?? "") ?? languageOf(browser.toLowerCase().split(/[-_]/)[0]) ?? "en";
 }
 // A key with {count} holds the general ("other") form; `<key>_one` and the other CLDR categories
 // override it when the language needs a different wording for that number.
 const pluralRules: Record<Language, Intl.PluralRules> = {
-  it: new Intl.PluralRules("it-IT"),
   en: new Intl.PluralRules("en-US"),
   vi: new Intl.PluralRules("vi-VN"),
 };
@@ -41,11 +38,10 @@ const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\
 function getAliases(): Map<string, string> {
   if (aliases) return aliases;
   aliases = new Map<string, string>();
-  for (const key of Object.keys(it)) {
+  for (const key of Object.keys(en)) {
     // Plural variants are reached through their base key, which carries the count.
     if (/_(zero|one|two|few|many|other)$/.test(key)) continue;
     aliases.set(key, key);
-    aliases.set(catalogs.it[key], key);
     aliases.set(catalogs.en[key], key);
   }
   return aliases;
@@ -53,9 +49,9 @@ function getAliases(): Map<string, string> {
 function getMessagePatterns() {
   if (messagePatterns) return messagePatterns;
   messagePatterns = [];
-  for (const key of Object.keys(it)) {
+  for (const key of Object.keys(en)) {
     if (/_(zero|one|two|few|many|other)$/.test(key)) continue;
-    for (const text of new Set([key, catalogs.it[key], catalogs.en[key]])) {
+    for (const text of new Set([key, catalogs.en[key]])) {
       const names = [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
       if (names.length)
         messagePatterns.push({
@@ -134,18 +130,18 @@ export function localizeMessage(language: Language, raw: string, depth = 0): str
   return raw;
 }
 const defaultValue = {
-  language: "it" as Language,
-  locale: "it-IT",
+  language: "en" as Language,
+  locale: "en-US",
   setLanguage: (_language: Language) => {},
-  t: (key: string, parameters?: Parameters) => translate("it", key, parameters),
-  message: (raw: string) => localizeMessage("it", raw),
+  t: (key: string, parameters?: Parameters) => translate("en", key, parameters),
+  message: (raw: string) => localizeMessage("en", raw),
 };
 const I18nContext = createContext(defaultValue);
 
 export function I18nProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage?: Language }) {
   const [language, setLanguage] = useState<Language>(() => {
     if (initialLanguage) return initialLanguage;
-    const browser = typeof navigator === "undefined" ? "it" : navigator.language;
+    const browser = typeof navigator === "undefined" ? "en" : navigator.language;
     try {
       return resolveLanguage(localStorage.getItem("forktail.language"), browser);
     } catch {

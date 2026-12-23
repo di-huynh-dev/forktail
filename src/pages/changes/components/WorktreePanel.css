@@ -11,7 +11,7 @@
   scrollbar-width: thin;
 }
 .file-stash-menu .file-delete-action {
-  color: var(--red);
+  color: var(--red-text);
 }
 .file-list-toolbar {
   display: flex;
@@ -24,12 +24,16 @@
 }
 .file-list-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 6px;
   flex: 1;
+  height: 20px;
   min-width: 0;
   margin: 0;
+  overflow: hidden;
   font-size: 12px;
+  line-height: 20px;
   font-weight: 600;
 }
 .file-list-toolbar .icon-button {
@@ -50,7 +54,7 @@
 }
 .file-list-toolbar .discard-all-trigger:hover:enabled {
   background: var(--red-bg);
-  color: var(--red);
+  color: var(--red-text);
 }
 .file-list-toolbar .stash-selected {
   margin: 0;
@@ -71,8 +75,8 @@
 .file-view-toggle button {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 22px;
+  width: 26px;
+  height: 24px;
   border-radius: 0;
   border: 0;
   padding: 0;
@@ -285,21 +289,21 @@
 }
 .file-status {
   flex: 0 0 16px;
-  color: var(--orange);
+  color: var(--orange-text);
 }
 .status-added,
 .status-untracked {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .status-deleted {
-  color: var(--red);
+  color: var(--red-text);
 }
 .status-renamed,
 .status-copied {
-  color: var(--blue);
+  color: var(--blue-text);
 }
 .status-conflicted {
-  color: var(--orange);
+  color: var(--orange-text);
 }
 .file-path {
   min-width: 0;
@@ -366,7 +370,7 @@
   opacity: 0.5;
 }
 .file-group-unstaged .folder-stage-action:enabled {
-  color: var(--green);
+  color: var(--green-text);
 }
 @media (hover: none) {
   .file-folder summary .folder-stage-action {
@@ -453,17 +457,18 @@
   font-size: 12px;
 }
 .repository-safety .icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .safety-conflict .icon {
-  color: var(--red);
+  color: var(--red-text);
 }
 .status-modified {
-  color: var(--blue);
+  color: var(--blue-text);
 }
 @media (max-width: 760px) {
   .file-list-toolbar {
-    padding-left: 12px;
+    gap: 0;
+    padding: 0 4px 0 8px;
   }
 }
 @media (max-height: 700px) {
@@ -515,15 +520,15 @@
 }
 .file-group-conflicts .file-group-heading .icon,
 .file-group-conflicts .file-group-title {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .file-group .changed-file {
   padding-left: 28px;
   padding-right: 4px;
 }
 .file-group .file-stage-action {
-  flex-basis: 20px;
-  margin: 3px 8px 3px 0;
+  flex-basis: 24px;
+  margin: 1px 6px 1px 0;
 }
 .file-group .file-folder summary {
   margin-left: 26px;
@@ -668,10 +673,10 @@
 .file-group-header .group-stage-action {
   flex-shrink: 0;
   gap: 4px;
-  height: 20px;
+  height: 24px;
   padding: 0 8px 0 5px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   font-weight: 500;
 }
 .file-group-header .group-stage-action svg {
@@ -679,7 +684,7 @@
   height: 13px;
 }
 .file-group-unstaged .stage-action:enabled {
-  color: var(--green);
+  color: var(--green-text);
 }
 .discard-all-files {
   display: grid;
@@ -707,7 +712,7 @@
 }
 .discard-all-files small {
   flex: none;
-  color: var(--red);
+  color: var(--red-text);
   font: 11px var(--sans);
 }
 .discard-all-files .discard-all-more {

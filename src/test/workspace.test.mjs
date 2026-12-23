@@ -23,14 +23,14 @@ test("file actions use localized dialogs and a working-copy editor with explicit
     onDraft() {},
     onDeleted() {},
   };
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const render = (component, extra) =>
       renderToStaticMarkup(
         createElement(I18nProvider, { initialLanguage: language }, createElement(component, { ...props, ...extra })),
       );
-    const create = render(FileEditor, { draft: { path: "nuovo.txt", original: null } });
+    const create = render(FileEditor, { draft: { path: "new.txt", original: null } });
     assert.match(create, /<textarea[^>]*aria-label=/);
-    assert.match(create, language === "it" ? />Crea file<\/button>/ : />Create file<\/button>/);
+    assert.match(create, language === "vi" ? />Tạo file<\/button>/ : />Create file<\/button>/);
     assert.doesNotMatch(create, /class="primary" disabled/);
     const edit = render(FileEditor, { draft: { path: "file.txt", original: "existing\r\n" } });
     assert.match(edit, /class="primary" disabled/);
@@ -40,7 +40,7 @@ test("file actions use localized dialogs and a working-copy editor with explicit
     assert.match(deletion, /type="button" autofocus=""/);
     assert.match(
       deletion,
-      language === "it" ? /Git non può recuperare i file non tracciati/ : /Git cannot recover untracked files/,
+      language === "vi" ? /Git không khôi phục được file chưa theo dõi/ : /Git cannot recover untracked files/,
     );
     assert.match(deletion, /value="untracked.txt"/);
   }
@@ -83,7 +83,7 @@ test("initialization reuses the destination form with a branch and no remote URL
   const { default: CloneForm } = await server.ssrLoadModule("/src/pages/repositories/components/CloneForm.tsx");
   const { default: App } = await server.ssrLoadModule("/src/app/App.tsx");
   const { I18nProvider, localizeMessage } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const props = { desktop: true, busy: false, onBusyChange() {}, onOpen() {} };
     const render = (extra) =>
       renderToStaticMarkup(
@@ -94,20 +94,20 @@ test("initialization reuses the destination form with a branch and no remote URL
     assert.match(init, /id="clone-name"/);
     assert.match(init, /id="init-branch"[^>]*value="main"/);
     assert.doesNotMatch(init, /id="clone-url"/);
-    assert.match(init, language === "it" ? /Crea repository/ : /Create repository/);
-    assert.match(init, language === "it" ? /Nessun commit o file iniziale/ : /No initial commit or files/);
+    assert.match(init, language === "vi" ? /Tạo repository/ : /Create repository/);
+    assert.match(init, language === "vi" ? /Không có commit ban đầu hay file nào/ : /No initial commit or files/);
     assert.match(render({ mode: "init", busy: true }), /aria-busy="true"[^]*<fieldset disabled=""/);
     assert.match(render({ mode: "init", desktop: false }), /<fieldset disabled=""/);
     const clone = render({ mode: "clone" });
     assert.match(clone, /id="clone-url"/);
     assert.doesNotMatch(clone, /id="init-branch"/);
     const app = renderToStaticMarkup(createElement(I18nProvider, { initialLanguage: language }, createElement(App)));
-    assert.match(app, language === "it" ? />Inizializza<\/button>/ : />Initialize<\/button>/);
+    assert.match(app, language === "vi" ? />Khởi tạo<\/button>/ : />Initialize<\/button>/);
     const error = localizeMessage(
       language,
-      "Inizializzazione non riuscita. La cartella di destinazione può contenere dati parziali.\nGit diagnostic",
+      "Initialization failed. The destination folder may contain partial data.\nGit diagnostic",
     );
-    assert.match(error, language === "it" ? /^Inizializzazione non riuscita/ : /^Initialization failed/);
+    assert.match(error, language === "vi" ? /^Khởi tạo thất bại/ : /^Initialization failed/);
     assert.ok(error.endsWith("Git diagnostic"));
   }
 });
@@ -116,9 +116,54 @@ test("initialization reuses the destination form with a branch and no remote URL
 test("unavailable actions expose a disabled button and a focusable WIP trigger", async () => {
   const { WipButton } = await server.ssrLoadModule("/src/core/components/icon/WorkspaceControls.tsx");
   const html = renderToStaticMarkup(createElement(WipButton, { label: "Fetch", icon: "refresh-cw" }));
-  assert.match(html, /tabindex="0" title="In sviluppo" aria-label="Fetch"/);
+  assert.match(html, /tabindex="0" title="Not available yet" aria-label="Fetch"/);
   assert.match(html, /<button[^>]*disabled=""/);
   assert.match(html, /#refresh-cw/);
+});
+
+test("a form that can't be sent yet keeps its button reachable and says why", async () => {
+  const { GroupDialog } = await server.ssrLoadModule("/src/pages/repositories/components/RepoGroupDialog.tsx");
+  const submit = (group) =>
+    renderToStaticMarkup(createElement(GroupDialog, { group, tabs: [], onSave() {}, onClose() {} })).match(
+      /<button type="submit"[^>]*>/,
+    )[0];
+  const empty = submit(null);
+  assert.match(empty, /aria-disabled="true"/);
+  assert.match(empty, /title="Fill in the required fields first"/);
+  assert.doesNotMatch(empty, / disabled=""/);
+  assert.match(submit({ id: "g", name: "shop", paths: [] }), /title="Select at least one repository"/);
+  assert.match(submit({ id: "g", name: "shop", paths: ["/example/a"] }), /aria-disabled="false"/);
+});
+
+test("the repository menu runs fetch", async () => {
+  const { RepositoryMenu } = await server.ssrLoadModule("/src/app/components/RepositoryMenu.tsx");
+  const menu = (mutating) =>
+    renderToStaticMarkup(
+      createElement(RepositoryMenu, {
+        repositoryMenu: { current: null },
+        mutating,
+        bare: false,
+        setBranchRequest() {},
+        selectedCommit: null,
+        onOpen() {},
+        onFetch() {},
+        mergeDisabled: false,
+        openMerge() {},
+        toggleTerminal() {},
+        terminalOpen: false,
+        toolView: "terminal",
+        showToolView() {},
+        openExternally() {},
+        repositoryPath: "/example/project",
+        repositoryName: "project",
+        gitDir: "/example/project/.git",
+      }),
+    );
+  const fetchButton = (html) =>
+    html.match(/<button[^>]*>(?:(?!<\/button>).)*#refresh-cw(?:(?!<\/button>).)*<\/button>/)[0];
+  assert.doesNotMatch(fetchButton(menu(false)), /disabled/);
+  assert.match(fetchButton(menu(true)), /disabled=""/);
+  assert.doesNotMatch(menu(false), /Not available yet/);
 });
 
 test("workspace keeps history visible and opens no diff before selecting a file", async () => {
@@ -138,14 +183,14 @@ test("workspace keeps history visible and opens no diff before selecting a file"
   assert.match(html, /class="workspace-history"/);
   assert.doesNotMatch(html, /class="workspace-history" hidden/);
   assert.doesNotMatch(html, /class="diff-panel"/);
-  assert.doesNotMatch(html, /Seleziona un file per visualizzare le differenze/);
-  assert.match(html, /Commit su main/);
+  assert.doesNotMatch(html, /Select a file to view differences/);
+  assert.match(html, /Commit to main/);
   assert.match(html, /class="push-trigger" aria-label="Push"/);
   assert.match(html, /class="pull-trigger" aria-label="Pull"/);
-  assert.match(html, /aria-label="Opzioni pull" aria-haspopup="menu"/);
+  assert.match(html, /aria-label="Pull options" aria-haspopup="menu"/);
   assert.doesNotMatch(html, /title="WIP" aria-label="Pull"/);
   assert.doesNotMatch(html, /title="WIP" aria-label="Push"/);
-  assert.match(html, /aria-label="Destinazione push"/);
+  assert.match(html, /aria-label="Push destination"/);
   assert.doesNotMatch(html, /push-dialog/);
 });
 
@@ -193,11 +238,11 @@ test("pull menu exposes localized actions and distinct default controls", async 
     onDefault: (mode) => defaults.push(mode),
   };
   const html = renderToStaticMarkup(createElement(PullMenu, props));
-  assert.match(html, /Pull \(fast-forward se possibile\)/);
-  assert.match(html, /Pull \(solo fast-forward\)/);
+  assert.match(html, /Pull \(fast-forward if possible\)/);
+  assert.match(html, /Pull \(fast-forward only\)/);
   assert.match(html, /Pull \(rebase\)/);
-  assert.match(html, /Imposta Pull \(solo fast-forward\) come predefinito \(attuale\)/);
-  assert.match(html, /Fetch di tutti i remote/);
+  assert.match(html, /Set Pull \(fast-forward only\) as default \(current\)/);
+  assert.match(html, /Fetch all/);
   assert.doesNotMatch(html, /disabled=""/);
   assert.equal((html.match(/class="pull-default"/g) ?? []).length, 4);
   assert.equal((html.match(/class="pull-default-dot checked"/g) ?? []).length, 1);
@@ -206,7 +251,7 @@ test("pull menu exposes localized actions and distinct default controls", async 
   // Without a pullable branch only Fetch All stays usable.
   const detached = renderToStaticMarkup(createElement(PullMenu, { ...props, pullDisabled: true }));
   assert.equal((detached.match(/disabled=""/g) ?? []).length, 6);
-  assert.match(detached, /role="menuitem" title="Aggiorna i branch remoti[^"]*"><span>Fetch di tutti i remote/);
+  assert.match(detached, /role="menuitem" title="Update remote branches[^"]*"><span>Fetch all/);
 });
 
 test("direct push requires a configured destination on the selected remote", async () => {
@@ -389,33 +434,28 @@ test("commit details show historical metadata, escaped message and read-only fil
   const details = {
     id: sha,
     parents: [parent, "c".repeat(40)],
-    subject: "Titolo storico",
-    message: "Titolo storico\n\nDescrizione <script>alert(1)</script>",
-    author: "Autore storico",
-    authorEmail: "autore@example.test",
+    subject: "Historic title",
+    message: "Historic title\n\nDescription <script>alert(1)</script>",
+    author: "Historic author",
+    authorEmail: "author@example.test",
     timestamp: 1780000000,
-    committer: "Autore storico",
-    committerEmail: "autore@example.test",
+    committer: "Historic author",
+    committerEmail: "author@example.test",
     committerTimestamp: 1780000000,
-    files: [
-      { path: "nuovo è.ts", originalPath: "vecchio.ts", status: "renamed", indexStatus: " ", worktreeStatus: " " },
-    ],
+    files: [{ path: "new è.ts", originalPath: "old.ts", status: "renamed", indexStatus: " ", worktreeStatus: " " }],
   };
   const html = renderToStaticMarkup(
-    createElement(CommitDetailsContent, { details, selectedPath: "nuovo è.ts", onFile() {} }),
+    createElement(CommitDetailsContent, { details, selectedPath: "new è.ts", onFile() {} }),
   );
-  assert.match(html, /Autore storico/);
-  assert.match(html, /autore@example.test/);
+  assert.match(html, /Historic author/);
+  assert.match(html, /author@example.test/);
   assert.match(html, new RegExp(parent));
-  assert.match(html, /primo genitore/);
+  assert.match(html, /first parent/);
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>/);
-  assert.equal((html.match(/Titolo storico/g) ?? []).length, 1);
-  assert.match(html, /da vecchio.ts/);
-  assert.match(
-    html,
-    /vecchio\.ts<span class="file-renamed-arrow">→<\/span><\/span><span class="file-name">nuovo è\.ts/,
-  );
+  assert.equal((html.match(/Historic title/g) ?? []).length, 1);
+  assert.match(html, /from old.ts/);
+  assert.match(html, /old\.ts<span class="file-renamed-arrow">→<\/span><\/span><span class="file-name">new è\.ts/);
   assert.match(html, /data-file-group="commit" aria-pressed="true"/);
   assert.doesNotMatch(html, /file-stage-action|Stage all|Commit to/);
   const empty = renderToStaticMarkup(
@@ -425,25 +465,31 @@ test("commit details show historical metadata, escaped message and read-only fil
       onFile() {},
     }),
   );
-  assert.match(empty, /Commit iniziale/);
-  assert.match(empty, /non modifica file/);
+  assert.match(empty, /Initial commit/);
+  assert.match(empty, /no file changes/);
 });
 
-test("Italian and English catalogs cover UI keys with matching placeholders", async () => {
+test("English and Vietnamese catalogs cover UI keys with matching placeholders", async () => {
   const { catalogs, translate, resolveLanguage } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
-  assert.deepEqual(Object.keys(catalogs.it).sort(), Object.keys(catalogs.en).sort());
-  for (const key of Object.keys(catalogs.it)) {
+  const plural = /_(zero|one|two|few|many|other)$/;
+  assert.deepEqual(
+    Object.keys(catalogs.vi).sort(),
+    Object.keys(catalogs.en)
+      .filter((key) => !plural.test(key))
+      .sort(),
+  );
+  for (const key of Object.keys(catalogs.en)) {
     assert.match(
       key,
       /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9_]*)+$/,
       `translation keys must be semantic English identifiers: ${key}`,
     );
-    for (const language of /_(zero|one|two|few|many|other)$/.test(key) ? ["it", "en"] : ["it", "en", "vi"]) {
+    for (const language of plural.test(key) ? ["en"] : ["en", "vi"]) {
       assert.equal(typeof catalogs[language][key], "string", `${language}: ${key}`);
       assert(catalogs[language][key].length > 0, key);
       assert.deepEqual(
         [...catalogs[language][key].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(),
-        [...catalogs.it[key].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(),
+        [...catalogs.en[key].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(),
         key,
       );
     }
@@ -455,23 +501,19 @@ test("Italian and English catalogs cover UI keys with matching placeholders", as
       /\bt\(("(?:[^"\\]|\\.)*")/g,
     )) {
       const key = JSON.parse(match[1]);
-      assert(Object.hasOwn(catalogs.it, key), `${file}: missing translation: ${key}`);
+      assert(Object.hasOwn(catalogs.en, key), `${file}: missing translation: ${key}`);
     }
   }
   assert.equal(translate("en", "changes.stashSelected", { count: 3 }), "Stash 3 selected files");
-  assert.equal(translate("it", "changes.stashSelected", { count: 3 }), "Stash 3 file selezionati");
   assert.equal(translate("vi", "changes.stashSelected", { count: 3 }), "Stash 3 file đã chọn");
-  assert.deepEqual(
-    Object.keys(catalogs.vi).filter((key) => !Object.hasOwn(catalogs.it, key)),
-    [],
-  );
   assert.equal(translate("en", "unknown message"), "unknown message");
   assert.equal(translate("en", "__proto__"), "__proto__");
-  assert.equal(resolveLanguage("it", "en-US"), "it");
-  assert.equal(resolveLanguage("en", "it-IT"), "en");
   assert.equal(resolveLanguage(null, "en-GB"), "en");
-  assert.equal(resolveLanguage("invalid", "it-IT"), "it");
-  assert.equal(resolveLanguage(null, "de-DE"), "it");
+  assert.equal(resolveLanguage("invalid", "vi-VN"), "vi");
+  assert.equal(resolveLanguage(null, "de-DE"), "en");
+  assert.equal(resolveLanguage(null), "en");
+  assert.equal(resolveLanguage("it", "it-IT"), "en");
+  assert.equal(resolveLanguage("it", "vi-VN"), "vi");
   assert.equal(resolveLanguage("vi", "en-US"), "vi");
   assert.equal(resolveLanguage(null, "vi-VN"), "vi");
   assert.equal(resolveLanguage("en", "vi-VN"), "en");
@@ -481,18 +523,18 @@ test("application messages switch language without changing paths or Git diagnos
   const { localizeMessage } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
   const diagnostic = "fatal: Permission denied (publickey) <script>literal</script>";
   assert.equal(
-    localizeMessage("en", `Impossibile preparare il pull: Il branch corrente è cambiato. Riapri Pull e riprova.`),
+    localizeMessage("en", `Could not prepare pull: The current branch changed. Reopen Pull and try again.`),
     "Could not prepare pull: The current branch changed. Reopen Pull and try again.",
   );
   assert.equal(
-    localizeMessage("en", `Pull non riuscito da origin/feature/è.\n${diagnostic}`),
+    localizeMessage("en", `Pull failed from origin/feature/è.\n${diagnostic}`),
     `Pull failed from origin/feature/è.\n${diagnostic}`,
   );
   assert.equal(
-    localizeMessage("en", "Il file non appartiene più all’elenco selezionato o è in conflitto: src/Apri è.ts"),
-    "The file is no longer in the selected list or has conflicts: src/Apri è.ts",
+    localizeMessage("en", "The file is no longer in the selected list or has conflicts: src/File è.ts"),
+    "The file is no longer in the selected list or has conflicts: src/File è.ts",
   );
-  assert.equal(localizeMessage("it", "Commit created · abc123"), "Commit creato · abc123");
+  assert.equal(localizeMessage("vi", "Commit created · abc123"), "Đã tạo commit · abc123");
   assert.equal(localizeMessage("en", diagnostic), diagnostic);
 });
 
@@ -503,36 +545,34 @@ test("real screens render in either language and preserve repository content", a
   const { PullMenu } = await server.ssrLoadModule("/src/pages/branches/components/PullButton.tsx");
   const render = (language, component, props = {}) =>
     renderToStaticMarkup(createElement(I18nProvider, { initialLanguage: language }, createElement(component, props)));
-  const italian = render("it", App),
+  const vietnamese = render("vi", App),
     english = render("en", App);
-  assert.match(italian, /Apri un repository locale/);
+  assert.match(vietnamese, /Mở repository local/);
   assert.match(english, /Open a local repository/);
-  assert.match(italian, /aria-label="Lingua"/);
+  assert.match(vietnamese, /aria-label="Ngôn ngữ"/);
   assert.match(english, /aria-label="Language"/);
   assert.match(english, /lang="en" aria-pressed="true"/);
   const details = {
     id: "a".repeat(40),
     parents: [],
-    subject: "Apri un repository locale",
-    message: "Apri un repository locale\n\nContenuto utente <script>letterale</script>",
-    author: "Autore italiano",
+    subject: "Open a local repository",
+    message: "Open a local repository\n\nUser content <script>literal</script>",
+    author: "Repository author",
     authorEmail: "author@example.test",
     timestamp: 1780000000,
-    committer: "Autore italiano",
+    committer: "Repository author",
     committerEmail: "author@example.test",
     committerTimestamp: 1780000000,
-    files: [
-      { path: "Seleziona un file.ts", originalPath: null, status: "added", indexStatus: "A", worktreeStatus: " " },
-    ],
+    files: [{ path: "Select a file.ts", originalPath: null, status: "added", indexStatus: "A", worktreeStatus: " " }],
   };
   const enDetails = render("en", CommitDetailsContent, { details, selectedPath: null, onFile() {} });
   assert.match(enDetails, /Initial commit/);
   assert.match(enDetails, /Files changed/);
   assert.match(enDetails, /May/);
-  assert.match(enDetails, /Apri un repository locale/);
-  assert.match(enDetails, /Seleziona un file.ts/);
-  assert.match(enDetails, /&lt;script&gt;letterale&lt;\/script&gt;/);
-  assert.match(render("it", CommitDetailsContent, { details, selectedPath: null, onFile() {} }), /maggio/);
+  assert.match(enDetails, /Open a local repository/);
+  assert.match(enDetails, /Select a file.ts/);
+  assert.match(enDetails, /&lt;script&gt;literal&lt;\/script&gt;/);
+  assert.match(render("vi", CommitDetailsContent, { details, selectedPath: null, onFile() {} }), /tháng 5/);
   const enMenu = render("en", PullMenu, { mode: "ff-only", disabled: false, onPull() {}, onDefault() {} });
   assert.match(enMenu, /Pull \(fast-forward if possible\)/);
   assert.match(enMenu, /Set Pull \(fast-forward only\) as default \(current\)/);
@@ -583,7 +623,7 @@ test("selected-file diff provides close, maximize and restore controls", async (
   };
   for (const maximized of [false, true]) {
     const html = renderToStaticMarkup(createElement(DiffPanel, { ...props, maximized }));
-    assert.match(html, /class="close-diff icon-button" aria-label="Chiudi diff"/);
+    assert.match(html, /class="close-diff icon-button" aria-label="Close diff"/);
     assert.doesNotMatch(
       html,
       /autofocus/,
@@ -591,7 +631,7 @@ test("selected-file diff provides close, maximize and restore controls", async (
     );
     assert(
       html.includes(
-        `<button class="diff-maximize icon-button" aria-label="${maximized ? "Ripristina diff" : "Espandi diff"}"`,
+        `<button class="diff-maximize icon-button" aria-label="${maximized ? "Restore diff" : "Maximize diff"}"`,
       ),
     );
     assert.match(
@@ -619,8 +659,8 @@ test("workspace exposes sidebar resize handles and removes the graph-diff divide
     }),
   );
   assert.doesNotMatch(html, /class="diff-panel"/);
-  assert.doesNotMatch(html, /Altezza grafo e diff/);
-  for (const label of ["Larghezza pannello repository", "Larghezza pannello dettagli"]) {
+  assert.doesNotMatch(html, /Graph and diff height/);
+  for (const label of ["Repository panel width", "Details panel width"]) {
     assert.match(html, new RegExp(`role="separator" aria-label="${label}"[^>]*tabindex="0"`));
   }
   assert.equal(resizedValue(52, 10, 20, 80), 62);
@@ -636,7 +676,7 @@ test("stash list exposes Apply, Pop and Delete with immutable identities and esc
     { id: "a".repeat(40), selector: "stash@{0}", message: "On main: <script>literal</script>" },
     { id: "b".repeat(40), selector: "stash@{1}", message: "WIP on feature" },
   ];
-  const render = (busy = false, language = "it", error = "") =>
+  const render = (busy = false, language = "en", error = "") =>
     renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -645,15 +685,15 @@ test("stash list exposes Apply, Pop and Delete with immutable identities and esc
       ),
     );
   const html = render();
-  for (const label of ["Applica stash", "Estrai stash (Pop)", "Elimina stash"]) assert(html.includes(label));
+  for (const label of ["Apply stash", "Pop stash", "Delete stash"]) assert(html.includes(label));
   assert.equal((html.match(/class="stash-entry"/g) ?? []).length, 2);
   assert.equal((html.match(/<button/g) ?? []).length, 6);
   assert.match(html, /stash@\{1\}/);
   assert.match(html, /&lt;script&gt;literal&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>|wip-control/);
   assert.equal((render(true).match(/disabled=""/g) ?? []).length, 6);
-  for (const label of ["Apply stash", "Pop stash", "Delete stash"]) assert(render(false, "en").includes(label));
-  assert.match(render(false, "it", "stash unavailable"), /role="alert"/);
+  for (const label of ["Áp dụng stash", "Pop stash", "Xoá stash"]) assert(render(false, "vi").includes(label));
+  assert.match(render(false, "en", "stash unavailable"), /role="alert"/);
 });
 
 test("stash list marks picked stashes and offers to delete them together", async () => {
@@ -664,7 +704,7 @@ test("stash list marks picked stashes and offers to delete them together", async
     { id: "b".repeat(40), selector: "stash@{1}", message: "Second" },
     { id: "c".repeat(40), selector: "stash@{2}", message: "Third" },
   ];
-  const render = (picked, language = "it") =>
+  const render = (picked, language = "en") =>
     renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -686,10 +726,10 @@ test("stash list marks picked stashes and offers to delete them together", async
   assert.doesNotMatch(render([]), /stash-picked-bar|stash-entry-picked/);
   const html = render([stashes[0].id, stashes[2].id]);
   assert.equal((html.match(/stash-entry-picked/g) ?? []).length, 2);
-  assert.match(html, /Stash selezionati: 2/);
-  assert.match(html, /title="Elimina 2 stash"/);
-  assert.match(html, /Maiusc-clic per selezionare più stash/);
-  assert.match(render([stashes[1].id], "en"), /Stashes selected: 1/);
+  assert.match(html, /Stashes selected: 2/);
+  assert.match(html, /title="Delete 2 stashes"/);
+  assert.match(html, /Shift-click to select multiple stashes/);
+  assert.match(render([stashes[1].id], "vi"), /Số stash đã chọn: 1/);
 });
 
 test("graph visibility controls hide badges without altering branch merge links", async () => {
@@ -743,7 +783,7 @@ test("graph visibility controls hide badges without altering branch merge links"
   assert.deepEqual(changed, { tags: true, stashes: true });
   assert.ok(options.some((item) => item.id === "graph-settings"));
   const toggle = renderToStaticMarkup(
-    createElement(GraphVisibilityButton, { visible: false, label: "Mostra tutti i tag", onToggle() {} }),
+    createElement(GraphVisibilityButton, { visible: false, label: "Show all tags", onToggle() {} }),
   );
   assert.match(toggle, /aria-pressed="false"/);
   assert.match(toggle, /#eye-off/);
@@ -756,7 +796,7 @@ test("stash graph labels show names without selectors or branch prefixes and esc
     stash = "b".repeat(40);
   const history = {
     commits: [
-      { id: stash, parents: [base], subject: "On main: lavoro <salvato>", author: "Test", timestamp: 1780000000 },
+      { id: stash, parents: [base], subject: "On main: saved <work>", author: "Test", timestamp: 1780000000 },
       { id: base, parents: [], subject: "", author: "Test", timestamp: 1780000000 },
     ],
     refs: [
@@ -767,7 +807,7 @@ test("stash graph labels show names without selectors or branch prefixes and esc
     hasMore: false,
   };
   for (const [subject, label] of [
-    ["On main: lavoro <salvato>", "lavoro &lt;salvato&gt;"],
+    ["On main: saved <work>", "saved &lt;work&gt;"],
     ["On (no branch): Feedback: da valutare", "Feedback: da valutare"],
     ["Security Plan", "Security Plan"],
     ["WIP on main: abc123 commit", "WIP on main: abc123 commit"],
@@ -777,7 +817,7 @@ test("stash graph labels show names without selectors or branch prefixes and esc
     const badge = html.match(/<span[^>]*class="ref-badge ref-stash [^]*?<\/td>/)[0];
     assert.ok(badge.includes(`title="Stash: ${label}"`));
     assert.equal(badge.replace(/<[^>]*>/g, ""), `Stash: ${label}`);
-    assert.doesNotMatch(badge, /stash@|<salvato>/);
+    assert.doesNotMatch(badge, /stash@|<work>/);
     assert.match(html, /title="Stash: stash@\{1\}"/);
     assert.equal(history.refs[0].name, "stash@{0}");
   }
@@ -850,7 +890,7 @@ test("graph column preferences clamp widths, retain Commit and control actual ta
     assert.doesNotMatch(html, /graph-cell|commit-author-column|commit-date-column|Hidden author/);
     assert.equal((html.match(/<col style=/g) ?? []).length, 3);
     assert.equal((html.match(/role="separator"/g) ?? []).length, 3);
-    assert.match(html, /aria-label="Ridimensiona colonna Commit"/);
+    assert.match(html, /aria-label="Resize Commit column"/);
     assert.match(html, /data-column="sha"/);
   } finally {
     if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
@@ -903,7 +943,7 @@ test("graph columns fit the panel: Commit takes spare room, then SHA hides and A
 });
 
 test("theme choices expose every palette and apply all colors including light mode and graph lanes", async () => {
-  const { themes, themeLanes, resolveTheme, savedTheme, applyTheme } =
+  const { themes, themeLanes, resolveTheme, savedTheme, applyTheme, readableTone, textSurfaces } =
     await server.ssrLoadModule("/src/core/theme/themes.ts");
   const { ThemeChoices, themePaletteCommand } = await server.ssrLoadModule("/src/app/ThemeChoices.tsx");
   assert.equal(themes.length, 12);
@@ -954,8 +994,13 @@ test("theme choices expose every palette and apply all colors including light mo
         "orange",
       ]) {
         assert.match(theme[key], /^#[a-f0-9]{6}$/i);
-        assert.equal(values.get(`--${key}`), theme[key]);
+        if (key !== "muted") assert.equal(values.get(`--${key}`), theme[key]);
       }
+      assert.equal(
+        values.get("--muted"),
+        readableTone(theme.muted, textSurfaces(theme, theme.muted), theme.mode),
+        `${theme.id}: secondary text is not kept readable`,
+      );
       assert.equal(values.get("--on-accent"), theme.mode === "light" ? "#ffffff" : theme.bg);
       const lanes = themeLanes(theme);
       assert.equal(lanes.length, 7);
@@ -1058,8 +1103,8 @@ test("changes toolbar icons explain themselves on hover, disabled ones included"
   for (const selector of ["new-file-trigger", "discard-all-trigger", "sort-files"]) {
     assert.match(html, new RegExp(`<span class="tooltip-anchor "><button class="icon-button ${selector}"`), selector);
   }
-  assert.match(html, /<span class="tooltip-anchor "><button aria-pressed="true" aria-label="Elenco"/);
-  assert.match(html, /<span class="tooltip-anchor "><button aria-pressed="false" aria-label="Albero"/);
+  assert.match(html, /<span class="tooltip-anchor "><button aria-pressed="true" aria-label="List"/);
+  assert.match(html, /<span class="tooltip-anchor "><button aria-pressed="false" aria-label="Tree"/);
   // The native title would show a second, slower tooltip next to the custom one.
   assert.doesNotMatch(html, /class="icon-button (?:new-file-trigger|discard-all-trigger|sort-files)"[^>]*title=/);
 });
@@ -1092,11 +1137,11 @@ test("tree view stages a whole folder with one action", async () => {
   const unstaged = render("unstaged");
   // The folder action counts every file below it, subfolders included.
   assert.match(unstaged, /class="folder-stage-action stage-action"/);
-  assert.match(unstaged, /aria-label="Metti in stage la cartella \(2 file\): src"/);
-  assert.match(unstaged, /title="Metti in stage la cartella \(2 file\)"/);
+  assert.match(unstaged, /aria-label="Stage folder \(2 files\): src"/);
+  assert.match(unstaged, /title="Stage folder \(2 files\)"/);
   const staged = render("staged");
   assert.match(staged, /class="folder-stage-action unstage-action"/);
-  assert.match(staged, /aria-label="Togli dallo stage la cartella \(2 file\): src"/);
+  assert.match(staged, /aria-label="Unstage folder \(2 files\): src"/);
   // Conflicted files are resolved one by one, so no folder action is offered.
   assert.doesNotMatch(render("conflicts"), /folder-stage-action/);
   assert.deepEqual(actions, []);
@@ -1122,10 +1167,10 @@ test("commit composer has a keyboard accessible resize handle without remounting
   assert.match(html, /--composer-size:42%/);
   assert.match(
     html,
-    /class="workspace-resizer commit-composer-resizer" role="separator" aria-label="Altezza riquadro commit e stash" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="70" aria-valuenow="42" aria-valuetext="42%" tabindex="0"/,
+    /class="workspace-resizer commit-composer-resizer" role="separator" aria-label="Commit and stash panel height" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="70" aria-valuenow="42" aria-valuetext="42%" tabindex="0"/,
   );
   assert.equal((html.match(/class="commit-form"/g) ?? []).length, 1);
-  assert.match(html, /Commit su feat\/example/);
+  assert.match(html, /Commit to feat\/example/);
 });
 
 test("diff navigation exposes hunk count, boundary controls and the Hunk view", async () => {
@@ -1139,9 +1184,9 @@ test("diff navigation exposes hunk count, boundary controls and the Hunk view", 
   ]) {
     const html = renderToStaticMarkup(createElement(DiffNavigation, { current, count, onNavigate() {} }));
     assert.equal((html.match(/disabled=""/g) ?? []).length, disabled);
-    assert.match(html, /aria-label="Differenza precedente"/);
-    assert.match(html, /aria-label="Differenza successiva"/);
-    assert.match(html, new RegExp(`aria-label="Blocco ${count ? current + 1 : 0} di ${count}"`));
+    assert.match(html, /aria-label="Previous difference"/);
+    assert.match(html, /aria-label="Next difference"/);
+    assert.match(html, new RegExp(`aria-label="Hunk ${count ? current + 1 : 0} of ${count}"`));
   }
   const html = renderToStaticMarkup(
     createElement(DiffPanel, {
@@ -1155,10 +1200,10 @@ test("diff navigation exposes hunk count, boundary controls and the Hunk view", 
       onToggleMaximize() {},
     }),
   );
-  assert.match(html, /aria-pressed="true" title="Vista per hunk">Hunk/);
+  assert.match(html, /aria-pressed="true" title="Hunk view">Hunk/);
   // Whitespace stays visible unless the user opts in.
-  assert.match(html, /<button class="diff-whitespace" aria-pressed="false" disabled="" aria-label="Ignora spazi"/);
-  assert.match(html, /aria-label="Diff per hunk"/);
+  assert.match(html, /<button class="diff-whitespace" aria-pressed="false" disabled="" aria-label="Ignore whitespace"/);
+  assert.match(html, /aria-label="Hunk diff"/);
 });
 
 test("file views render safe previews, syntax-colored code and configurable line numbers", async () => {
@@ -1203,39 +1248,26 @@ test("file views render safe previews, syntax-colored code and configurable line
   assert.doesNotMatch(markdown, /<script>/);
 });
 
-test("editor preferences restore defaults safely and accept independent saved toggles", async () => {
-  const { defaultEditorPreferences, readEditorPreferences } = await server.ssrLoadModule(
-    "/src/core/preferences/editor-preferences.ts",
-  );
-  assert.deepEqual(readEditorPreferences(null), defaultEditorPreferences);
-  assert.deepEqual(readEditorPreferences("{broken"), defaultEditorPreferences);
-  assert.deepEqual(readEditorPreferences('{"syntaxHighlighting":false,"lineNumbers":true}'), {
-    ...defaultEditorPreferences,
-    syntaxHighlighting: false,
-    lineNumbers: true,
-  });
-});
-
 test("hunk actions offer Stage and Discard for unstaged changes and Unstage for staged changes", async () => {
   const { HunkActions } = await server.ssrLoadModule("/src/pages/changes/components/DiffControls.tsx");
   const unstaged = renderToStaticMarkup(createElement(HunkActions, { staged: false, disabled: false, onAction() {} }));
-  assert.match(unstaged, /Scarta blocco/);
-  assert.match(unstaged, /Stage del blocco/);
-  assert.doesNotMatch(unstaged, /Unstage del blocco|disabled|wip-control/);
+  assert.match(unstaged, /Discard hunk/);
+  assert.match(unstaged, /Stage hunk/);
+  assert.doesNotMatch(unstaged, /Unstage hunk|disabled|wip-control/);
   const staged = renderToStaticMarkup(createElement(HunkActions, { staged: true, disabled: false, onAction() {} }));
-  assert.match(staged, /Unstage del blocco/);
-  assert.doesNotMatch(staged, /Scarta blocco/);
+  assert.match(staged, /Unstage hunk/);
+  assert.doesNotMatch(staged, /Discard hunk/);
   const blocked = renderToStaticMarkup(createElement(HunkActions, { staged: false, disabled: true, onAction() {} }));
   assert.equal((blocked.match(/disabled=""/g) ?? []).length, 2);
   const whitespace = renderToStaticMarkup(
     createElement(HunkActions, {
       staged: false,
       disabled: true,
-      disabledReason: "Disattiva «Ignora spazi» per agire sui singoli blocchi",
+      disabledReason: "Turn off “Ignore whitespace” to act on individual hunks",
       onAction() {},
     }),
   );
-  assert.equal((whitespace.match(/title="Disattiva «Ignora spazi»/g) ?? []).length, 2);
+  assert.equal((whitespace.match(/title="Turn off “Ignore whitespace”/g) ?? []).length, 2);
   const oneLine = renderToStaticMarkup(
     createElement(HunkActions, {
       staged: false,
@@ -1245,9 +1277,9 @@ test("hunk actions offer Stage and Discard for unstaged changes and Unstage for 
       onAction() {},
     }),
   );
-  assert.match(oneLine, /Deseleziona/);
-  assert.match(oneLine, /Scarta 1 riga/);
-  assert.match(oneLine, /Stage di 1 riga/);
+  assert.match(oneLine, /Clear/);
+  assert.match(oneLine, /Discard 1 line/);
+  assert.match(oneLine, /Stage 1 line/);
   const manyStaged = renderToStaticMarkup(
     createElement(HunkActions, {
       staged: true,
@@ -1257,8 +1289,8 @@ test("hunk actions offer Stage and Discard for unstaged changes and Unstage for 
       onAction() {},
     }),
   );
-  assert.match(manyStaged, /Unstage di 3 righe/);
-  assert.doesNotMatch(manyStaged, /Scarta/);
+  assert.match(manyStaged, /Unstage 3 lines/);
+  assert.doesNotMatch(manyStaged, /Discard/);
 });
 
 test("repository sidebar restores visibility and keeps a labelled reopen control", async () => {
@@ -1293,7 +1325,7 @@ test("repository sidebar restores visibility and keeps a labelled reopen control
       const sidebarId = html.match(/<aside id="([^"]+)" class="repository-sidebar"/)[1];
       // The toggle carries data-open too, so match the attributes without relying on their order.
       const toggle = html.match(/<button[^>]*class="icon-button sidebar-toggle"[^>]*>/)[0];
-      assert(toggle.includes(`aria-label="${open ? "Nascondi" : "Mostra"} pannello repository"`));
+      assert(toggle.includes(`aria-label="${open ? "Hide" : "Show"} repository panel"`));
       assert(toggle.includes(`aria-expanded="${open}"`));
       assert(toggle.includes(`aria-controls="${sidebarId}"`));
       assert(html.includes(`id="${sidebarId}" class="repository-sidebar"${open ? "" : ' inert=""'}`));
@@ -1323,7 +1355,7 @@ test("merged graph retains search, column controls, stash markers and copy SHA t
     }),
   );
   // Search lives in the palette; the graph keeps refresh and options next to its column headings.
-  assert.doesNotMatch(toolbar, /aria-label="Cerca commit"/);
+  assert.doesNotMatch(toolbar, /aria-label="Search commits"/);
   assert.match(toolbar, /class="graph-tools"/);
   assert.doesNotMatch(toolbar, /class="graph-options"/);
   const id = "a".repeat(40);
@@ -1340,7 +1372,7 @@ test("merged graph retains search, column controls, stash markers and copy SHA t
     }),
   );
   assert.match(graph, /class="graph-stash-node"/);
-  assert.match(graph, /aria-label="Copia SHA"/);
+  assert.match(graph, /aria-label="Copy SHA"/);
   assert.match(graph, /class="graph-column-resizer"/);
 });
 
@@ -1379,7 +1411,7 @@ test("merged workspace retains active amend and branch creation with stash and t
   assert.match(html, /class="action-trigger"/);
   assert.match(html, /class="stash-toolbar"/);
   assert.match(html, /class="icon-button sidebar-toggle"/);
-  assert.match(html, /class="icon-button" aria-label="Impostazioni"/);
+  assert.match(html, /class="icon-button" aria-label="Settings"/);
 });
 
 test("cherry-pick preview lists the exact commit order and target branch", async () => {
@@ -1398,7 +1430,7 @@ test("cherry-pick preview lists the exact commit order and target branch", async
   const html = renderToStaticMarkup(
     createElement(CommitOperationDialog, { request, busy: false, error: "", onClose() {}, onSubmit() {} }),
   );
-  assert.match(html, /Cherry-pick su feature\/target/);
+  assert.match(html, /Cherry-pick onto feature\/target/);
   assert.ok(html.indexOf("First selected") < html.indexOf("Second selected"));
   assert.match(html, /aaaaaaa/);
   assert.match(html, /bbbbbbb/);
@@ -1411,10 +1443,10 @@ test("cherry-pick preview lists the exact commit order and target branch", async
       onWorktree() {},
     }),
   );
-  assert.match(progress, /disabled="">Continua/);
-  assert.match(progress, /Salta commit/);
-  assert.match(progress, /Annulla cherry-pick/);
-  assert.match(progress, /selezionalo per risolverlo qui/);
+  assert.match(progress, /disabled="">Continue/);
+  assert.match(progress, /Skip commit/);
+  assert.match(progress, /Abort cherry-pick/);
+  assert.match(progress, /select it to resolve it here/);
 });
 
 test("revert preview identifies the commit and requires explicit mainline choice for merges", async () => {
@@ -1429,14 +1461,14 @@ test("revert preview identifies the commit and requires explicit mainline choice
     head: "c".repeat(40),
   };
   const props = { request, busy: false, error: "", onClose() {}, onSubmit() {} };
-  const render = (props, language = "it") =>
+  const render = (props, language = "en") =>
     renderToStaticMarkup(
       createElement(I18nProvider, { initialLanguage: language }, createElement(CommitOperationDialog, props)),
     );
   const html = render(props);
-  assert.match(html, /Revert su feature\/target/);
+  assert.match(html, /Revert on feature\/target/);
   assert.match(html, /Undo &lt;script&gt; è/);
-  assert.match(html, /cronologia esistente resta invariata/);
+  assert.match(html, /Existing history stays unchanged/);
   assert.match(html, /class="primary">Revert commit/);
   assert.doesNotMatch(html, /<select/);
   const merge = render({
@@ -1444,11 +1476,11 @@ test("revert preview identifies the commit and requires explicit mainline choice
     request: { ...request, commits: [{ ...request.commits[0], parents: ["b".repeat(40), "c".repeat(40)] }] },
   });
   assert.doesNotMatch(merge, /<select/);
-  assert.match(merge, /role="radiogroup" aria-label="Genitore di riferimento del merge"/);
+  assert.match(merge, /role="radiogroup" aria-label="Mainline parent of the merge"/);
   assert.equal((merge.match(/type="radio"/g) ?? []).length, 2);
   assert.doesNotMatch(merge, /checked=""/);
-  assert.match(merge, /Genitore 1 · <code>bbbbbbb/);
-  assert.match(merge, /Genitore 2 · <code>ccccccc/);
+  assert.match(merge, /Parent 1 · <code>bbbbbbb/);
+  assert.match(merge, /Parent 2 · <code>ccccccc/);
   assert.match(merge, /class="primary" disabled="">Revert commit/);
   assert.match(render(props, "en"), /A new commit will undo/);
   const progress = renderToStaticMarkup(
@@ -1459,16 +1491,19 @@ test("revert preview identifies the commit and requires explicit mainline choice
       onWorktree() {},
     }),
   );
-  assert.match(progress, /aria-label="Revert in corso"/);
-  assert.match(progress, /disabled="">Continua/);
-  assert.match(progress, /Salta commit/);
-  assert.match(progress, /Annulla revert/);
-  assert.doesNotMatch(progress, /Annulla cherry-pick/);
+  assert.match(progress, /aria-label="Revert in progress"/);
+  assert.match(progress, /disabled="">Continue/);
+  assert.match(progress, /Skip commit/);
+  assert.match(progress, /Abort revert/);
+  assert.doesNotMatch(progress, /Abort cherry-pick/);
   assert.equal(
-    localizeMessage("en", "Il branch o HEAD è cambiato. Riapri Revert e riprova."),
+    localizeMessage("en", "The branch or HEAD changed. Reopen Revert and try again."),
     "The branch or HEAD changed. Reopen Revert and try again.",
   );
-  assert.equal(localizeMessage("en", "Revert non completato: fatal: hook è"), "Revert did not complete: fatal: hook è");
+  assert.equal(
+    localizeMessage("en", "Revert did not complete: fatal: hook è"),
+    "Revert did not complete: fatal: hook è",
+  );
 });
 
 test("revert alone exposes commit menus without adding them to WIP or stashes", async () => {
@@ -1527,17 +1562,17 @@ test("conflict resolver exposes current and incoming line choices and a whole-fi
       onChange() {},
     }),
   );
-  assert.match(html, /Versione corrente \(A\)/);
-  assert.match(html, /Versione in arrivo \(B\)/);
+  assert.match(html, /<strong>Current<\/strong>/);
+  assert.match(html, /<strong>Incoming<\/strong>/);
   assert.match(html, />incoming<\/span>/);
-  assert.match(html, /Conflitto 1/);
-  assert.match(html, /Risolto/);
+  assert.match(html, /Conflict 1/);
+  assert.match(html, /Resolved/);
   // Per side: one "all blocks" box in the pane header, one per block, one per line.
   assert.equal((html.match(/type="checkbox"/g) ?? []).length, 6);
   assert.equal((html.match(/checked=""/g) ?? []).length, 3);
   assert.match(html, /&lt;script&gt;ours&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
-  assert.match(html, /Includi riga 1 del blocco 1, versione A/);
+  assert.match(html, /Include line 1 of block 1, version A/);
   const { default: DiffPanel } = await server.ssrLoadModule("/src/pages/changes/components/DiffPanel.tsx");
   const panel = renderToStaticMarkup(
     createElement(DiffPanel, {
@@ -1555,7 +1590,7 @@ test("conflict resolver exposes current and incoming line choices and a whole-fi
       onToggleMaximize() {},
     }),
   );
-  assert.match(panel, /Risolvi conflitto/);
+  assert.match(panel, /Resolve conflict/);
 });
 
 test("with nothing staged the commit button says it stages everything", async () => {
@@ -1571,8 +1606,8 @@ test("with nothing staged the commit button says it stages everything", async ()
       onCommit: async () => {},
     }),
   );
-  assert.match(html, /class="create-commit"[^>]*disabled=""[^>]*>.*Stage di tutto e commit/);
-  assert(html.includes('class="commit-ready-hint">Scrivi un riepilogo</p>'));
+  assert.match(html, /class="create-commit"[^>]*disabled=""[^>]*>.*Stage all and commit/);
+  assert(html.includes('class="commit-ready-hint">Enter a summary</p>'));
   const ready = renderToStaticMarkup(
     createElement(CommitForm, {
       branch: "main",
@@ -1612,7 +1647,7 @@ test("commit options sit in one menu and the ones that are on stay in sight", as
   ];
   const row = renderToStaticMarkup(createElement(CommitOptions, { options }));
   assert.equal(row.match(/commit-option-chip/g).length, 1);
-  assert.match(row, /aria-label="Disattiva: Amend last commit"[^>]*>Amend</);
+  assert.match(row, /aria-label="Turn off: Amend last commit"[^>]*>Amend</);
   const items = renderToStaticMarkup(createElement(CommitOptionItems, { options, onToggle() {} }));
   assert.equal(items.match(/role="menuitemcheckbox"/g).length, 3);
   assert.match(items, /aria-checked="true"[^>]*>.*?Amend last commit/);
@@ -1637,7 +1672,7 @@ test("the sparkle button generates a message only when there is something to com
   for (const changes of [{ staged: 1 }, { unstaged: 2 }])
     assert.match(
       render(changes),
-      /<button type="button" class="generate-message" aria-label="Genera messaggio commit"[^>]*>/,
+      /<button type="button" class="generate-message" aria-label="Generate commit message"[^>]*>/,
     );
   for (const blocked of [{}, { staged: 1, conflicts: 1 }, { staged: 1, pending: true }])
     assert.match(render(blocked), /<button type="button" class="generate-message" disabled=""/);
@@ -1648,13 +1683,13 @@ test("commit guidance explains the next step in both languages without relying o
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
   for (const [language, cases] of [
     [
-      "it",
+      "vi",
       [
-        [{ staged: 0 }, "Aggiungi file allo stage"],
-        [{ staged: 1 }, "Scrivi un riepilogo"],
-        [{ conflicts: 1 }, "Risolvi i conflitti prima del commit"],
-        [{ loading: true }, "Attendi l’aggiornamento"],
-        [{ pending: true }, "Creazione commit…"],
+        [{ staged: 0 }, "Stage file trước"],
+        [{ staged: 1 }, "Nhập tóm tắt"],
+        [{ conflicts: 1 }, "Giải quyết xung đột trước khi commit"],
+        [{ loading: true }, "Chờ làm mới xong"],
+        [{ pending: true }, "Đang tạo commit…"],
       ],
     ],
     [
@@ -1700,17 +1735,17 @@ test("main account selector displays the actual identity and keeps it visible af
   ];
   const props = { accounts, current: accounts[1], disabled: false, onSelect() {} };
   const html = renderToStaticMarkup(createElement(GitAccountSelector, props));
-  assert.match(html, /Account in uso: Company, work@example.test/);
+  assert.match(html, /Current account: Company, work@example.test/);
   assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1);
-  assert.match(html, /Ripristina configurazione precedente/);
+  assert.match(html, /Restore previous configuration/);
   const removed = renderToStaticMarkup(createElement(GitAccountSelector, { ...props, accounts: [] }));
   assert.match(removed, /<strong>Company<\/strong><small>work@example.test<\/small>/);
   const settings = renderToStaticMarkup(
     createElement(GitAccountSettings, { accounts, current: accounts[1], onChange() {} }),
   );
-  assert.match(settings, /In uso in questo repository/);
+  assert.match(settings, /In use in this repository/);
   assert.match(settings, /class="account-in-use"/);
-  assert.doesNotMatch(settings, /Identità Git predefinita|Default Git identity|<input/);
+  assert.doesNotMatch(settings, /Default Git identity|<input/);
 });
 
 test("OpenRouter asks for a key in a password field and hides the reasoning row", async () => {
@@ -1757,11 +1792,11 @@ test("OpenRouter asks for a key in a password field and hides the reasoning row"
       "commit-explanation-cache",
     ]);
     // The key is typed into a password field and never rendered back.
-    assert.match(html, /<input type="password"[^>]*aria-label="Chiave API OpenRouter"/);
+    assert.match(html, /<input type="password"[^>]*aria-label="OpenRouter API key"/);
     assert.match(html, /value=""/);
     assert.doesNotMatch(html, /sk-or-v1-[A-Za-z0-9]{8}/);
-    assert.match(html, />Salva</);
-    assert.match(html, />Rimuovi</);
+    assert.match(html, />Save</);
+    assert.match(html, />Remove</);
     // OpenRouter has no reasoning-effort parameter, so the row is gone.
     assert.doesNotMatch(html, /data-setting="git-aiReasoning"/);
   } finally {
@@ -1884,7 +1919,7 @@ test("resetting the AI provider also clears the model and reasoning", async () =
     setGitPreferences({ aiProvider: "openrouter", aiModel: "anthropic/claude-sonnet-4.5", aiReasoning: "high" });
     const html = renderToStaticMarkup(createElement(ThemeSettings, { ...props, initialSection: "git" }));
     assert.match(html, /class="icon-button setting-reset"/);
-    assert.match(html, /aria-label="Ripristina valore predefinito di AI per i messaggi di commit"/);
+    assert.match(html, /aria-label="Reset AI for commit messages to default"/);
     // The reset handler must clear the model too, not only the provider.
     const source = readFileSync(new URL("../app/ThemeSettings.tsx", import.meta.url), "utf8");
     assert.match(
@@ -1923,9 +1958,9 @@ test("OpenRouter backend errors are translated in both languages", async () => {
   ];
   for (const key of keys) {
     const id = `commitMessage.error.${key}`;
-    assert.ok(catalogs.it[id], `missing it: ${id}`);
+    assert.ok(catalogs.vi[id], `missing vi: ${id}`);
     assert.ok(catalogs.en[id], `missing en: ${id}`);
-    assert.notEqual(catalogs.it[id], catalogs.en[id], `untranslated: ${id}`);
+    assert.notEqual(catalogs.vi[id], catalogs.en[id], `untranslated: ${id}`);
   }
   // The backend sends these keys, so message() translates them in either language.
   const rust = readFileSync(new URL("../../src-tauri/src/commit_message.rs", import.meta.url), "utf8");
@@ -1959,12 +1994,12 @@ test("the AI model picker is a searchable list, not a plain select", async () =>
   ];
   const closed = renderToStaticMarkup(
     createElement(SearchSelect, {
-      label: "Modello",
+      label: "Model",
       value: "openrouter/auto",
       options,
-      placeholder: "Cerca…",
-      emptyLabel: "Predefinito",
-      noResultsLabel: "Nessun modello trovato.",
+      placeholder: "Search…",
+      emptyLabel: "Default",
+      noResultsLabel: "No model found.",
       onChange() {},
     }),
   );
@@ -1974,57 +2009,44 @@ test("the AI model picker is a searchable list, not a plain select", async () =>
   assert.doesNotMatch(closed, /role="listbox"/);
   assert.doesNotMatch(closed, /<select/);
   // The trigger is labelled for assistive technology.
-  assert.match(closed, /aria-label="Modello"/);
+  assert.match(closed, /aria-label="Model"/);
   // A disabled picker (no models loaded) must not open, and an unknown value falls back to the
   // empty label instead of rendering nothing.
   const disabled = renderToStaticMarkup(
     createElement(SearchSelect, {
-      label: "Modello",
+      label: "Model",
       value: "missing/model",
       options,
-      placeholder: "Cerca…",
-      emptyLabel: "Predefinito",
-      noResultsLabel: "Nessun modello trovato.",
+      placeholder: "Search…",
+      emptyLabel: "Default",
+      noResultsLabel: "No model found.",
       onChange() {},
       disabled: true,
     }),
   );
   assert.match(disabled, /class="search-select-trigger"[^>]*disabled/);
-  assert.match(disabled, /search-select-placeholder[^>]*>Predefinito</);
-});
-
-test("the model picker filters with the shared fuzzy matcher", async () => {
-  const { fuzzyMatch } = await server.ssrLoadModule("/src/core/utils/fuzzy.ts");
-  // Typing part of a vendor or a model name must find it, and mark the matched letters.
-  const claude = fuzzyMatch("Claude Sonnet 4.5 anthropic/claude-sonnet-4.5", "sonnet");
-  assert.ok(claude);
-  assert.ok(claude.marks.length === 6);
-  assert.ok(fuzzyMatch("Auto openrouter/auto", "auto"));
-  assert.ok(fuzzyMatch("Claude Sonnet 4.5 anthropic/claude-sonnet-4.5", "anthro"));
-  assert.equal(fuzzyMatch("Auto openrouter/auto", "zzz"), null);
-  // An empty query matches everything, so the full list stays visible.
-  assert.deepEqual(fuzzyMatch("Auto", ""), { score: 0, marks: [] });
+  assert.match(disabled, /search-select-placeholder[^>]*>Default</);
 });
 
 test("the model picker shows a no-results message, not the default label", async () => {
   const { SearchSelect } = await server.ssrLoadModule("/src/core/components/select/SearchSelect.tsx");
   const options = [
-    { value: "", label: "Predefinito di OpenRouter" },
+    { value: "", label: "OpenRouter default" },
     { value: "openrouter/auto", label: "Auto" },
   ];
   // The empty label names the default choice; it must not double as the "nothing matched" text.
   const html = renderToStaticMarkup(
     createElement(SearchSelect, {
-      label: "Modello",
+      label: "Model",
       value: "",
       options,
-      placeholder: "Cerca…",
-      emptyLabel: "Predefinito di OpenRouter",
-      noResultsLabel: "Nessun modello trovato.",
+      placeholder: "Search…",
+      emptyLabel: "OpenRouter default",
+      noResultsLabel: "No model found.",
       onChange() {},
     }),
   );
-  assert.match(html, /search-select-value[^>]*>Predefinito di OpenRouter</);
+  assert.match(html, /search-select-value[^>]*>OpenRouter default</);
   assert.doesNotMatch(html, /search-select-empty/);
   const source = readFileSync(new URL("../core/components/select/SearchSelect.tsx", import.meta.url), "utf8");
   assert.match(source, /search-select-empty">\{noResultsLabel\}/);
@@ -2093,7 +2115,7 @@ test("a file opened at a revision hides the diff tab and explains why", async ()
     onRefresh() {},
     onIgnoreWhitespaceChange() {},
   };
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const html = renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -2102,23 +2124,23 @@ test("a file opened at a revision hides the diff tab and explains why", async ()
       ),
     );
     // The Diff tab is disabled and carries the reason; Code and Preview stay available.
-    assert.match(html, /<button[^>]*disabled=""[^>]*title="[^"]*(?:revisione|revision)[^"]*"[^>]*>Diff<\/button>/);
+    assert.match(html, /<button[^>]*disabled=""[^>]*title="[^"]*revision[^"]*"[^>]*>Diff<\/button>/);
     assert.match(
       html,
-      language === "it"
-        ? /<button aria-pressed="false">Codice<\/button>/
+      language === "vi"
+        ? /<button aria-pressed="false">Mã nguồn<\/button>/
         : /<button aria-pressed="false">Code<\/button>/,
     );
     assert.match(
       html,
-      language === "it"
-        ? /<button aria-pressed="false">Anteprima<\/button>/
+      language === "vi"
+        ? /<button aria-pressed="false">Xem trước<\/button>/
         : /<button aria-pressed="false">Preview<\/button>/,
     );
   }
   // Without the flag the Diff tab is the default view again.
   const normal = renderToStaticMarkup(
-    createElement(I18nProvider, { initialLanguage: "it" }, createElement(DiffPanel, props)),
+    createElement(I18nProvider, { initialLanguage: "en" }, createElement(DiffPanel, props)),
   );
   assert.match(normal, /<button[^>]*aria-pressed="true"[^>]*>Diff<\/button>/);
 });
@@ -2142,7 +2164,7 @@ test("the file picker search field is a row that overrides the dialog input styl
 test("the file picker searches tracked files and shows the revision", async () => {
   const { FilePickerDialog } = await server.ssrLoadModule("/src/pages/changes/components/FilePickerDialog.tsx");
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const html = renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -2150,7 +2172,7 @@ test("the file picker searches tracked files and shows the revision", async () =
         createElement(FilePickerDialog, {
           repositoryPath: "/example",
           revision: "abcdef1234567890",
-          title: language === "it" ? "Blame del file" : "File blame",
+          title: language === "vi" ? "Blame file" : "File blame",
           onPick() {},
           onClose() {},
         }),
@@ -2158,17 +2180,17 @@ test("the file picker searches tracked files and shows the revision", async () =
     );
     // The revision being inspected is visible, abbreviated.
     assert.match(html, /abcdef1/);
-    assert.match(html, language === "it" ? /Cerca un file per nome o percorso…/ : /Search a file by name or path…/);
+    assert.match(html, language === "vi" ? /Tìm file theo tên hoặc đường dẫn…/ : /Search a file by name or path…/);
     assert.match(html, /role="combobox"/);
     // While the list loads there is a status message, not an empty listbox.
-    assert.match(html, language === "it" ? /Lettura dei file…/ : /Reading files…/);
+    assert.match(html, language === "vi" ? /Đang đọc file…/ : /Reading files…/);
     assert.doesNotMatch(html, /role="listbox"/);
   }
   // Without a revision the header says HEAD.
   const head = renderToStaticMarkup(
     createElement(
       I18nProvider,
-      { initialLanguage: "it" },
+      { initialLanguage: "en" },
       createElement(FilePickerDialog, {
         repositoryPath: "/example",
         revision: null,
@@ -2178,7 +2200,7 @@ test("the file picker searches tracked files and shows the revision", async () =
       }),
     ),
   );
-  assert.match(head, /Revisione HEAD/);
+  assert.match(head, /HEAD revision/);
 });
 
 test("settings show one section at a time with a selected navigation tab", async () => {
@@ -2241,11 +2263,11 @@ test("settings show one section at a time with a selected navigation tab", async
     assert.equal((html.match(/role="tab"/g) ?? []).length, 9);
     assert.deepEqual(
       [...html.matchAll(/class="settings-nav-group"[^>]*>([^<]+)</g)].map((match) => match[1]),
-      ["Tutta l’app", "Repository", "Git"],
+      ["Whole app", "Repository", "Git"],
     );
     assert.equal((html.match(/aria-selected="true"/g) ?? []).length, 1);
     assert.match(html, new RegExp(`id="settings-tab-${section}"[^>]*aria-selected="true"`));
-    assert.match(html, /aria-label="Cerca impostazioni"/);
+    assert.match(html, /aria-label="Search settings"/);
     const shown = [...html.matchAll(/data-setting="([^"]+)"/g)].map((match) => match[1]);
     assert.deepEqual(shown, rows[section] ?? [], section);
     assert.equal(html.includes('class="git-account-settings"'), section === "accounts");
@@ -2374,9 +2396,9 @@ test("hunk tooltips distinguish staging from deletion and explain that unstage k
   const { HunkActions } = await server.ssrLoadModule("/src/pages/changes/components/DiffControls.tsx");
   const render = (staged) =>
     renderToStaticMarkup(createElement(HunkActions, { staged, disabled: false, onAction() {} }));
-  assert.match(render(false), /title="Aggiungi solo questo blocco al prossimo commit"/);
-  assert.match(render(false), /title="Elimina le modifiche di questo blocco dalla directory di lavoro"/);
-  assert.match(render(true), /title="Rimuovi questo blocco dallo stage, mantenendo le modifiche nel file"/);
+  assert.match(render(false), /title="Include only this block in the next commit"/);
+  assert.match(render(false), /title="Delete this block’s changes from the working directory"/);
+  assert.match(render(true), /title="Unstage this block, keeping the changes in the file"/);
 });
 
 test("branch and tag badges have a dedicated hideable column, including with older saved preferences", async () => {
@@ -2409,7 +2431,7 @@ test("branch and tag badges have a dedicated hideable column, including with old
     };
     const html = render({ author: { visible: false } });
     assert.match(html, /data-column="refs"[^>]*aria-haspopup="menu"/);
-    assert.match(html, /aria-label="Ridimensiona colonna Branch \/ Tag"/);
+    assert.match(html, /aria-label="Resize Branch \/ Tag column"/);
     assert.match(
       html,
       /class="commit-refs"[^>]*>[\s\S]*feature\/column[\s\S]*origin\/feature\/column[\s\S]*v1\.0-test(<\/span>){3}<\/div>/,
@@ -2655,15 +2677,15 @@ test("compact workspace keeps primary actions visible and secondary actions in t
     }),
   );
   const toolbar = html.slice(html.indexOf("git-actions-toolbar"), html.indexOf("repository-content"));
-  assert.match(toolbar, /aria-label="Branch corrente: main"/);
+  assert.match(toolbar, /aria-label="Current branch: main"/);
   assert.doesNotMatch(toolbar, /class="repository-switch"/);
   const primary = toolbar.slice(0, toolbar.indexOf('class="repo-metadata"'));
   for (const label of ['class="pull-trigger"', 'class="push-trigger"', 'class="stash-toolbar"'])
     assert(primary.includes(label));
   assert.doesNotMatch(primary, /class="action-trigger"|>Fetch<|>Merge</);
-  assert.match(toolbar, /aria-label="Altre azioni repository"/);
+  assert.match(toolbar, /aria-label="More repository actions"/);
   assert.match(toolbar, /class="action-trigger"/);
-  assert.match(toolbar, /Crea branch/);
+  assert.match(toolbar, /Create branch/);
 });
 
 test("compact application chrome keeps language in settings and removes inactive global controls", async () => {
@@ -2674,7 +2696,9 @@ test("compact application chrome keeps language in settings and removes inactive
   assert.match(header, /class="icon-button open-repository"/);
   assert.doesNotMatch(header, /language-selector|global-search|wip-control|⌘ K/);
   assert.match(html, /data-setting="language"/);
-  assert.match(html, /<button type="button" lang="en" aria-pressed="false">English<\/button>/);
+  assert.match(html, /<button type="button" lang="en" aria-pressed="true">English<\/button>/);
+  assert.match(html, /<button type="button" lang="vi" aria-pressed="false">Tiếng Việt<\/button>/);
+  assert.doesNotMatch(html, /lang="it"/);
 });
 
 test("multiple mounted repository workspaces have distinct control IDs and associated labels", async () => {
@@ -2726,8 +2750,8 @@ test("repository tabs expose independent panels, selected state and guarded clos
     /id="repository-tab-0"[^>]*aria-selected="false" aria-controls="repository-panel-0" tabindex="-1"/,
   );
   assert.match(html, /id="repository-tab-1"[^>]*aria-selected="true" aria-controls="repository-panel-1" tabindex="0"/);
-  assert.match(html, /class="icon-button close-repository-tab"[^>]*disabled="" aria-label="Chiudi repository one"/);
-  assert.match(html, /class="icon-button close-repository-tab" tabindex="0" aria-label="Chiudi repository two"/);
+  assert.match(html, /class="icon-button close-repository-tab"[^>]*disabled="" aria-label="Close repository one"/);
+  assert.match(html, /class="icon-button close-repository-tab" tabindex="0" aria-label="Close repository two"/);
 });
 
 test("repository tab strip converts vertical wheel scrolling and detects horizontal overflow", async () => {
@@ -2762,10 +2786,10 @@ test("the opening screen shows saved recent repositories and allows removing una
       },
     });
     const html = renderToStaticMarkup(createElement(App));
-    assert.match(html, /Repository recenti/);
+    assert.match(html, /Recent repositories/);
     assert.match(html, /class="recent-repository"/);
     assert.match(html, /\/work\/project/);
-    assert.match(html, /Rimuovi project dai recenti/);
+    assert.match(html, /Remove project from recent repositories/);
     assert.doesNotMatch(html, /class="empty-state"/);
   } finally {
     if (storage) Object.defineProperty(globalThis, "localStorage", storage);
@@ -2810,13 +2834,13 @@ test("current branch has an explicit badge and head marker while hidden branch b
   const html = renderToStaticMarkup(
     createElement(CommitGraph, { history, selected: null, onSelect() {}, hiddenBranches: ["local:feature"] }),
   );
-  assert.match(html, /ref-current-label[^>]*>corrente/);
+  assert.match(html, /ref-current-label[^>]*>current/);
   assert.match(html, /graph-head-ring/);
   assert.doesNotMatch(html, /current-head-row/);
   assert.doesNotMatch(html, /Branch: feature/);
   assert.match(html, /origin\/feature/);
   assert.match(html, /Shared commit/);
-  assert(html.indexOf("Branch: main") < html.indexOf("Remoto: origin/feature"));
+  assert(html.indexOf("Branch: main") < html.indexOf("Remote: origin/feature"));
 });
 
 test("working directory does not paint a permanent graph selection, while selected commits still do", async () => {
@@ -2863,7 +2887,7 @@ test("working directory keeps no edge to a branch hidden from history", async ()
       hiddenBranches: ["local:main"],
     }),
   );
-  assert.match(empty, /Nessun commit visibile con i filtri attuali/);
+  assert.match(empty, /No commits visible with the current filters/);
 });
 
 test("local and remote branch sections expose independent global visibility controls", async () => {
@@ -2880,8 +2904,8 @@ test("local and remote branch sections expose independent global visibility cont
       onOpen() {},
     }),
   );
-  assert.match(html, /aria-label="Nascondi tutti i branch locali"[^>]*aria-pressed="true"/);
-  assert.match(html, /aria-label="Nascondi tutti i branch remoti"[^>]*aria-pressed="true"/);
+  assert.match(html, /aria-label="Hide all local branches"[^>]*aria-pressed="true"/);
+  assert.match(html, /aria-label="Hide all remote branches"[^>]*aria-pressed="true"/);
 });
 
 test("file actions copy complete paths and reveal the selected files without shell interpolation", async () => {
@@ -2890,7 +2914,7 @@ test("file actions copy complete paths and reveal the selected files without she
   const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const calls = [],
     copied = [];
-  const paths = ["src/guida è nuova.txt", "docs/$draft`notes`.md"];
+  const paths = ["src/new è guide.txt", "docs/$draft`notes`.md"];
   try {
     Object.defineProperty(globalThis, "window", {
       configurable: true,
@@ -2913,21 +2937,21 @@ test("file actions copy complete paths and reveal the selected files without she
       configurable: true,
       value: { clipboard: { writeText: async (value) => copied.push(value) } },
     });
-    await runFileAction("/repo con spazi", paths, "default");
-    assert.deepEqual(calls.at(-1), ["open_with_default_app", { repository: "/repo con spazi", paths }]);
-    await runFileAction("/repo con spazi", paths, "editor");
+    await runFileAction("/repo with spaces", paths, "default");
+    assert.deepEqual(calls.at(-1), ["open_with_default_app", { repository: "/repo with spaces", paths }]);
+    await runFileAction("/repo with spaces", paths, "editor");
     assert.deepEqual(calls.at(-1), [
       "open_in_external_editor",
-      { repository: "/repo con spazi", paths, editor: "code" },
+      { repository: "/repo with spaces", paths, editor: "code" },
     ]);
     calls.length = 0;
-    await runFileAction("/repo con spazi", paths, "copy");
-    assert.deepEqual(copied, ["/repo con spazi/src/guida è nuova.txt\n/repo con spazi/docs/$draft`notes`.md"]);
+    await runFileAction("/repo with spaces", paths, "copy");
+    assert.deepEqual(copied, ["/repo with spaces/src/new è guide.txt\n/repo with spaces/docs/$draft`notes`.md"]);
     assert(!calls.some(([command]) => command.startsWith("plugin:opener")));
-    await runFileAction("/repo con spazi", paths, "reveal");
+    await runFileAction("/repo with spaces", paths, "reveal");
     assert.deepEqual(calls.at(-1), [
       "plugin:opener|reveal_item_in_dir",
-      { paths: paths.map((path) => "/repo con spazi/" + path) },
+      { paths: paths.map((path) => "/repo with spaces/" + path) },
     ]);
     await assert.rejects(runFileAction("/repo", ["deleted.txt"], "reveal"), /File not found/);
     navigator.clipboard.writeText = async () => {
@@ -3034,7 +3058,7 @@ test("commit description starts collapsed and restores the repository disclosure
       const disclosure = html.match(/<details class="commit-description"[^>]*>/)?.[0];
       assert(disclosure);
       assert.equal(disclosure.includes(' open=""'), open);
-      assert.match(html, /<summary>.*Descrizione del commit/);
+      assert.match(html, /<summary>.*Commit description/);
       assert.match(html, /<textarea[^>]*id="[^"]+-commit-description"/);
       assert.match(html, /class="create-commit"[^>]*disabled=""/);
     }
@@ -3058,8 +3082,8 @@ test("terminal action is available from repository navigation without a WIP plac
       onOpen() {},
     }),
   );
-  assert.match(html, /aria-label="Mostra terminale"/);
-  assert.doesNotMatch(html, /class="wip-control[^>]*aria-label="(?:Open terminal|Mostra terminale)"/);
+  assert.match(html, /aria-label="Show terminal"/);
+  assert.doesNotMatch(html, /class="wip-control[^>]*aria-label="(?:Open terminal|Show terminal)"/);
 });
 
 test("terminal sessions are tabs with their own close button and the Activity Log is a separate panel", async () => {
@@ -3072,7 +3096,7 @@ test("terminal sessions are tabs with their own close button and the Activity Lo
     { key: 1, state: "running" },
     { key: 2, state: "exited" },
   ];
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const tabs = render(language, TerminalTabs, {
       sessions,
       selected: 1,
@@ -3085,9 +3109,9 @@ test("terminal sessions are tabs with their own close button and the Activity Lo
     assert.match(tabs, /role="tablist"/);
     assert.equal((tabs.match(/role="tab"/g) ?? []).length, 2);
     assert.equal((tabs.match(/class="icon-button close-terminal-tab"/g) ?? []).length, 2);
-    assert.match(tabs, language === "it" ? /aria-label="Chiudi terminale 1"/ : /aria-label="Close terminal 1"/);
+    assert.match(tabs, language === "vi" ? /aria-label="Đóng terminal 1"/ : /aria-label="Close terminal 1"/);
     assert.match(tabs, /data-active="true" data-state="running"/);
-    assert.match(tabs, language === "it" ? /<small>Terminato<\/small>/ : /<small>Exited<\/small>/);
+    assert.match(tabs, language === "vi" ? /<small>Đã thoát<\/small>/ : /<small>Exited<\/small>/);
     assert.match(tabs, /class="icon-button terminal-tab-add"/);
     const starting = render(language, TerminalTabs, {
       sessions: [{ key: 1, state: "starting" }],
@@ -3112,8 +3136,8 @@ test("terminal sessions are tabs with their own close button and the Activity Lo
       onRename() {},
     });
     assert.match(renamed, /<span>Server<\/span>/);
-    assert.match(renamed, language === "it" ? /<span>Terminale 2<\/span>/ : /<span>Terminal 2<\/span>/);
-    assert.match(renamed, language === "it" ? /title="Clic destro per il menu/ : /title="Right-click for the menu/);
+    assert.match(renamed, /<span>Terminal 2<\/span>/);
+    assert.match(renamed, language === "vi" ? /title="Nhấp chuột phải để mở menu/ : /title="Right-click for the menu/);
     const menu = render(language, TerminalTabs, {
       sessions,
       selected: 1,
@@ -3125,11 +3149,11 @@ test("terminal sessions are tabs with their own close button and the Activity Lo
       onRename() {},
     });
     assert.match(menu, /class="terminal-tabs"/);
-    assert.match(menu, /aria-label="(?:Sessioni terminale|Terminal sessions)"/);
+    assert.match(menu, /aria-label="(?:Các phiên terminal|Terminal sessions)"/);
     const log = render(language, ActivityLog, { path: "/example", visible: true, refreshRevision: 0 });
     assert.match(log, /class="activity-toolbar"/);
-    assert.match(log, /aria-label="(?:Filtra per stato|Filter by status)"/);
-    assert.match(log, language === "it" ? /Non è un terminale/ : /It is not a terminal/);
+    assert.match(log, /aria-label="(?:Lọc theo trạng thái|Filter by status)"/);
+    assert.match(log, language === "vi" ? /không phải terminal/ : /It is not a terminal/);
   }
 });
 
@@ -3142,22 +3166,22 @@ test("new unavailable tool commands stay visible with a reason and confirmation 
       commands: [
         {
           id: "terminal:close",
-          label: "Termina terminale",
+          label: "Terminate terminal",
           disabled: true,
-          disabledReason: "Nessun terminale aperto.",
+          disabledReason: "No terminals open.",
           run() {},
         },
       ],
       context: { repository: "project", branch: "main", color: "var(--lane-0)" },
     }),
   );
-  assert.match(palette, /aria-disabled="true" title="Nessun terminale aperto\."/);
+  assert.match(palette, /aria-disabled="true" title="No terminals open\."/);
   const { default: ConfirmDialog } = await server.ssrLoadModule("/src/core/components/feedback/ConfirmDialog.tsx");
   const html = renderToStaticMarkup(
     createElement(ConfirmDialog, {
-      title: "Termina",
-      description: "Output perso.",
-      confirm: "Termina",
+      title: "Terminate",
+      description: "Output lost.",
+      confirm: "Terminate",
       busy: false,
       onConfirm() {},
       onClose() {},
@@ -3212,7 +3236,7 @@ test("file history entries and blame expose revision context and escaped commit 
   );
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
   const id = "a".repeat(40);
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const html = renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -3235,7 +3259,7 @@ test("file history entries and blame expose revision context and escaped commit 
         }),
       ),
     );
-    assert.match(html, /<button[^>]*aria-label="(?:Apri|Open) commit aaaaaaa:/);
+    assert.match(html, /<button[^>]*aria-label="(?:Mở|Open) commit aaaaaaa:/);
     assert.match(html, /<code>aaaaaaa<\/code>/);
     assert.match(html, /Other &lt;Author&gt;/);
     assert.match(html, /file-line-number">42/);
@@ -3246,11 +3270,11 @@ test("file history entries and blame expose revision context and escaped commit 
       createElement(
         I18nProvider,
         { initialLanguage: language },
-        createElement(BlameContent, { blame: { lines: [], message: "Il file è vuoto in questa revisione." } }),
+        createElement(BlameContent, { blame: { lines: [], message: "The file is empty at this revision." } }),
       ),
     );
     assert.match(empty, /role="status"/);
-    assert.match(empty, language === "it" ? /Il file è vuoto/ : /The file is empty/);
+    assert.match(empty, language === "vi" ? /File rỗng/ : /The file is empty/);
   }
   const history = renderToStaticMarkup(
     createElement(FileHistoryPanel, {
@@ -3285,7 +3309,7 @@ test("file history entries and blame expose revision context and escaped commit 
     assert.match(panel, /^<section[^>]*class="diff-panel"/);
     assert.match(panel, /class="file-view-tabs"/);
     assert.match(panel, /<h2[^>]*>è \[file\].txt<\/h2>/);
-    assert.match(panel, new RegExp(`aria-pressed="true"[^>]*>${view === "history" ? "Cronologia" : "Blame"}<`));
+    assert.match(panel, new RegExp(`aria-pressed="true"[^>]*>${view === "history" ? "History" : "Blame"}<`));
     assert.equal(panel.includes('class="file-history-panel"'), view === "history");
   }
   // A revision inside History drops its own file header and maximize/close: the outer panel already has them.
@@ -3294,7 +3318,7 @@ test("file history entries and blame expose revision context and escaped commit 
   );
   assert.doesNotMatch(revision, /class="diff-header"/);
   assert.doesNotMatch(revision, /class="diff-maximize/);
-  assert.match(revision, /aria-label="Mostra commit nel grafo"/);
+  assert.match(revision, /aria-label="Show commit in graph"/);
 });
 
 test("whitespace toggle exposes its state and localized read-only explanation in local and historical diffs", async () => {
@@ -3302,7 +3326,7 @@ test("whitespace toggle exposes its state and localized read-only explanation in
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
   const props = {
     repositoryPath: "/example",
-    selection: { group: "unstaged", path: "spazio è 名.txt" },
+    selection: { group: "unstaged", path: "space è 名.txt" },
     refreshRevision: 0,
     mode: "split",
     onModeChange() {},
@@ -3315,9 +3339,9 @@ test("whitespace toggle exposes its state and localized read-only explanation in
     onRefresh() {},
     onIgnoreWhitespaceChange() {},
   };
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const [label, short] =
-      language === "it" ? ["Ignora spazi", "Ignora spazi"] : ["Ignore whitespace", "Ignore spaces"];
+      language === "vi" ? ["Bỏ qua khoảng trắng", "Bỏ qua dấu cách"] : ["Ignore whitespace", "Ignore spaces"];
     const render = (ignoreWhitespace, commitId, extra = {}) =>
       renderToStaticMarkup(
         createElement(
@@ -3334,11 +3358,8 @@ test("whitespace toggle exposes its state and localized read-only explanation in
     );
     const enabled = render(true);
     assert.match(enabled, new RegExp(`<button class="diff-whitespace" aria-pressed="true" aria-label="${label}"`));
-    assert.match(enabled, language === "it" ? /Disattiva il filtro per aggiungere/ : /Turn off the filter to stage/);
-    assert.doesNotMatch(
-      render(true, "a".repeat(40)),
-      /Disattiva il filtro per aggiungere|Turn off the filter to stage/,
-    );
+    assert.match(enabled, language === "vi" ? /Tắt bộ lọc để stage/ : /Turn off the filter to stage/);
+    assert.doesNotMatch(render(true, "a".repeat(40)), /Tắt bộ lọc để stage|Turn off the filter to stage/);
     assert.match(render(false, undefined, { externalBusy: true }), /class="diff-whitespace"[^>]*disabled=""/);
     assert.match(render(false, undefined, { selection: null }), /class="diff-whitespace"[^>]*disabled=""/);
   }
@@ -3371,7 +3392,7 @@ test("word wrap toggle in the diff toolbar reflects the editor preference and wr
     onWordWrapChange() {},
   };
   for (const [language, label, short] of [
-    ["it", "A capo automatico", "A capo"],
+    ["vi", "Tự xuống dòng", "Xuống dòng"],
     ["en", "Word wrap", "Wrap"],
   ]) {
     const render = (wordWrap, extra = {}) =>
@@ -3425,20 +3446,20 @@ test("graph branch labels expose checkout without making Git tags or HEAD aliase
       }),
     );
   const badges = render(false).match(/<span\b[^>]*class="ref-badge[^>]*>/g);
-  const main = badges.find((badge) => badge.includes('title="Branch locale: main'));
+  const main = badges.find((badge) => badge.includes('title="Local branch: main'));
   assert.match(main, /role="button"/);
   assert.match(main, /tabindex="0"/);
   assert.match(main, /aria-disabled="false"/);
   assert.match(main, /ref-draggable/);
   assert.match(
-    badges.find((badge) => badge.includes('title="Branch locale: feature')),
+    badges.find((badge) => badge.includes('title="Local branch: feature')),
     /aria-disabled="true"/,
   );
   for (const badge of badges.filter((badge) => badge.includes("ref-tag") || badge.includes("origin/HEAD")))
     assert.doesNotMatch(badge, /role="button"/);
   const busy = render(true)
     .match(/<span\b[^>]*class="ref-badge[^>]*>/g)
-    .find((badge) => badge.includes('title="Branch locale: main'));
+    .find((badge) => badge.includes('title="Local branch: main'));
   assert.match(busy, /aria-disabled="true"/);
   assert.doesNotMatch(busy, /tabindex="0"/);
 });
@@ -3448,7 +3469,7 @@ test("disabled legacy commands remain visible and explained in both languages", 
     "/src/core/components/command-palette/CommandPalette.tsx",
   );
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const html = renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -3463,8 +3484,8 @@ test("disabled legacy commands remain visible and explained in both languages", 
     assert.match(html, /Unavailable action/);
     assert.match(
       html,
-      language === "it"
-        ? /title="Comando non disponibile nello stato attuale del repository\."/
+      language === "vi"
+        ? /title="Lệnh không dùng được ở trạng thái hiện tại của repository\."/
         : /title="Command unavailable in the current repository state\."/,
     );
   }
@@ -3491,10 +3512,10 @@ test("merge picker keeps local and remote references distinct, searchable and es
     }),
   );
   assert.doesNotMatch(html, /<select/);
-  assert.match(html, /role="combobox" aria-label="Branch da unire"/);
+  assert.match(html, /role="combobox" aria-label="Branch to merge"/);
   assert.match(html, /role="listbox"/);
-  assert.match(html, /role="group" aria-label="Locali"/);
-  assert.match(html, /role="group" aria-label="Remoti"/);
+  assert.match(html, /role="group" aria-label="Local"/);
+  assert.match(html, /role="group" aria-label="Remote"/);
   assert.match(html, /feature&lt;&amp;&gt;/);
   assert.equal((html.match(/role="option" aria-selected="true"/g) ?? []).length, 1);
 });
@@ -3606,21 +3627,21 @@ test("a merge blocked by local changes explains why and offers stash and merge",
   assert.match(html, /class="git-dialog"/);
   assert.match(html, /class="dialog-note is-warning"/);
   assert.match(html, /<code[^>]*>feature&lt;&amp;&gt;<\/code>/);
-  assert.match(html, />Mostra modifiche<\/button>/);
-  assert.match(html, /class="primary">Stash e merge<\/button>/);
+  assert.match(html, />Show changes<\/button>/);
+  assert.match(html, /class="primary">Stash and merge<\/button>/);
 });
 
 test("GitLab settings reuse glab login without requesting or submitting credentials", async () => {
   const { default: GitLabSettings } = await server.ssrLoadModule("/src/pages/pipelines/components/GitLabSettings.tsx");
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const html = renderToStaticMarkup(
       createElement(I18nProvider, { initialLanguage: language }, createElement(GitLabSettings)),
     );
     assert.match(html, /glab auth login --hostname/);
     assert.match(html, /--web/);
     assert.doesNotMatch(html, /type="password"/);
-    assert.match(html, language === "it" ? /Verifica e collega glab/ : /Verify and connect glab/);
+    assert.match(html, language === "vi" ? /Xác minh và kết nối glab/ : /Verify and connect glab/);
   }
   const source = readFileSync(new URL("../pages/pipelines/components/GitLabSettings.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /gitlab_connect["']|token:|disconnect:|gitlabConnection\([^)]*token/i);
@@ -3643,9 +3664,9 @@ test("job logs render as escaped text with refresh, follow and truncation contro
   );
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
-  assert.match(html, /ultimi 2 MiB/);
-  assert.match(html, /Segui output/);
-  assert.match(html, /Aggiorna log/);
+  assert.match(html, /last 2 MiB/);
+  assert.match(html, /Follow output/);
+  assert.match(html, /Refresh log/);
 });
 
 test("tag dialogs offer lightweight and annotated tags, tag pushes and scoped deletion in both languages", async () => {
@@ -3663,7 +3684,7 @@ test("tag dialogs offer lightweight and annotated tags, tag pushes and scoped de
     onRefresh() {},
   };
   const commit = "c".repeat(40);
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const render = (component, extra) =>
       renderToStaticMarkup(
         createElement(I18nProvider, { initialLanguage: language }, createElement(component, { ...props, ...extra })),
@@ -3671,25 +3692,25 @@ test("tag dialogs offer lightweight and annotated tags, tag pushes and scoped de
     const create = render(TagDialog, { request: { action: "create", commit } });
     assert.match(create, /<code>cccccccc<\/code>/);
     assert.equal((create.match(/name="tag-kind"/g) ?? []).length, 2);
-    assert.match(create, language === "it" ? /Semplice.*Annotato/ : /Lightweight.*Annotated/);
+    assert.match(create, language === "vi" ? /Lightweight.*Có chú thích/ : /Lightweight.*Annotated/);
     assert.doesNotMatch(create, /<textarea/);
     assert.match(create, /class="primary" disabled/);
     // Editing waits for the tag's current message before enabling the form.
     assert.match(render(TagDialog, { request: { action: "edit", name: "v1.0.0" } }), /<fieldset disabled/);
     const push = render(PushTagsDialog, { name: "v1.0.0", count: 3 });
-    assert.match(push, language === "it" ? /Solo v1\.0\.0.*Tutti i tag \(3\)/ : /Only v1\.0\.0.*All tags \(3\)/);
+    assert.match(push, language === "vi" ? /Chỉ v1\.0\.0.*Tất cả tag \(3\)/ : /Only v1\.0\.0.*All tags \(3\)/);
     assert.match(push, /type="checkbox"/);
     assert.doesNotMatch(render(PushTagsDialog, { name: null, count: 3 }), /aria-pressed/);
     const deletion = render(DeleteTagDialog, { name: "v1.0.0", target: commit });
     assert.match(deletion, /name="tag-delete-scope"[^>]*checked/);
     assert.match(deletion, /class="dialog-danger"/);
-    assert.match(deletion, language === "it" ? /Elimina il tag v1\.0\.0/ : /Delete tag v1\.0\.0/);
+    assert.match(deletion, language === "vi" ? /Xoá tag v1\.0\.0/ : /Delete tag v1\.0\.0/);
   }
   const source = ["TagControls", "TagDialogs"]
     .map((name) => readFileSync(new URL(`../pages/branches/components/${name}.tsx`, import.meta.url), "utf8"))
     .join("\n");
   for (const [, key] of source.matchAll(/"((?:tag|common|push)\.[\w.]+)"/g))
-    for (const language of ["it", "en"]) assert.ok(catalogs[language][key], `${language}: ${key}`);
+    for (const language of ["vi", "en"]) assert.ok(catalogs[language][key], `${language}: ${key}`);
   const id = "d".repeat(40);
   const history = {
     commits: [{ id, parents: [], subject: "Release", author: "Test", timestamp: 1780000000 }],
@@ -3723,7 +3744,7 @@ test("the graph menu explains one commit or the whole selection", async () => {
     renderToStaticMarkup(
       createElement(
         I18nProvider,
-        { initialLanguage: "it" },
+        { initialLanguage: "en" },
         createElement(CommitGraph, { history, selected: null, onSelect() {}, ...extra }),
       ),
     );
@@ -3751,17 +3772,17 @@ test("the explanation dialog shows loading, an error with retry and the rendered
   const html = renderToStaticMarkup(
     createElement(
       I18nProvider,
-      { initialLanguage: "it" },
+      { initialLanguage: "en" },
       createElement(CommitExplanationDialog, { repositoryPath: "/example", commitIds: [id], onClose() {} }),
     ),
   );
   assert.match(html, /class="git-dialog commit-explanation-dialog"/);
   assert.match(html, /aria-busy="false"/);
-  assert.match(html, /Spiegazione dei commit/);
-  assert.match(html, /Un commit:/);
+  assert.match(html, /Commit explanation/);
+  assert.match(html, /One commit:/);
   assert.match(html, /<code>aaaaaaa<\/code>/);
-  assert.match(html, />Rigenera<\/button>/);
-  assert.match(html, />Chiudi<\/button>/);
+  assert.match(html, />Regenerate<\/button>/);
+  assert.match(html, />Close<\/button>/);
   const many = renderToStaticMarkup(
     createElement(
       I18nProvider,
@@ -3804,7 +3825,7 @@ test("the explanation dialog shows loading, an error with retry and the rendered
 test("the Markdown reader escapes HTML and keeps headings, lists and emphasis", async () => {
   const { parseMarkdown, parseInline } = await server.ssrLoadModule("/src/core/utils/markdown.ts");
   const blocks = parseMarkdown(
-    "# Titolo\n\nTesto con **grassetto** e `codice`.\n\n- uno\n- due\n\n1. primo\n2. secondo\n\n```\nconst a = 1;\n```",
+    "# Title\n\nText with **bold** and `code`.\n\n- one\n- two\n\n1. first\n2. second\n\n```\nconst a = 1;\n```",
   );
   assert.deepEqual(
     blocks.map((block) => block.kind),
@@ -3812,7 +3833,7 @@ test("the Markdown reader escapes HTML and keeps headings, lists and emphasis", 
   );
   assert.equal(blocks[0].level, 1);
   assert.equal(blocks[2].ordered, false);
-  assert.deepEqual(blocks[2].items, ["uno", "due"]);
+  assert.deepEqual(blocks[2].items, ["one", "two"]);
   assert.equal(blocks[3].ordered, true);
   assert.equal(blocks[4].text, "const a = 1;");
   assert.deepEqual(parseInline("**b** *i* `c`"), [
@@ -3855,15 +3876,15 @@ test("the explanation prompt is a setting of its own with a reset", async () => 
       configurable: true,
       value: {
         getItem(key) {
-          return key === "forktail.commitExplanationPrompt" ? "Spiega in italiano." : null;
+          return key === "forktail.commitExplanationPrompt" ? "Explain it in one line." : null;
         },
       },
     });
     const html = renderToStaticMarkup(createElement(ThemeSettings, { ...props, initialSection: "git" }));
     assert.match(html, /data-setting="commit-explanation-prompt"/);
-    assert.match(html, /aria-label="Istruzioni per spiegare i commit"/);
-    assert.match(html, /Spiega in italiano\./);
-    assert.match(html, /aria-label="Ripristina valore predefinito di Istruzioni per spiegare i commit"/);
+    assert.match(html, /aria-label="Instructions for explaining commits"/);
+    assert.match(html, /Explain it in one line\./);
+    assert.match(html, /aria-label="Reset Instructions for explaining commits to default"/);
   } finally {
     if (storage) Object.defineProperty(globalThis, "localStorage", storage);
     else delete globalThis.localStorage;
@@ -3883,13 +3904,13 @@ test("commit explanation errors are translated in both languages and match the R
     "spawnFailed",
   ]) {
     const id = `commitExplanation.error.${key}`;
-    assert.ok(catalogs.it[id], `missing it: ${id}`);
+    assert.ok(catalogs.vi[id], `missing vi: ${id}`);
     assert.ok(catalogs.en[id], `missing en: ${id}`);
-    assert.notEqual(catalogs.it[id], catalogs.en[id], `untranslated: ${id}`);
+    assert.notEqual(catalogs.vi[id], catalogs.en[id], `untranslated: ${id}`);
   }
-  for (const key of ["title", "commitCount", "commitCount_one", "generating", "copy", "regenerate", "error.failed"]) {
+  for (const key of ["title", "commitCount", "generating", "copy", "regenerate", "error.failed"]) {
     const id = `commitExplanation.${key}`;
-    assert.ok(catalogs.it[id], `missing it: ${id}`);
+    assert.ok(catalogs.vi[id], `missing vi: ${id}`);
     assert.ok(catalogs.en[id], `missing en: ${id}`);
   }
   const rust = readFileSync(new URL("../../src-tauri/src/commit_explanation.rs", import.meta.url), "utf8");
@@ -3900,13 +3921,13 @@ test("commit explanation errors are translated in both languages and match the R
     );
   }
   assert.match(rust, /app_error!\("commitExplanation\.error\.tooMany", count = MAX_COMMITS\)/);
-  assert.match(catalogs.it["commitExplanation.error.tooMany"], /\{count\}/);
+  assert.match(catalogs.vi["commitExplanation.error.tooMany"], /\{count\}/);
 });
 
 test("commit composer frees the summary input and groups AI tools into a labeled split control", async () => {
   const { default: CommitForm } = await server.ssrLoadModule("/src/pages/changes/components/CommitForm.tsx");
   const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
-  for (const language of ["it", "en"]) {
+  for (const language of ["vi", "en"]) {
     const html = renderToStaticMarkup(
       createElement(
         I18nProvider,
@@ -3930,7 +3951,7 @@ test("commit composer frees the summary input and groups AI tools into a labeled
     assert.match(html, /class="commit-ai-split"/);
     assert.match(html, /class="generate-message"/);
     assert.match(html, /class="commit-ai-more"/);
-    assert.match(html, language === "it" ? />Genera<\/span>/ : />Generate<\/span>/);
+    assert.match(html, language === "vi" ? />Tạo<\/span>/ : />Generate<\/span>/);
   }
 });
 

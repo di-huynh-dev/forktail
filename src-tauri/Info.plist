@@ -5,7 +5,7 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
-		<string>it</string>
+		<string>vi</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Forktail needs access to the local network to reach Git servers on your network, such as a self-hosted Gitea or GitLab.</string>

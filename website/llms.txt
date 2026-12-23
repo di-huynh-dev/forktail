@@ -23,8 +23,7 @@ Local Git operations require no Forktail account. Remote operations and optional
 Install Git, Node.js 22.12+, Rust 1.90+ and the Tauri 2 prerequisites. Run `npm ci` and `npm run tauri dev` in the project root.
 
 <!-- AUTO:LLMS_DOWNLOADS:START -->
-- **macOS (Apple Silicon arm64 .dmg):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_aarch64.dmg (5.1 MB)
-- **macOS (Intel x64 .dmg):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64.dmg (5.6 MB)
+- **macOS (Apple Silicon and Intel):** run `curl -fsSL https://raw.githubusercontent.com/di-huynh-dev/forktail/main/install.sh | sh`
 - **Windows (x64 NSIS .exe):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64-setup.exe (4.1 MB)
 - **Windows (x64 .msi):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64_en-US.msi (5.7 MB)
 - **Linux (Debian/Ubuntu .deb):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_amd64.deb (6.3 MB)
@@ -34,3 +33,4 @@ Install Git, Node.js 22.12+, Rust 1.90+ and the Tauri 2 prerequisites. Run `npm 
 
 - Source: https://github.com/di-huynh-dev/forktail
 - Comparison: https://di-huynh-dev.github.io/forktail/compare/
+- Vietnamese website: https://di-huynh-dev.github.io/forktail/vi/

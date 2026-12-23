@@ -9,6 +9,8 @@ import type { ChangedFile, WorktreeChanges } from "../src/core/git/worktree";
 import type { PreflightReport, WorkflowDefinition } from "../src/pages/workflows/utils/workflows";
 import type { Pipeline, PipelineDetail } from "../src/core/gitlab/gitlab";
 import type { Commit, History } from "../src/core/types/git.types";
+import type { MergeRequestDetail } from "../src/pages/merge-requests/types/merge-requests.types";
+import { version } from "../package.json" with { type: "json" };
 
 const params = new URLSearchParams(location.search);
 const scene = params.get("scene") ?? "graph";
@@ -527,6 +529,97 @@ const failedJobLogText = [
   "\x1b[31;1mERROR: Job failed: exit code 1\x1b[0m",
 ].join("\n");
 
+const reviewRequests: Record<string, { iid: number; title: string; source: string; author: string }> = {
+  "acme-commerce": {
+    iid: 128,
+    title: "Exempt EU businesses from VAT",
+    source: "feat/checkout-tax",
+    author: "Marcus Weber",
+  },
+  "acme-inventory": {
+    iid: 64,
+    title: "Reserve stock before checkout",
+    source: "feat/stock-hold",
+    author: "Tomasz Nowak",
+  },
+  "acme-auth": { iid: 31, title: "Rotate session keys weekly", source: "chore/key-rotation", author: "Priya Nair" },
+};
+const reviewRefs = { base_sha: sha(16), start_sha: sha(16), head_sha: sha(20) };
+const mergeRequest = (name: string) => {
+  const { iid, title, source, author } = reviewRequests[name];
+  return {
+    iid,
+    title,
+    description:
+      "Applies the reverse charge when the buyer has a valid EU VAT ID.\n\n- Adds `reverseCharge` to the tax context\n- Rounds with the currency's precision",
+    state: "opened",
+    source_branch: source,
+    target_branch: "main",
+    source_project_id: 101,
+    target_project_id: 101,
+    author: { name: author, username: author.split(" ")[0].toLowerCase() },
+    web_url: `https://gitlab.example/acme/${name}/-/merge_requests/${iid}`,
+    draft: false,
+    created_at: nowIso(130),
+    updated_at: nowIso(18),
+    sha: reviewRefs.head_sha,
+    has_conflicts: false,
+    merge_status: "can_be_merged",
+    detailed_merge_status: "mergeable",
+    changes_count: "4",
+    diff_refs: reviewRefs,
+    user: { can_merge: true },
+  };
+};
+const reviewDetail = (name: string): MergeRequestDetail => ({
+  request: mergeRequest(name),
+  commits: commits.slice(0, 2).map(({ id, subject, author }, i) => ({
+    id,
+    title: subject,
+    author_name: author,
+    created_at: nowIso(60 + i * 120),
+  })),
+  discussions: [
+    {
+      id: "rounding",
+      notes: [
+        {
+          id: 1,
+          body: "Does this keep the old result for currencies without decimals, such as JPY?",
+          author: { name: "Priya Nair", username: "priya" },
+          created_at: nowIso(42),
+          system: false,
+          resolvable: true,
+          resolved: false,
+          position: {
+            position_type: "text",
+            head_sha: reviewRefs.head_sha,
+            old_path: "src/checkout/tax.ts",
+            new_path: "src/checkout/tax.ts",
+            old_line: null,
+            new_line: 24,
+          },
+        },
+        {
+          id: 2,
+          body: "Yes. `currencyPrecision` returns 0 for JPY, and I added a test for it.",
+          author: { name: "Marcus Weber", username: "marcus" },
+          created_at: nowIso(20),
+          system: false,
+          resolvable: true,
+          resolved: false,
+          position: null,
+        },
+      ],
+    },
+  ],
+  pipelines: [{ ...pipelines[3], id: 48230, iid: 915, sha: reviewRefs.head_sha }],
+  approvals: { approved_by: [], user_can_approve: true, user_has_approved: false },
+});
+
+const groupBranch = (path: string) =>
+  path.endsWith("payments") ? "feat/idempotency" : path.endsWith("storefront") ? "release/2.4" : "main";
+
 mockWindows("main");
 Object.defineProperty(globalThis, "isTauri", { value: true, configurable: true });
 
@@ -537,24 +630,33 @@ mockIPC(
     const name = path.split("/").pop() ?? "acme-commerce";
     if (command === "github_remotes") return [];
     if (command === "gitlab_merge_request_inbox") {
-      if (!["acme-commerce", "acme-inventory", "acme-auth"].includes(name)) return [];
+      return name in reviewRequests ? [{ ...mergeRequest(name), unresolved: 0, pipeline: null }] : [];
+    }
+    if (command === "gitlab_merge_request_detail") return reviewDetail(name);
+    if (command === "repository_merge_request_files") {
       return [
-        {
-          iid: 128,
-          title: "Review checkout changes",
-          author: { name: "Theo Hall", username: "theo" },
-          draft: false,
-          state: "opened",
-          source_branch: "feat/checkout-tax",
-          target_branch: "main",
-          unresolved: 0,
-          has_conflicts: false,
-          updated_at: nowIso(18),
-          web_url: "https://gitlab.example/acme/" + name + "/-/merge_requests/128",
-          pipeline: null,
-        },
+        mkFile("src/checkout/tax.ts", "modified"),
+        mkFile("src/checkout/summary.ts", "modified"),
+        mkFile("src/checkout/vatRules.ts", "added"),
+        mkFile("tests/checkout/tax.spec.ts", "modified"),
       ];
     }
+    if (command === "repository_merge_request_diff") {
+      return {
+        path: String(values.filePath),
+        originalPath: null,
+        status: "modified",
+        group: "committed",
+        conflict: false,
+        binary: false,
+        image: false,
+        truncated: false,
+        patch: taxPatch,
+        message: null,
+      };
+    }
+    if (command === "repository_last_fetch") return { at: baseNow + 840, failed: false };
+    if (command === "repository_commit_check") return { snapshot: "sample", complete: true, files: [] };
     if (command === "repository_environments") {
       const index = ["commerce", "payments", "storefront", "inventory", "shipping"].indexOf(name.slice(5));
       return {
@@ -583,7 +685,7 @@ mockIPC(
       }));
     }
 
-    if (command === "plugin:app|version") return "0.8.0";
+    if (command === "plugin:app|version") return version;
     if (command === "plugin:updater|check") return null;
     if (command === "plugin:webview|set_webview_zoom") return;
     if (command === "request_notification_permission" || command === "send_desktop_notification") return null;
@@ -697,8 +799,8 @@ mockIPC(
         operation: null,
         lastFetch: { at: baseNow + 840, failed: false },
         problem: null,
-        branch: p.endsWith("payments") ? "feat/idempotency" : p.endsWith("storefront") ? "release/2.4" : "main",
-        upstream: "origin/main",
+        branch: groupBranch(p),
+        upstream: `origin/${groupBranch(p)}`,
         ahead: p.endsWith("commerce") ? 1 : p.endsWith("auth") ? 3 : 0,
         behind: p.endsWith("payments") ? 2 : p.endsWith("gateway") ? 4 : 0,
         changes: p.endsWith("commerce") ? 5 : p.endsWith("storefront") ? 2 : p.endsWith("events") ? 1 : 0,
@@ -746,7 +848,7 @@ mockIPC(
       return {
         path: String(values.filePath ?? "src/checkout/pricing.ts"),
         head: sha(18),
-        branch: "feat/checkout-tax",
+        branch: "main",
         entries: "",
         ours: { id: sha(18), mode: "100644", text: conflictOurs },
         theirs: { id: sha(20), mode: "100644", text: conflictTheirs },
@@ -819,7 +921,7 @@ mockIPC(
       };
     }
     if (command === "gitlab_pipelines") {
-      if (scene === "workspace") {
+      if (["workspace", "pull"].includes(scene)) {
         const status = name === "acme-commerce" ? "failed" : name === "acme-payments" ? "running" : "success";
         return {
           items: [{ ...pipelines[0], ref: String(values.reference || "main"), status }],
@@ -886,6 +988,22 @@ function ShowcaseHarness() {
         document.querySelector<HTMLButtonElement>(".environment-switch")?.click();
         const count = await waitFor<HTMLButtonElement>(".environment-count");
         if (!cancelled) count?.click();
+      } else if (scene === "pull") {
+        Array.from(document.querySelectorAll<HTMLButtonElement>("button"))
+          .find((b) => /^Pull…?$/.test(b.textContent?.trim() ?? "") && !b.classList.contains("dashboard-next"))
+          ?.click();
+        await waitFor(".pull-ready", 8000);
+        await sleep(200);
+      } else if (scene === "review") {
+        document.querySelector<HTMLButtonElement>('button[title*="erge request"]')?.click();
+        const request = await waitFor<HTMLButtonElement>('[data-request^="/demo/acme-commerce "]', 8000);
+        request?.click();
+        await waitFor(".merge-request-overview");
+        Array.from(document.querySelectorAll<HTMLButtonElement>(".merge-request-header .dialog-segments button"))
+          .at(-1)
+          ?.click();
+        await waitFor("[data-notes]");
+        await sleep(300);
       } else if (scene === "graph") {
         // Ensure Local branches and Tags are visible cleanly
         await sleep(150);
@@ -897,8 +1015,8 @@ function ShowcaseHarness() {
         await waitFor(".diff-line-toggle", 3000);
         await sleep(150);
         // Switch to Split view if button is present
-        const splitBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
-          (b) => b.textContent?.trim() === "Split",
+        const splitBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+          /^(Split|Hai cột)$/.test(b.textContent?.trim() ?? ""),
         );
         splitBtn?.click();
         await sleep(180);
@@ -923,7 +1041,7 @@ function ShowcaseHarness() {
       } else if (scene === "conflict") {
         // If the merge banner has a "Show changes" button, click it so the Changes panel shows conflicted files
         const showChangesBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
-          /Show changes/i.test(b.textContent?.trim() ?? ""),
+          /Show changes|Xem thay đổi/i.test(b.textContent?.trim() ?? ""),
         );
         showChangesBtn?.click();
         await sleep(200);
@@ -936,7 +1054,7 @@ function ShowcaseHarness() {
         await sleep(300);
         // Resolve the first conflict block so progress bar + resolved state show cleanly
         const pickButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).filter((b) =>
-          /Take block B/i.test(b.textContent?.trim() ?? ""),
+          /Take block B|Lấy khối B/i.test(b.textContent?.trim() ?? ""),
         );
         pickButtons[0]?.click();
         await sleep(200);

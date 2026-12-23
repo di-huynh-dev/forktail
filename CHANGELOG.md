@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
+### Changed
+
+- Colored and secondary text is easier to read in every theme, most of all in the light ones.
+- Branch names are written in a neutral color outside the graph. The branch icon keeps the color.
+- Small buttons, such as the arrows next to Pull and Push, have a larger click area.
+- In the Environments view the numbers line up under each other, and the profile of a project opens from an icon.
+- The merge request inbox in the header has its own icon.
+- The conflict tool shows the file name first, with its folder below it, and more of each branch name.
+- Buttons that can't be used yet in the clone, group, account, credential and pipeline forms say what is missing.
+- The website is rebuilt in English and Vietnamese, with light and dark mode, a sample workspace you can try and a guide to getting started. On macOS it gives the install command instead of a file to download.
+
+### Fixed
+
+- Fetch in the repository menu works.
+- Short remote names in the graph, such as `origin/main`, keep the branch name instead of being cut at the end.
+- The number of staged and unstaged files in the graph is no longer cut in a narrow window.
+- The last stage of a pipeline with four stages is no longer cut off.
+- A merge stopped by local changes offers Stash and merge instead of only showing an error.
+
+### Removed
+
+- The Italian interface and the Italian pages of the website. Forktail speaks English and Vietnamese; if it was set to Italian, it now follows your system language, or English.
+
 ## [0.10.0] - 2026-12-23
 
 ### Added

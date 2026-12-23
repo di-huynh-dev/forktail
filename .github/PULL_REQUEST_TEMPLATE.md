@@ -20,6 +20,6 @@
 
 ## Checklist
 
-- [ ] User-facing strings added to `en.json`, `it.json` and `vi.json` in `src/core/i18n/locales/` (if applicable)
+- [ ] User-facing strings added to `en.json` and `vi.json` in `src/core/i18n/locales/` (if applicable)
 - [ ] Followed `docs/DESIGN.md` guidelines (if UI changed)
 - [ ] Updated `CHANGELOG.md` under `[Unreleased]` (if user-facing)

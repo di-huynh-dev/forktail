@@ -212,14 +212,14 @@ test("unreadable pipelines and approvals are not presented as missing", async ()
   assert.doesNotMatch(html, /Not checked by CI|Not approved yet/);
 });
 
-test("everything is translated in Italian", async () => {
+test("everything is translated in Vietnamese", async () => {
   const html = await render(
     "MergeRequestOverview",
     { detail: detail({ discussions: [{ id: "o", notes: [note(1, { position })] }] }), onShowFile() {} },
-    "it",
+    "vi",
   );
   assert.doesNotMatch(html, /mergeRequests\./);
-  assert.match(html, /Non ancora approvata/);
+  assert.match(html, /Chưa được duyệt/);
 });
 
 const actions = { onReply() {}, onResolve() {} };

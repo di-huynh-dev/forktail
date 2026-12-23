@@ -19,7 +19,7 @@ function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.D
   return format;
 }
 
-/** "2 ore fa" for the last week, then a short date with the year when it differs. "narrow" gives "2 h fa" for tight columns. */
+/** "2 hours ago" for the last week, then a short date with the year when it differs. "narrow" gives "2h ago" for tight columns. */
 export function formatRelativeTime(
   timestamp: number,
   locale: string,

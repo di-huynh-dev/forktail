@@ -291,7 +291,7 @@ pub fn prune_worktrees(path: &Path) -> Result<(), String> {
     run(Path::new(&repository.path), &["worktree", "prune"])
 }
 
-/// Elimina branch locali (`local:nome`) e remoti (`remote:remote/nome`) in un’unica operazione.
+/// Deletes local (`local:name`) and remote (`remote:remote/name`) branches in one operation.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResetPreview {

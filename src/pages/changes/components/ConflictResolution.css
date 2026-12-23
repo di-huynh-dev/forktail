@@ -104,7 +104,7 @@
   border: 1px solid var(--yellow-border);
   border-radius: var(--radius-s);
   background: var(--yellow-bg);
-  color: var(--yellow);
+  color: var(--yellow-text);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -122,7 +122,7 @@
   border: 1px solid var(--green-border);
   border-radius: var(--radius-s);
   background: var(--green-bg);
-  color: var(--green);
+  color: var(--green-text);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -266,22 +266,14 @@
   white-space: nowrap;
 }
 .merge-pane-title strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
   font-weight: 600;
-}
-.merge-pane-title .merge-branch {
-  flex-shrink: 100;
 }
 .merge-pane-head .merge-ghost {
   flex: none;
   white-space: nowrap;
 }
 .merge-branch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -517,11 +509,11 @@
 }
 .merge-hunk-bar.is-open .merge-hunk-title .icon,
 .merge-hunk-bar.is-open .merge-hunk-state {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .merge-hunk-bar.is-resolved .merge-hunk-title .icon,
 .merge-hunk-bar.is-resolved .merge-hunk-state {
-  color: var(--green);
+  color: var(--green-text);
 }
 .merge-block-pick {
   display: inline-flex;
@@ -637,7 +629,7 @@
 }
 .merge-manual-note {
   font-size: 11px;
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .conflict-reset-manual {
   margin-left: auto;
@@ -760,30 +752,30 @@
 
 /* Syntax colors, same mapping as the diff panel. */
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag) {
-  color: var(--purple);
+  color: var(--purple-text);
 }
 :is(.merge-line code, .merge-output-mirror)
   :is(.hljs-string, .hljs-regexp, .hljs-template-tag, .hljs-template-variable) {
-  color: var(--green);
+  color: var(--green-text);
 }
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-comment, .hljs-quote) {
   color: var(--muted);
   font-style: italic;
 }
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-number, .hljs-symbol, .hljs-bullet) {
-  color: var(--orange);
+  color: var(--orange-text);
 }
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-title, .hljs-section, .hljs-selector-class, .hljs-meta) {
-  color: var(--blue);
+  color: var(--blue-text);
 }
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-type, .hljs-built_in) {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-attr, .hljs-attribute, .hljs-property) {
-  color: var(--cyan);
+  color: var(--cyan-text);
 }
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-name, .hljs-tag, .hljs-selector-id) {
-  color: var(--red);
+  color: var(--red-text);
 }
 :is(.merge-line code, .merge-output-mirror) :is(.hljs-subst, .hljs-params) {
   color: var(--text);
@@ -801,14 +793,20 @@
   flex-shrink: 0;
 }
 .merge-view > footer .dialog-hint {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  gap: 0 12px;
   min-width: 0;
+  height: 20px;
   margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 11px;
+  line-height: 20px;
   color: var(--muted);
+}
+.merge-view > footer .dialog-hint > span {
+  white-space: nowrap;
 }
 .merge-view > footer kbd {
   flex: none;
@@ -831,10 +829,10 @@
   color: var(--muted);
 }
 .conflict-state.is-open .icon {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .conflict-state.is-ready .icon {
-  color: var(--green);
+  color: var(--green-text);
 }
 
 /* Narrow tool (not window): search and undo move to a second header row. */

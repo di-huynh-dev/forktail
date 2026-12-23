@@ -75,11 +75,11 @@
   grid-template-columns: 14px minmax(0, 186px) minmax(0, 1fr);
 }
 .pull-results .icon {
-  color: var(--green);
+  color: var(--green-text);
 }
 .pull-results [data-failed] .icon,
 .pull-results [data-failed] > span {
-  color: var(--red);
+  color: var(--red-text);
 }
 .pull-skipped li > span,
 .pull-results li > span {

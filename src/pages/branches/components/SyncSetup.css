@@ -19,7 +19,7 @@
   outline: none;
 }
 .sync-setup code {
-  color: var(--accent);
+  color: var(--accent-text);
   overflow-wrap: anywhere;
 }
 .sync-setup fieldset {

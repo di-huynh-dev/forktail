@@ -106,9 +106,8 @@ async fn diagnostics_export(
             .dialog()
             .file()
             .set_title(match language.as_deref() {
-                Some("en") => "Export diagnostic log",
                 Some("vi") => "Xuất log chẩn đoán",
-                _ => "Esporta il log diagnostico",
+                _ => "Export diagnostic log",
             })
             .set_file_name(diagnostics::export_name())
             .add_filter("Log", &["log", "txt"])
@@ -720,9 +719,8 @@ async fn select_ssh_key(
             .dialog()
             .file()
             .set_title(match language.as_deref() {
-                Some("en") => "Select SSH private key",
                 Some("vi") => "Chọn khoá riêng SSH",
-                _ => "Seleziona la chiave SSH privata",
+                _ => "Select SSH private key",
             });
         if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
             let directory = std::path::PathBuf::from(home).join(".ssh");
@@ -1675,9 +1673,8 @@ async fn open_repository(
                     app.dialog()
                         .file()
                         .set_title(match language.as_deref() {
-                            Some("en") => "Select a repository to open",
                             Some("vi") => "Chọn repository để mở",
-                            _ => "Seleziona un repository da aprire",
+                            _ => "Select a repository to open",
                         });
                 if let Some(default_path) = default_path {
                     dialog = dialog.set_directory(default_path);

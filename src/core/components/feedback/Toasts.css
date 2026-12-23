@@ -38,10 +38,10 @@
 }
 .toast > .icon {
   flex: none;
-  color: var(--green);
+  color: var(--green-text);
 }
 .toast-error > .icon {
-  color: var(--red);
+  color: var(--red-text);
 }
 .toast > span {
   flex: 1;
@@ -76,7 +76,7 @@
   padding: 3px 8px;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   font-size: 12px;
 }

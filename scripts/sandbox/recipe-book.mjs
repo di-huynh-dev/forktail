@@ -133,8 +133,8 @@ function addConflictingBranches() {
   commit(recipeBook, luca, 248, "feat(cart): round the total and update shipping", {
     "src/cart.js": cartWithRounding(),
   });
-  commit(recipeBook, luca, 247, "feat(i18n): add the Italian texts", {
-    "src/i18n.js": 'export const en = { title: "Recipe book" };\nexport const it = { title: "Ricettario" };\n',
+  commit(recipeBook, luca, 247, "feat(i18n): add the Vietnamese texts", {
+    "src/i18n.js": 'export const en = { title: "Recipe book" };\nexport const vi = { title: "Sổ công thức" };\n',
   });
 }
 

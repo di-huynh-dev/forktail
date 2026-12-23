@@ -53,7 +53,7 @@
   border: 1px solid var(--divider);
   border-radius: 99px;
   background: var(--bg);
-  color: var(--blue);
+  color: var(--blue-text);
   font: 11px var(--mono);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -197,14 +197,14 @@
 }
 
 .clone-dest-status.available {
-  color: var(--green);
+  color: var(--green-text);
 }
 .clone-dest-status.exists,
 .clone-dest-status.invalidName {
-  color: var(--red);
+  color: var(--red-text);
 }
 .clone-dest-status.parentMissing {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 
 .clone-advanced {
@@ -212,32 +212,8 @@
   padding-top: 10px;
 }
 
-.clone-advanced summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  list-style: none;
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--muted);
-  user-select: none;
-}
-
-.clone-advanced summary::-webkit-details-marker {
-  display: none;
-}
-.clone-advanced summary:hover {
-  color: var(--text);
-}
 .clone-advanced[open] summary {
-  color: var(--text);
   margin-bottom: 12px;
-}
-.clone-advanced summary .icon {
-  transition: transform var(--motion-fast) var(--motion-ease);
-}
-.clone-advanced[open] summary .icon {
-  transform: rotate(90deg);
 }
 
 .clone-advanced-body {
@@ -302,7 +278,7 @@
 .clone-danger-btn {
   border-color: transparent;
   background: transparent;
-  color: var(--red);
+  color: var(--red-text);
 }
 
 .clone-danger-btn:hover:enabled {
@@ -449,7 +425,7 @@
 }
 
 .clone-step.done {
-  color: var(--green);
+  color: var(--green-text);
 }
 .clone-step.active {
   color: var(--text);
@@ -540,7 +516,7 @@
 .clone-tab-pill-pct {
   flex-shrink: 0;
   font: 11px var(--mono);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Segmented mode switch in Clone/Init header */

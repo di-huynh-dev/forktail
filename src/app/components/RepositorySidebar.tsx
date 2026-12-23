@@ -174,7 +174,7 @@ export function RepositorySidebar({
             onClick={() => setGitlabDialog("merge-requests")}
           >
             <Icon name="git-pull-request" size={14} />
-            <span>{t("repository.pullRequests")}</span>
+            <span>{t("mergeRequests.title")}</span>
           </button>
           {pinned.length > 0 && (
             <LayoutDetails section="refs:pinned" className="reference-section">

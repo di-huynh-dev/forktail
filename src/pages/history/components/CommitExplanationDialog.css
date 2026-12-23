@@ -20,7 +20,7 @@
   font-size: 12px;
 }
 .commit-explanation-status .icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .commit-explanation-text {
   font-size: 12px;

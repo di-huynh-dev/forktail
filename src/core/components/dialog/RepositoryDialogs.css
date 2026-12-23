@@ -91,7 +91,7 @@ button.branch-switch {
   gap: 6px;
   padding: 6px;
   border: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   background: transparent;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -167,7 +167,7 @@ button.branch-switch {
   box-shadow: inset 2px 0 0 var(--yellow);
 }
 .operation-bar.is-conflicted .dialog-glyph {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .operation-bar .dialog-glyph {
   display: grid;
@@ -177,7 +177,7 @@ button.branch-switch {
   height: 26px;
   border-radius: var(--radius-s);
   background: var(--raised);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .operation-bar-text {
   flex: 1;
@@ -190,7 +190,7 @@ button.branch-switch {
   font-weight: 600;
 }
 .operation-bar-count {
-  color: var(--yellow);
+  color: var(--yellow-text);
   font-weight: 400;
   font-size: 11px;
 }
@@ -223,7 +223,7 @@ button.branch-switch {
 .operation-bar-text .operation-bar-detail {
   max-height: 80px;
   overflow: auto;
-  color: var(--red);
+  color: var(--red-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -347,7 +347,7 @@ button.branch-switch {
   font-size: 11px;
 }
 .dialog-header code {
-  color: var(--lane, var(--text));
+  color: var(--text);
 }
 .dialog-glyph {
   display: grid;
@@ -369,7 +369,8 @@ button.branch-switch {
 }
 .dialog-segments button {
   flex: 1;
-  padding: 4px 0;
+  min-height: 24px;
+  padding: 3px 8px;
   border: 0;
   border-radius: var(--radius-s);
   background: transparent;
@@ -464,7 +465,7 @@ button.branch-switch {
 }
 .ref-name mark {
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .git-dialog p.ref-empty {
@@ -532,11 +533,11 @@ button.branch-switch {
 }
 .git-dialog p.dialog-note.is-warning {
   background: var(--yellow-bg);
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .git-dialog p.dialog-note.is-danger {
   background: var(--red-bg);
-  color: var(--red);
+  color: var(--red-text);
 }
 .dialog-hint {
   display: flex;
@@ -575,7 +576,7 @@ button.branch-switch {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: inherit;
 }
 .git-dialog button.rebase-edit-all:hover {
@@ -587,7 +588,7 @@ button.branch-switch {
   padding: 8px 10px;
   border-radius: var(--radius-s);
   background: var(--red-bg);
-  color: var(--red);
+  color: var(--red-text);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -605,7 +606,7 @@ button.branch-switch {
   font: 11px var(--mono);
 }
 .branch-delete-list small.branch-loss-count {
-  color: var(--red);
+  color: var(--red-text);
 }
 .git-dialog p.reset-summary {
   margin: 0;
@@ -660,6 +661,6 @@ button.branch-switch {
   padding: 0 5px;
   border-radius: 4px;
   background: var(--yellow-bg);
-  color: var(--yellow);
+  color: var(--yellow-text);
   font-size: 11px;
 }

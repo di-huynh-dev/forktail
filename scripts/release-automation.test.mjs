@@ -18,11 +18,13 @@ import {
   renderLegacyRedirectHtml,
   sanitizeGitHubUrl,
   syncWebsite,
-  updateHtmlWithRelease,
+  updateJsonLdMetadata,
   updateLlmsTxtWithRelease,
 } from "./sync-website-release.mjs";
 
 const SAMPLE_CHANGELOG = `# Changelog\r\n\r\n## [Unreleased]\r\n\r\n## [0.8.0] - 2026-12-25\r\n\r\n### Added\r\n- **New feature**: supports \`foo <script>alert(1)</script>\`, [docs](https://di-huynh-dev.github.io/forktail/) and *emphasis*.\r\n  - Nested sub-bullet kept in raw release notes.\r\n\r\n### Fixed\r\n- Resolve edge case on Windows paths.\r\n\r\n\`\`\`md\r\n## [9.9.9] - 2099-01-01\r\n- Example heading inside a fenced code block.\r\n\`\`\`\r\n\r\n## [0.8.0-rc.1] - 2026-12-22\r\n\r\n### Added\r\n- Release candidate preview.\r\n\r\n## [0.7.8] - 2026-12-20\r\n\r\n### Changed\r\n\r\n## [0.7.7] - 2026-12-18\r\n\r\n### Fixed\r\n- Sign the macOS app bundle with its bundle identifier.\r\n`;
+
+const isSource = (path) => !/[\\/](node_modules|dist|\.ssr)$/.test(path);
 
 function makeFullAssets(version) {
   const base = `https://github.com/di-huynh-dev/forktail/releases/download/v${version}`;
@@ -73,7 +75,7 @@ test("parseChangelog handles CRLF, skips Unreleased, ignores fenced headings, an
   assert.equal(releases[0].sections[0].items.length, 1);
   // Heading-only release (0.7.8) has 0 populated sections and is skipped by card renderer
   assert.equal(releases[2].sections.length, 0);
-  const cardsHtml = renderRecentReleasesHtml(releases, { locale: "en", limit: 4 });
+  const cardsHtml = renderRecentReleasesHtml(releases, { limit: 4 });
   assert.ok(!cardsHtml.includes(">v0.7.8<"));
 });
 
@@ -124,8 +126,8 @@ test("extractReleaseNotes and buildReleaseBody embed matching changelog entries 
   assert.ok(bodyMissing.includes("See [CHANGELOG.md]"));
 });
 
-test("updateHtmlWithRelease resists $& / $1 / HTML metacharacters and rejects non-GitHub URLs", () => {
-  const enHtml = readFileSync("website/index.html", "utf8");
+test("updateJsonLdMetadata resists $& / $1 / HTML metacharacters and rejects non-GitHub URLs", () => {
+  const html = readFileSync("website/index.html", "utf8");
   const tricky = normalizeGitHubReleasePayload({
     tag_name: "v1.0.0-$&-$1-<img src=x>",
     html_url: "javascript:alert(1)",
@@ -136,73 +138,38 @@ test("updateHtmlWithRelease resists $& / $1 / HTML metacharacters and rejects no
     "https://github.com/di-huynh-dev/forktail/releases/latest",
   );
 
-  const once = updateHtmlWithRelease(enHtml, tricky, { locale: "en", recentReleasesHtml: "" });
-  const twice = updateHtmlWithRelease(once, tricky, { locale: "en", recentReleasesHtml: "" });
-  assert.equal(once, twice);
+  const once = updateJsonLdMetadata(html, tricky);
+  assert.equal(updateJsonLdMetadata(once, tricky), once);
   assert.ok(!once.includes("<img src=x>"));
   assert.ok(!once.includes("javascript:alert(1)"));
-  assert.ok(once.includes("v1.0.0-$&amp;-$1-&lt;img src=x&gt;"));
-  // Intentionally empty recentReleasesHtml clears stale cards
-  assert.ok(!once.includes('class="release-card"'));
+  assert.ok(once.includes('"softwareVersion": "1.0.0-$\\u0026-$1-\\u003cimg src=x\\u003e"'));
 });
 
-test("updateHtmlWithRelease updates all 7 installers, localized labels/sizes, and is byte-identical across repeated syncs", () => {
-  const enHtml = readFileSync("website/index.html", "utf8");
-  const itHtml = readFileSync("website/it/index.html", "utf8");
+test("normalizeGitHubReleasePayload finds all 7 installers", () => {
   const payload = normalizeGitHubReleasePayload({
     tag_name: "v0.9.0",
-    published_at: "2027-01-05T10:00:00Z",
     html_url: "https://github.com/di-huynh-dev/forktail/releases/tag/v0.9.0",
     assets: makeFullAssets("0.9.0"),
   });
   assert.equal(payload.matched, 7);
-
-  const releases = filterPublishedReleases(parseChangelog(SAMPLE_CHANGELOG), "0.9.0");
-  const enCards = renderRecentReleasesHtml(releases, { locale: "en", limit: 4 });
-  const itCards = renderRecentReleasesHtml(releases, { locale: "it", limit: 4 });
-
-  const en1 = updateHtmlWithRelease(enHtml, payload, { locale: "en", recentReleasesHtml: enCards });
-  const en2 = updateHtmlWithRelease(en1, payload, { locale: "en", recentReleasesHtml: enCards });
-  assert.equal(en1, en2);
-  // Everything outside the changelog history section should reference v0.9.0, with zero stale v0.7.7 strings
-  assert.ok(!en1.split('id="changelog"')[0].includes("0.7.7"));
-  assert.ok(en1.includes("Forktail_0.9.0_aarch64.dmg"));
-  assert.ok(en1.includes("Forktail_0.9.0_x64.dmg"));
-  assert.ok(en1.includes("Forktail_0.9.0_x64-setup.exe"));
-  assert.ok(en1.includes("Forktail_0.9.0_x64_en-US.msi"));
-  assert.ok(en1.includes("Forktail_0.9.0_amd64.deb"));
-  assert.ok(en1.includes("Forktail-0.9.0-1.x86_64.rpm"));
-  assert.ok(en1.includes("Forktail_0.9.0_amd64.AppImage"));
-  assert.ok(en1.includes(">84.5 MB<"));
-
-  const it1 = updateHtmlWithRelease(itHtml, payload, { locale: "it", recentReleasesHtml: itCards });
-  const it2 = updateHtmlWithRelease(it1, payload, { locale: "it", recentReleasesHtml: itCards });
-  assert.equal(it1, it2);
-  assert.ok(it1.includes(">84,5 MB<"));
-  assert.ok(it1.includes('<span lang="en">'));
-});
-
-test("updateHtmlWithRelease throws on missing or reversed recent-release markers", () => {
-  const payload = normalizeGitHubReleasePayload({
-    tag_name: "v0.9.0",
-    html_url: "https://github.com/di-huynh-dev/forktail/releases/tag/v0.9.0",
-    assets: [],
-  });
-  assert.throws(() =>
-    updateHtmlWithRelease("<div>no markers</div>", payload, { locale: "en", recentReleasesHtml: "" }),
-  );
-  assert.throws(() =>
-    updateHtmlWithRelease("<!-- AUTO:RECENT_RELEASES:END --><!-- AUTO:RECENT_RELEASES:START -->", payload, {
-      locale: "en",
-      recentReleasesHtml: "",
-    }),
+  assert.deepEqual(
+    Object.values(payload.assets).map(({ name }) => name),
+    [
+      "Forktail_0.9.0_aarch64.dmg",
+      "Forktail_0.9.0_x64.dmg",
+      "Forktail_0.9.0_x64-setup.exe",
+      "Forktail_0.9.0_x64_en-US.msi",
+      "Forktail_0.9.0_amd64.deb",
+      "Forktail-0.9.0-1.x86_64.rpm",
+      "Forktail_0.9.0_amd64.AppImage",
+    ],
   );
 });
 
 test("syncWebsite handles 0, 1, and 7 assets, filters unpublished changelog entries, and rewrites custom base URLs", () => {
   const tmp = mkdtempSync(join(tmpdir(), "forktail-sync-test-"));
   try {
-    cpSync("website", join(tmp, "website"), { recursive: true });
+    cpSync("website", join(tmp, "website"), { recursive: true, filter: isSource });
     writeFileSync(join(tmp, "CHANGELOG.md"), SAMPLE_CHANGELOG, "utf8");
 
     writeFileSync(join(tmp, "website", "release-fallback.json"), "null");
@@ -225,10 +192,11 @@ test("syncWebsite handles 0, 1, and 7 assets, filters unpublished changelog entr
       },
     });
     assert.equal(r0.release.tag, "v0.7.7");
-    const htmlAfter0 = readFileSync(join(tmp, "website", "index.html"), "utf8");
-    assert.ok(!htmlAfter0.includes(">v0.8.0<"));
-    assert.ok(htmlAfter0.includes(">v0.7.7<"));
-    assert.ok(!htmlAfter0.includes(" data-source-build"));
+    const readNotes = () => readFileSync(join(tmp, "website", "src", "generated", "recent-releases.html"), "utf8");
+    const readRelease = () => JSON.parse(readFileSync(join(tmp, "website", "release-fallback.json"), "utf8"));
+    assert.ok(!readNotes().includes(">v0.8.0<"));
+    assert.ok(readNotes().includes(">v0.7.7<"));
+    assert.equal(readRelease().tag, "v0.7.7");
 
     // 2. One matching asset updates fallback, directs the other 6 to release page, and rewrites custom base URL
     const r1 = syncWebsite({
@@ -243,15 +211,17 @@ test("syncWebsite handles 0, 1, and 7 assets, filters unpublished changelog entr
     assert.equal(r1.release.matched, 1);
     assert.equal(r1.release.missingKeys.length, 6);
     const enCustom = readFileSync(join(tmp, "website", "index.html"), "utf8");
-    const itCustom = readFileSync(join(tmp, "website", "it", "index.html"), "utf8");
+    const oldItalianHome = readFileSync(join(tmp, "website", "it", "index.html"), "utf8");
     const robots = readFileSync(join(tmp, "website", "robots.txt"), "utf8");
     const sitemap = readFileSync(join(tmp, "website", "sitemap.xml"), "utf8");
     assert.ok(enCustom.includes('href="https://forktail.app/"'));
-    assert.ok(itCustom.includes('href="https://forktail.app/it/"'));
+    assert.ok(oldItalianHome.includes('<link rel="canonical" href="https://forktail.app/" />'));
+    assert.ok(oldItalianHome.includes('content="0; url=../"'));
     assert.ok(robots.includes("https://forktail.app/sitemap.xml"));
-    assert.ok(sitemap.includes("https://forktail.app/it/"));
-    assert.ok(enCustom.includes("View on GitHub Releases"));
-    assert.ok(enCustom.includes(">v0.8.0<"));
+    assert.ok(sitemap.includes("https://forktail.app/compare/"));
+    assert.ok(!sitemap.includes("/it/"));
+    assert.equal(Object.values(readRelease().assets).filter(({ available }) => available).length, 1);
+    assert.ok(readNotes().includes(">v0.8.0<"));
 
     // 3. Full 7 assets marks every card as available
     const r7 = syncWebsite({
@@ -267,7 +237,7 @@ test("syncWebsite handles 0, 1, and 7 assets, filters unpublished changelog entr
     assert.equal(r7.release.missingKeys.length, 0);
     assert.equal(r7.legacyRedirectsEmitted, 0);
     const enFull = readFileSync(join(tmp, "website", "index.html"), "utf8");
-    assert.ok(!enFull.includes("View on GitHub Releases"));
+    assert.ok(Object.values(readRelease().assets).every(({ available }) => available));
     assert.ok(enFull.includes('"softwareVersion": "0.8.0"'));
     assert.ok(enFull.includes('"dateModified": "2027-02-01"'));
   } finally {
@@ -278,7 +248,7 @@ test("syncWebsite handles 0, 1, and 7 assets, filters unpublished changelog entr
 test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io with legacy /forktail/ redirects", () => {
   const tmp = mkdtempSync(join(tmpdir(), "forktail-root-sync-test-"));
   try {
-    cpSync("website", join(tmp, "website"), { recursive: true });
+    cpSync("website", join(tmp, "website"), { recursive: true, filter: isSource });
     writeFileSync(join(tmp, "CHANGELOG.md"), SAMPLE_CHANGELOG, "utf8");
 
     const result = syncWebsite({
@@ -298,7 +268,9 @@ test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io wit
 
     const enFull = readFileSync(join(tmp, "website", "index.html"), "utf8");
     const compareEn = readFileSync(join(tmp, "website", "compare", "index.html"), "utf8");
-    const compareIt = readFileSync(join(tmp, "website", "it", "compare", "index.html"), "utf8");
+    const oldItalianCompare = readFileSync(join(tmp, "website", "it", "compare", "index.html"), "utf8");
+    const viFull = readFileSync(join(tmp, "website", "vi", "index.html"), "utf8");
+    const compareVi = readFileSync(join(tmp, "website", "vi", "compare", "index.html"), "utf8");
     const llms = readFileSync(join(tmp, "website", "llms.txt"), "utf8");
     const robots = readFileSync(join(tmp, "website", "robots.txt"), "utf8");
     const sitemapRoot = readFileSync(join(tmp, "website", "sitemap.xml"), "utf8");
@@ -311,10 +283,16 @@ test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io wit
     assert.ok(enFull.includes('"softwareVersion": "0.8.0"'));
     assert.ok(enFull.includes('"dateModified": "2027-02-01"'));
     assert.ok(compareEn.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/compare/" />'));
-    assert.ok(compareEn.includes(">v0.8.0<"));
-    assert.ok(compareIt.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/it/compare/" />'));
+    assert.ok(viFull.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/vi/" />'));
+    assert.ok(viFull.includes('"dateModified": "2027-02-01"'));
+    assert.ok(compareVi.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/vi/compare/" />'));
+    assert.ok(!`${viFull}${compareVi}`.includes("https://di-huynh-dev.github.io/forktail"));
+    assert.ok(oldItalianCompare.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/compare/" />'));
+    assert.ok(oldItalianCompare.includes('content="0; url=../../compare/"'));
     assert.ok(llms.includes("v0.8.0 (2027-02-01)"));
-    assert.ok(llms.includes("Forktail_0.8.0_aarch64.dmg"));
+    assert.ok(llms.includes("Forktail_0.8.0_x64-setup.exe"));
+    assert.ok(llms.includes("install.sh | sh"));
+    assert.ok(!llms.includes(".dmg"));
     assert.ok(llms.includes("https://di-huynh-dev.github.io/compare/"));
     assert.ok(!llms.includes("https://di-huynh-dev.github.io/forktail"));
     assert.ok(robots.includes("Sitemap: https://di-huynh-dev.github.io/sitemap.xml"));
@@ -323,23 +301,22 @@ test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io wit
     assert.ok(legacyEn.includes('<meta name="robots" content="noindex, follow" />'));
     assert.ok(legacyEn.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/" />'));
     assert.ok(legacyEn.includes("window.location.search + window.location.hash"));
-    assert.ok(legacyIt.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/it/" />'));
+    assert.ok(legacyIt.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/" />'));
     assert.ok(legacyCompare.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/compare/" />'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
 
-test("website HTML pages contain valid JSON-LD and no duplicate hero-showcase-panel IDs", () => {
+test("website HTML pages contain valid JSON-LD and a place for the rendered page", () => {
   for (const path of [
     "website/index.html",
-    "website/it/index.html",
     "website/compare/index.html",
-    "website/it/compare/index.html",
+    "website/vi/index.html",
+    "website/vi/compare/index.html",
   ]) {
     const html = readFileSync(path, "utf8");
-    const heroPanelMatches = html.match(/id="hero-showcase-panel"/g) ?? [];
-    assert.ok(heroPanelMatches.length <= 1, `${path} has duplicate id="hero-showcase-panel"`);
+    assert.equal(html.split("<!--app-->").length, 2, `${path} needs one <!--app--> mark`);
 
     const ldMatches = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.equal(ldMatches.length, 1, `${path} should include one JSON-LD block`);

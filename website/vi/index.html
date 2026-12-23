@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Forktail: ứng dụng Git trên máy tính cho người có nhiều repository</title>
+    <meta
+      name="description"
+      content="Xem thay đổi chưa commit, nhánh chưa đồng bộ, pipeline thất bại và merge request của mọi repository trong một danh sách. Miễn phí, mã nguồn mở, cho macOS, Windows và Linux."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#edf4f3" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#061e28" />
+    <link rel="icon" type="image/svg+xml" href="../assets/forktail.svg" />
+    <link rel="canonical" href="https://di-huynh-dev.github.io/forktail/vi/" />
+    <link rel="alternate" hreflang="en" href="https://di-huynh-dev.github.io/forktail/" />
+    <link rel="alternate" hreflang="vi" href="https://di-huynh-dev.github.io/forktail/vi/" />
+    <link rel="alternate" hreflang="x-default" href="https://di-huynh-dev.github.io/forktail/" />
+    <link rel="alternate" vite-ignore type="text/markdown" title="Forktail summary for LLMs and AI agents" href="../llms.txt" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Forktail" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="Forktail: ứng dụng Git trên máy tính cho người có nhiều repository" />
+    <meta
+      property="og:description"
+      content="Xem thay đổi chưa commit, nhánh chưa đồng bộ, pipeline thất bại và merge request của mọi repository trong một danh sách. Miễn phí, mã nguồn mở, cho macOS, Windows và Linux."
+    />
+    <meta property="og:url" content="https://di-huynh-dev.github.io/forktail/vi/" />
+    <meta property="og:image" content="https://di-huynh-dev.github.io/forktail/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo Forktail cùng dòng chữ Git in flight" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Forktail: ứng dụng Git trên máy tính cho người có nhiều repository" />
+    <meta
+      name="twitter:description"
+      content="Xem thay đổi chưa commit, nhánh chưa đồng bộ, pipeline thất bại và merge request của mọi repository trong một danh sách. Miễn phí, mã nguồn mở, cho macOS, Windows và Linux."
+    />
+    <meta name="twitter:image" content="https://di-huynh-dev.github.io/forktail/assets/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://di-huynh-dev.github.io/forktail/#software",
+            "name": "Forktail",
+            "alternateName": "Forktail Git Client",
+            "description": "Xem thay đổi chưa commit, nhánh chưa đồng bộ, pipeline thất bại và merge request của mọi repository trong một danh sách. Miễn phí, mã nguồn mở, cho macOS, Windows và Linux.",
+            "url": "https://di-huynh-dev.github.io/forktail/vi/",
+            "applicationCategory": "DeveloperApplication",
+            "applicationSubCategory": "Git GUI Client",
+            "operatingSystem": [
+              "macOS",
+              "Windows",
+              "Linux"
+            ],
+            "softwareVersion": "0.8.0",
+            "dateModified": "2026-12-23",
+            "releaseNotes": "https://github.com/di-huynh-dev/forktail/releases/tag/v0.8.0",
+            "downloadUrl": "https://di-huynh-dev.github.io/forktail/vi/#download",
+            "installUrl": "https://di-huynh-dev.github.io/forktail/vi/#download",
+            "codeRepository": "https://github.com/di-huynh-dev/forktail",
+            "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "softwareRequirements": "Cần có lệnh git trong PATH",
+            "screenshot": [
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/workspace-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/staging-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/graph-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/conflict-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/gitlab-dark.png"
+            ],
+            "featureList": [
+              "Một danh sách mọi repository với thay đổi trên máy, trạng thái đồng bộ, pipeline và merge request",
+              "Fetch cả nhóm repository và chỉ pull những nhánh fast-forward được",
+              "Commit từng dòng đã chọn từ diff một cột, hai cột hoặc theo hunk",
+              "Review, bình luận, duyệt, merge và tạo merge request trên GitLab",
+              "Job của GitHub Actions và GitLab CI kèm log",
+              "Xử lý xung đột với hai bản cạnh nhau và kết quả sửa được",
+              "Hoàn tác và làm lại các thao tác Git trên máy",
+              "Quy trình phát hành dùng lại được, xem trước từng bước",
+              "Giao diện tiếng Việt và tiếng Anh"
+            ],
+            "sameAs": [
+              "https://github.com/di-huynh-dev/forktail"
+            ],
+            "inLanguage": "vi"
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://di-huynh-dev.github.io/forktail/vi/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Làm sao để cập nhật Forktail?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Forktail chưa tự cập nhật được. Trên macOS, hoặc nếu bạn đã cài bằng lệnh trong terminal, chỉ cần chạy lại lệnh đó. Các trường hợp khác, hãy tải phiên bản mới từ trang này và cài đè lên bản cũ."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Vì sao trên macOS phải cài bằng lệnh?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Forktail chưa được Apple xác thực, vì việc đó cần tài khoản nhà phát triển trả phí. macOS chặn ứng dụng chưa xác thực được tải bằng trình duyệt, nên trang này không có file tải cho macOS. Cài bằng lệnh thì không bị chặn."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Vì sao Windows cảnh báo khi mở lần đầu?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Bộ cài cho Windows chưa được ký bằng chứng chỉ trả phí. Mọi bản phát hành đều được dựng công khai bằng GitHub Actions từ mã nguồn đã gắn tag. Cách mở nằm ngay cạnh bản tải."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Có cần tài khoản không?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Không. Forktail dùng Git và thông tin đăng nhập đã có trên máy bạn, và không thu thập dữ liệu sử dụng. Pipeline và merge request dùng chính đăng nhập GitHub hoặc GitLab của bạn."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Forktail dùng được với những dịch vụ Git nào?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Mọi remote mà Git của bạn kết nối được, kể cả máy chủ tự vận hành. Pipeline dùng được với GitHub Actions và GitLab CI. Tạo và review merge request dùng được với GitLab. Hiện chưa review được pull request của GitHub trong ứng dụng."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Forktail có dùng Electron không?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Không. Forktail dùng Tauri 2 và Rust cùng web view có sẵn của hệ điều hành, nên hầu hết bản tải đều dưới 10 MB. AppImage cho Linux lớn hơn vì mang theo thư viện riêng."
+                }
+              }
+            ],
+            "inLanguage": "vi"
+          }
+        ]
+      }
+    </script>
+
+    <script>
+      (function (root) {
+        root.classList.add("js");
+        var theme;
+        try {
+          theme = localStorage.getItem("forktail.theme");
+        } catch (error) {
+          theme = null;
+        }
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        root.dataset.theme = theme;
+      })(document.documentElement);
+    </script>
+    <link rel="preload" href="../assets/fonts/be-vietnam-pro-latin-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/be-vietnam-pro-vietnamese-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../src/styles.css" />
+  </head>
+  <body>
+    <div id="root"><!--app--></div>
+    <script type="module" src="../src/main-vi-home.tsx"></script>
+  </body>
+</html>

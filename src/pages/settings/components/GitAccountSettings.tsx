@@ -26,6 +26,7 @@ export default function GitAccountSettings({
       setError(String(cause));
     }
   }
+  const complete = !!draft?.name.trim() && !!draft.email.trim();
   return (
     <section className="git-account-settings" aria-labelledby="git-account-settings-title">
       <div className="git-account-settings-heading">
@@ -104,7 +105,7 @@ export default function GitAccountSettings({
           className="git-account-editor"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!draft.name.trim() || !draft.email.trim()) return;
+            if (!complete) return;
             const saved = { ...draft, name: draft.name.trim(), email: draft.email.trim() };
             onChange(
               accounts.some((account) => account.id === saved.id)
@@ -163,7 +164,12 @@ export default function GitAccountSettings({
           )}
           {!(draft.sshKeyPath && draft.sshForHttps) && <p>{t("accounts.sshKeyHint")}</p>}
           <div className="git-account-editor-actions">
-            <button type="submit" className="primary" disabled={!draft.name.trim() || !draft.email.trim()}>
+            <button
+              type="submit"
+              className="primary"
+              aria-disabled={!complete}
+              title={complete ? undefined : t("common.fillRequired")}
+            >
               {t("accounts.save")}
             </button>
             <button type="button" onClick={() => setDraft(null)}>

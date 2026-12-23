@@ -196,7 +196,12 @@ export function GroupDialog({
           <button type="button" onClick={onClose}>
             {t("common.cancel")}
           </button>
-          <button type="submit" className="primary" disabled={!complete}>
+          <button
+            type="submit"
+            className="primary"
+            aria-disabled={!complete}
+            title={complete ? undefined : t(target || name.trim() ? "groups.pickRepository" : "common.fillRequired")}
+          >
             {adding ? t("groups.addProjects") : group ? t("groups.save") : t("groups.create")}
           </button>
         </footer>

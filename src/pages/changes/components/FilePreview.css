@@ -32,13 +32,13 @@
 .file-view-table .hljs-selector-tag,
 .file-view-table .hljs-literal,
 .file-view-table .hljs-doctag {
-  color: var(--purple);
+  color: var(--purple-text);
 }
 .file-view-table .hljs-string,
 .file-view-table .hljs-regexp,
 .file-view-table .hljs-template-tag,
 .file-view-table .hljs-template-variable {
-  color: var(--green);
+  color: var(--green-text);
 }
 .file-view-table .hljs-comment,
 .file-view-table .hljs-quote {
@@ -48,30 +48,30 @@
 .file-view-table .hljs-number,
 .file-view-table .hljs-symbol,
 .file-view-table .hljs-bullet {
-  color: var(--orange);
+  color: var(--orange-text);
 }
 .file-view-table .hljs-title,
 .file-view-table .hljs-section,
 .file-view-table .hljs-selector-class {
-  color: var(--blue);
+  color: var(--blue-text);
 }
 .file-view-table .hljs-type,
 .file-view-table .hljs-built_in,
 .file-view-table .hljs-title.class_ {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .file-view-table .hljs-attr,
 .file-view-table .hljs-attribute,
 .file-view-table .hljs-property {
-  color: var(--cyan);
+  color: var(--cyan-text);
 }
 .file-view-table .hljs-name,
 .file-view-table .hljs-tag,
 .file-view-table .hljs-selector-id {
-  color: var(--red);
+  color: var(--red-text);
 }
 .file-view-table .hljs-meta {
-  color: var(--blue);
+  color: var(--blue-text);
 }
 .html-preview {
   width: 100%;

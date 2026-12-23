@@ -83,7 +83,7 @@ export default function CommitComposerDialog({
     };
   }, [repositoryPath, attempt]);
 
-  // The "Sposta" menu closes on any click outside it.
+  // The "Move" menu closes on any click outside it.
   useEffect(() => {
     if (!moving) return;
     const close = (event: PointerEvent) => {

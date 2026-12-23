@@ -4,7 +4,9 @@ import { splitRefName, fittingRefs, refBadgeWidth, refsFitWidth, aheadBehind, sy
 
 test("long ref names are cut in the middle and keep their last words", () => {
   assert.deepEqual(splitRefName("main"), ["main", ""]);
-  assert.deepEqual(splitRefName("feature/column"), ["feature/column", ""]);
+  assert.deepEqual(splitRefName("feature/column"), ["feature/", "column"]);
+  assert.deepEqual(splitRefName("origin/main"), ["origin/", "main"]);
+  assert.deepEqual(splitRefName("feature/"), ["feature/", ""]);
   assert.deepEqual(splitRefName("feat/stash-menu-style"), ["feat/stash-", "menu-style"]);
   assert.deepEqual(splitRefName("origin/feat/merge-tool"), ["origin/feat/", "merge-tool"]);
   assert.deepEqual(splitRefName("releaseverylongname2026"), ["releaseverylongna", "me2026"]);

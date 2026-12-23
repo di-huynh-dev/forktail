@@ -1,4 +1,4 @@
-import { Icon } from "@/core/components/icon/WorkspaceControls";
+import { DisclosureSummary } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import type { CloneDraft } from "../types/repositories.types";
 
@@ -12,10 +12,7 @@ export function CloneAdvancedOptions({
   const { t } = useI18n();
   return (
     <details className="clone-advanced">
-      <summary>
-        <Icon name="chevron-right" size={12} />
-        {t("clone.advancedSummary")}
-      </summary>
+      <DisclosureSummary>{t("clone.advancedSummary")}</DisclosureSummary>
       <div className="clone-advanced-body">
         <div className="clone-field">
           <label htmlFor="clone-branch">{t("clone.branchLabel")}</label>

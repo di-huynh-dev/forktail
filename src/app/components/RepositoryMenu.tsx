@@ -1,4 +1,4 @@
-import { Icon, WipButton } from "@/core/components/icon/WorkspaceControls";
+import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { openInExternalEditor, openInExternalTerminal } from "@/core/services/external-tools";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, RefObject, SetStateAction } from "react";
@@ -11,6 +11,7 @@ export function RepositoryMenu({
   setBranchRequest,
   selectedCommit,
   onOpen,
+  onFetch,
   mergeDisabled,
   openMerge,
   toggleTerminal,
@@ -28,6 +29,7 @@ export function RepositoryMenu({
   setBranchRequest: Dispatch<SetStateAction<BranchRequest | null>>;
   selectedCommit: string | null;
   onOpen: () => void;
+  onFetch: () => void;
   mergeDisabled: boolean;
   openMerge: (source: string | null) => void;
   toggleTerminal: () => void;
@@ -84,7 +86,18 @@ export function RepositoryMenu({
           <Icon name="folder-git-2" />
           <span>{t("repository.openTitle")}</span>
         </button>
-        <WipButton label="Fetch" icon="refresh-cw" />
+        <button
+          className="action-trigger"
+          disabled={mutating}
+          onClick={() => {
+            repositoryMenu.current!.open = false;
+            repositoryMenu.current?.querySelector<HTMLElement>("summary")?.focus();
+            onFetch();
+          }}
+        >
+          <Icon name="refresh-cw" />
+          <span>{t("pull.mode.fetchAll")}</span>
+        </button>
         <button
           className="action-trigger"
           disabled={mergeDisabled}

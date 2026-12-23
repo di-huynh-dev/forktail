@@ -38,7 +38,7 @@ export function PipelineRemoteFooter({
           >
             {unifiedRemotes.map((r) => (
               <option key={`${r.provider}:${r.name}`} value={`${r.provider}:${r.name}`}>
-                {r.name} · {r.host} ({r.provider === "github" ? "GH" : "GL"})
+                {r.name} · {r.host} ({r.provider === "github" ? "GitHub" : "GitLab"})
               </option>
             ))}
           </select>

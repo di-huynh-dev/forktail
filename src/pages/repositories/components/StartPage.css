@@ -38,7 +38,7 @@ section.open-panel {
   padding: 7px 12px;
 }
 .start-actions button:not(.primary) .icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .start-actions button[aria-pressed="true"] {
   background: var(--hover);
@@ -110,7 +110,7 @@ section.open-panel {
   text-overflow: ellipsis;
 }
 .start-chip small {
-  color: var(--accent);
+  color: var(--accent-text);
   font: 11px var(--mono);
   white-space: nowrap;
 }
@@ -190,7 +190,7 @@ section.open-panel {
 }
 .open-panel .recent-repository-meta em {
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font: normal 11px var(--mono);
 }
 .open-panel .recent-repository-meta small,
@@ -211,13 +211,13 @@ section.open-panel {
   padding: 1px 6px;
   border-radius: 9px;
   background: var(--selected);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 600;
 }
 .start-direct > .icon {
   width: 22px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .open-panel .recent-repositories li > .icon-button {
   visibility: hidden;

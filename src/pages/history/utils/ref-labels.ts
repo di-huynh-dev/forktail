@@ -70,7 +70,10 @@ export function moreChipWidth(hidden: number) {
 
 // Cut long names in the middle and keep the last words: they tell feat/stash-menu-style from feat/stash-menu-icons.
 export function splitRefName(name: string): [string, string] {
-  if (name.length <= 14) return [name, ""];
+  if (name.length <= 14) {
+    const start = name.lastIndexOf("/") + 1;
+    return start ? [name.slice(0, start), name.slice(start)] : [name, ""];
+  }
   for (let start = name.length - tailLength; start < name.length - 2; start++)
     if ("/-_.".includes(name[start - 1])) return [name.slice(0, start), name.slice(start)];
   return [name.slice(0, -6), name.slice(-6)];

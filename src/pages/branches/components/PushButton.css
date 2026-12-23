@@ -126,6 +126,6 @@
   font-weight: 400;
 }
 .git-dialog footer button.push-force-link:hover {
-  color: var(--red);
+  color: var(--red-text);
   text-decoration: underline;
 }
