@@ -36,6 +36,7 @@
 
 - The copy and rename buttons of a branch in the sidebar can be reached with the keyboard.
 - One commit with a damaged date no longer keeps the whole graph from opening.
+- On Windows, repositories with about 800 branches and tags or more open again: the graph no longer hits the length limit of a command.
 - The last header buttons no longer run past the window edge with a repository group and several tabs open. In a narrow window Undo, Redo and the workflow menu leave the header and stay in the command palette.
 - The keys in the hint below the conflict editor are no longer squeezed.
 
