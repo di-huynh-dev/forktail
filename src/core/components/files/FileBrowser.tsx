@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import { StatusIcon, statusLabels } from "./FileRows";
 import "./FileBrowser.css";
@@ -10,6 +10,7 @@ export function FileBrowser<File extends BrowsedFile>({
   files,
   file,
   bar,
+  summary,
   extra,
   children,
   onSelect,
@@ -17,16 +18,23 @@ export function FileBrowser<File extends BrowsedFile>({
   files: File[];
   file: File;
   bar: ReactNode;
+  summary?: ReactNode;
   extra?: (file: File) => ReactNode;
   children: ReactNode;
   onSelect: (path: string) => void;
 }) {
   const { t } = useI18n();
-  const [shown, setShown] = useState(pageSize);
+  const [limit, setLimit] = useState(pageSize);
+  const shown = Math.max(limit, files.findIndex(({ path }) => path === file.path) + 1);
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [file.path]);
   return (
     <div className="file-browser">
       <nav aria-label={t("mergeRequests.files")}>
-        <ul>
+        {summary}
+        <ul ref={list}>
           {files.slice(0, shown).map((item) => {
             const { path, originalPath, status } = item;
             const slash = path.lastIndexOf("/") + 1;
@@ -52,7 +60,7 @@ export function FileBrowser<File extends BrowsedFile>({
           })}
         </ul>
         {files.length > shown && (
-          <button type="button" className="file-browser-more" onClick={() => setShown((current) => current + pageSize)}>
+          <button type="button" className="file-browser-more" onClick={() => setLimit(shown + pageSize)}>
             {t("mergeRequests.compose.showMore", { shown, count: files.length })}
           </button>
         )}

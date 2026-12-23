@@ -218,12 +218,13 @@ export const CommitGraph = memo(function CommitGraph({
     refsByTarget,
     syncs,
   } = useGraphModel({ history, worktrees, hiddenBranches, showTags, showStashes, aids });
+  const capWidth = tools ? headerCapWidth(hiddenBranches.length > 0 || !showTags || !showStashes) : 0;
   // The saved widths are preferences: the columns are fitted to the panel so Author and When stay on screen.
   const fit = fitGraphColumns(
     visible.map((column) => column.id),
     columns,
     viewport.width,
-    tools ? headerCapWidth : 0,
+    capWidth,
     x(layout.lanes - 1) + 16,
   );
   const shown = visible.filter((column) => fit.widths[column.id] !== undefined);
@@ -568,14 +569,14 @@ export const CommitGraph = memo(function CommitGraph({
                 setHoverRow(null);
               }}
               style={{
-                width: `max(100%, ${shown.reduce((total, column) => total + widthOf(column.id), tools ? headerCapWidth : 0)}px)`,
+                width: `max(100%, ${shown.reduce((total, column) => total + widthOf(column.id), capWidth)}px)`,
               }}
             >
               <colgroup>
                 {shown.map((column) => (
                   <col key={column.id} style={{ width: widthOf(column.id) }} />
                 ))}
-                {tools && <col style={{ width: headerCapWidth }} />}
+                {tools && <col style={{ width: capWidth }} />}
               </colgroup>
               <caption className="sr-only">{t("graph.description")}</caption>
               <GraphHeader
@@ -606,7 +607,7 @@ export const CommitGraph = memo(function CommitGraph({
               >
                 {start > 0 && (
                   <tr className="graph-spacer" aria-hidden="true">
-                    <td colSpan={shown.length} style={{ height: start * rowHeight }} />
+                    <td colSpan={shown.length + (tools ? 1 : 0)} style={{ height: start * rowHeight }} />
                   </tr>
                 )}
                 {nodes.slice(start, end).map((node, offset) => {
@@ -663,7 +664,8 @@ export const CommitGraph = memo(function CommitGraph({
                           activateRow(index, event);
                       }}
                     >
-                      {shown.map((column) => {
+                      {shown.map((column, position) => {
+                        const span = tools && position === shown.length - 1 ? 2 : undefined;
                         switch (column.id) {
                           case "graph":
                             return index === start ? (
@@ -671,6 +673,7 @@ export const CommitGraph = memo(function CommitGraph({
                                 key="graph"
                                 data-column="graph"
                                 className="graph-cell"
+                                colSpan={span}
                                 rowSpan={end - start}
                                 onClick={(event) => {
                                   // The graph cell spans every rendered row, so the clicked row comes from the pointer height.
@@ -688,7 +691,7 @@ export const CommitGraph = memo(function CommitGraph({
                             ) : null;
                           case "refs":
                             return (
-                              <td key="refs" data-column="refs" className="commit-refs-column">
+                              <td key="refs" colSpan={span} data-column="refs" className="commit-refs-column">
                                 {linked ? (
                                   <div className="commit-refs">
                                     <span
@@ -739,7 +742,7 @@ export const CommitGraph = memo(function CommitGraph({
                             );
                           case "commit":
                             return (
-                              <td key="commit" data-column="commit">
+                              <td key="commit" colSpan={span} data-column="commit">
                                 {linked ? (
                                   <button
                                     className="commit-subject commit-select wip-select worktree-wip-select"
@@ -840,7 +843,7 @@ export const CommitGraph = memo(function CommitGraph({
                             );
                           case "author":
                             return (
-                              <td key="author" data-column="author" className="commit-author-column">
+                              <td key="author" colSpan={span} data-column="author" className="commit-author-column">
                                 {fit.compactAuthor && commit ? (
                                   <svg
                                     className="commit-author-avatar"
@@ -865,7 +868,7 @@ export const CommitGraph = memo(function CommitGraph({
                             );
                           case "sha":
                             return (
-                              <td key="sha" data-column="sha" className="commit-sha-column">
+                              <td key="sha" colSpan={span} data-column="sha" className="commit-sha-column">
                                 {commit ? (
                                   <CopyButton value={commit.id} label={t("commit.copySha")}>
                                     <code className="commit-sha">{commit.id.slice(0, 7)}</code>
@@ -877,7 +880,7 @@ export const CommitGraph = memo(function CommitGraph({
                             );
                           case "date":
                             return (
-                              <td key="date" data-column="date" className="commit-date-column">
+                              <td key="date" colSpan={span} data-column="date" className="commit-date-column">
                                 {periodLabel && <span className="period-label">{periodLabel}</span>}
                                 <div
                                   className="commit-date"
@@ -896,13 +899,12 @@ export const CommitGraph = memo(function CommitGraph({
                             );
                         }
                       })}
-                      {tools && <td className="graph-row-cap" aria-hidden="true" />}
                     </tr>
                   );
                 })}
                 {end < nodes.length && (
                   <tr className="graph-spacer" aria-hidden="true">
-                    <td colSpan={shown.length} style={{ height: (nodes.length - end) * rowHeight }} />
+                    <td colSpan={shown.length + (tools ? 1 : 0)} style={{ height: (nodes.length - end) * rowHeight }} />
                   </tr>
                 )}
               </tbody>

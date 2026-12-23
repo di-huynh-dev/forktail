@@ -82,14 +82,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.git-dialog .file-browser-bar label {
+:is(.git-dialog, .merge-request-page) .file-browser-bar label {
+  display: flex;
+  color: var(--muted);
+  font-size: 11px;
   flex-direction: row;
   align-items: center;
   gap: 6px;
   margin: 0;
   white-space: nowrap;
 }
-.git-dialog .file-browser-bar input {
+:is(.git-dialog, .merge-request-page) .file-browser-bar input {
+  accent-color: var(--accent);
   width: auto;
   margin: 0;
 }

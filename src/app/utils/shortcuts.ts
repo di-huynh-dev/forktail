@@ -1,4 +1,4 @@
-export type ShortcutContext = "graph" | "files" | "commit";
+export type ShortcutContext = "graph" | "files" | "commit" | "review";
 export type Shortcut = { keys: string; description: string };
 export type ShortcutGroup = { id: "general" | "navigation" | ShortcutContext; title: string; shortcuts: Shortcut[] };
 type Platform = { modifier: string; control: string; alt: string; mac: boolean };
@@ -51,6 +51,11 @@ export function shortcutGroups(t: Translate, { modifier, control, alt, mac }: Pl
     group("commit", [
       [t("shortcuts.keys.commit", { modifier }), "shortcuts.createCommit"],
       [`${mod}Shift + M`, "shortcuts.focusCommitSummary"],
+    ]),
+    group("review", [
+      ["J / K", "shortcuts.nextPreviousFile"],
+      ["V", "shortcuts.markViewed"],
+      [t("shortcuts.keys.commit", { modifier }), "shortcuts.sendComment"],
     ]),
   ];
 }

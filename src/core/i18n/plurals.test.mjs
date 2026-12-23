@@ -17,6 +17,10 @@ test("counts pick the singular or plural wording of each language", async () => 
   assert.equal(translate("en", "filePicker.count", { count: 1 }), "1 file");
   assert.equal(translate("en", "graph.selectedCount", { count: "1" }), "1 commit selected");
   assert.equal(translate("it", "graph.selectedCount", { count: 1 }), "1 commit selezionato");
+  assert.equal(
+    translate("vi", "graph.selectedCount", { count: 1 }),
+    translate("vi", "graph.selectedCount", { count: 2 }).replace("2", "1"),
+  );
   // Keys without a singular form and calls without a count keep the general wording.
   assert.equal(translate("en", "conflicts.count", { count: 1 }), "Conflicts: 1");
   assert.equal(translate("en", "changes.conflictsToResolve"), "{count} conflicts to resolve");
@@ -59,4 +63,12 @@ test("English counted texts read correctly for one item", async () => {
       ),
   );
   assert.deepEqual(wrong, []);
+});
+
+test("Vietnamese has one wording for every number", async () => {
+  const { catalogs } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
+  assert.deepEqual(
+    Object.keys(catalogs.vi).filter((key) => /_(zero|one|two|few|many|other)$/.test(key)),
+    [],
+  );
 });

@@ -2,6 +2,7 @@ import { Fragment, useId, useState, type KeyboardEvent, type MouseEvent } from "
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import type { DashboardEditor, DashboardGroup, DashboardRow, RowActions } from "../types/dashboard.types";
+import { nextStep, reasonText, runHealthAction } from "../utils/health";
 import { popUp, rowMenuItems } from "../utils/row-menu";
 import { HealthDetails } from "./HealthDetails";
 import { BranchCell, ChangesCell, FetchedCell, SyncCell, useBranchText } from "./StatusCells";
@@ -149,11 +150,13 @@ export default function DashboardTable({
     );
   };
   const line = (row: DashboardRow) => {
-    const { path, name, hint, status, fetchError, details, health } = row;
+    const { path, name, hint, status, fetching, fetchError, details, health } = row;
     const broken = !!status?.problem;
     const explained = health.length > 0 && openHealth.includes(path);
     const detailsId = `${healthId}-${path}`;
     const stashes = health.find(({ id }) => id === "stashes");
+    const next = nextStep(health);
+    const nextLabel = next && t(`dashboard.why.action.${next.action!.kind}`);
     const openFromRow = (event: MouseEvent) => {
       if ((event.target as Element).closest("button") || window.getSelection()?.toString()) return;
       actions.onOpen(path);
@@ -203,6 +206,22 @@ export default function DashboardTable({
                 >
                   <Icon name="archive" size={12} />
                   {stashes.values.count}
+                </button>
+              )}
+              {next && (
+                <button
+                  type="button"
+                  className="dashboard-next"
+                  aria-label={t("dashboard.why.next", { action: nextLabel!, name })}
+                  title={reasonText(next, t)}
+                  disabled={fetching && next.action!.kind === "fetch"}
+                  onClick={(event) => {
+                    if (next.action!.kind === "fetch")
+                      event.currentTarget.closest("tr")?.querySelector<HTMLElement>(nameSelector)?.focus();
+                    runHealthAction(path, next.action!, actions);
+                  }}
+                >
+                  {nextLabel}
                 </button>
               )}
             </span>

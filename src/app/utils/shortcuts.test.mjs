@@ -38,7 +38,7 @@ test("only the keys of the platform in use are listed", () => {
 test("the panel that was in use comes first, and the current context leaves out the other panels", () => {
   const ids = (options) =>
     visibleShortcuts(mac, { query: "", context: "files", onlyContext: false, ...options }).map(({ id }) => id);
-  assert.deepEqual(ids(), ["files", "general", "navigation", "graph", "commit"]);
+  assert.deepEqual(ids(), ["files", "general", "navigation", "graph", "commit", "review"]);
   assert.deepEqual(ids({ onlyContext: true }), ["files", "general", "navigation"]);
   assert.deepEqual(ids({ context: null, onlyContext: true }), ["general", "navigation"]);
   assert.deepEqual(

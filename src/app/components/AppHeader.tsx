@@ -87,6 +87,7 @@ export function AppHeader({
         <button
           type="button"
           className="icon-button merge-requests-button"
+          aria-pressed={home === "reviews"}
           aria-label={
             mergeRequests.waiting
               ? t("mergeRequests.waitingCount", { count: mergeRequests.waiting })

@@ -42,7 +42,11 @@ export type FittedColumns = {
   squeezed: GraphColumnId[];
   compactAuthor: boolean;
   compactDate: boolean;
+  lent: number;
 };
+
+const minHeading = 56;
+const lendable: GraphColumnId[] = ["author", "sha", "date"];
 
 /**
  * Fits the visible columns into the graph panel. Commit takes any spare room; when room runs out the columns give way
@@ -58,7 +62,7 @@ export function fitGraphColumns(
   graphNeeded: number,
 ): FittedColumns {
   const widths: Partial<Record<GraphColumnId, number>> = Object.fromEntries(ids.map((id) => [id, columns[id].width]));
-  const fitted: FittedColumns = { widths, squeezed: [], compactAuthor: false, compactDate: false };
+  const fitted: FittedColumns = { widths, squeezed: [], compactAuthor: false, compactDate: false, lent: 0 };
   // Not measured yet (first render, server rendering): keep the saved widths.
   if (available <= 0) return fitted;
   let over = ids.reduce((total, id) => total + widths[id]!, reserved) - available;
@@ -69,20 +73,33 @@ export function fitGraphColumns(
     widths[id] = width - step;
     over -= step;
   };
+  const lend = () => {
+    const last = ids.filter((id) => widths[id] !== undefined).pop();
+    if (!last || !lendable.includes(last) || widths[last]! <= minHeading) return undefined;
+    fitted.lent = Math.min(reserved, widths[last]! - minHeading);
+    widths[last] = widths[last]! - fitted.lent;
+    over -= fitted.lent;
+    return last;
+  };
+  let last = lend();
   shrink("commit", 240);
   shrink("refs", 120);
   if (over > 0 && widths.sha !== undefined) {
     over -= widths.sha;
     delete widths.sha;
     fitted.squeezed.push("sha");
+    if (last === "sha") {
+      fitted.lent = 0;
+      last = lend();
+    }
   }
-  if (over > 0 && widths.author !== undefined && widths.author > compactAuthorWidth) {
+  if (over > 0 && last !== "author" && widths.author !== undefined && widths.author > compactAuthorWidth) {
     over -= widths.author - compactAuthorWidth;
     widths.author = compactAuthorWidth;
     fitted.compactAuthor = true;
   }
   shrink("graph", Math.max(graphColumns[0].min, graphNeeded));
-  if (over > 0 && widths.date !== undefined) {
+  if (over > 0 && last !== "date" && widths.date !== undefined) {
     fitted.compactDate = true;
     shrink("date", 56);
   }

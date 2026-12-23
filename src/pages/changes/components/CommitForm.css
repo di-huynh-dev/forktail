@@ -69,7 +69,7 @@
   border-radius: 50%;
   animation: generate-message-spin 0.8s linear infinite;
 }
-.commit-ai-menu {
+.commit-menu {
   position: fixed;
   z-index: 45;
   width: min(268px, calc(100vw - 16px));
@@ -84,10 +84,17 @@
   flex-direction: column;
   gap: 2px;
 }
-.commit-ai-menu:focus {
+.commit-menu .commit-menu-check {
+  flex: none;
+  width: 13px;
+  min-height: 13px;
+  margin-top: 1px;
+  color: var(--accent);
+}
+.commit-menu:focus {
   outline: none;
 }
-.commit-ai-menu > button {
+.commit-menu > button {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -101,31 +108,31 @@
   font-size: 12px;
   font-weight: 400;
 }
-.commit-ai-menu > button:hover:enabled,
-.commit-ai-menu > button:focus-visible {
+.commit-menu > button:hover:enabled,
+.commit-menu > button:focus-visible {
   background: var(--selected);
 }
-.commit-ai-menu > button:disabled {
+.commit-menu > button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.commit-ai-menu > button > .icon {
+.commit-menu > button > .icon {
   margin-top: 2px;
   color: var(--muted);
   flex-shrink: 0;
 }
-.commit-ai-menu > button > span {
+.commit-menu > button > span {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.commit-ai-menu > button strong {
+.commit-menu > button strong {
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
 }
-.commit-ai-menu > button small {
+.commit-menu > button small {
   font-size: 11px;
   line-height: 1.35;
   color: var(--muted);
@@ -252,24 +259,39 @@
   justify-content: space-between;
   gap: 6px 12px;
 }
-.commit-checks {
+.commit-option-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: 6px;
+  min-width: 0;
 }
-.commit-options .signed-commit button {
-  gap: 4px;
-  min-height: 24px;
-  padding: 0 4px;
-  background: transparent;
+.commit-form .commit-options-button,
+.commit-form .commit-option-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg);
   color: var(--muted);
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
+  white-space: nowrap;
 }
-.commit-options .signed-commit .icon {
-  width: 12px;
-  height: 12px;
+.commit-form .commit-options-button:hover:enabled,
+.commit-form .commit-options-button[aria-expanded="true"],
+.commit-form .commit-option-chip:hover:enabled {
+  background: var(--hover);
+  color: var(--text);
+}
+.commit-form .commit-option-chip {
+  gap: 3px;
+  padding: 0 5px 0 7px;
+  background: var(--selected);
+  color: var(--text);
 }
 .create-commit {
   display: flex;
@@ -321,23 +343,6 @@
     height: 64px;
   }
 }
-.amend-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 11px;
-  color: var(--muted);
-  cursor: pointer;
-}
-.amend-checkbox input {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  padding: 0;
-  accent-color: var(--accent);
-}
 .amend-warning {
   margin: 0;
   color: var(--yellow);
@@ -347,9 +352,6 @@
 .commit-summary-field input:focus,
 .commit-form textarea:focus {
   border-color: var(--accent);
-}
-.commit-options .signed-commit {
-  opacity: 0.7;
 }
 .commit-ready-hint {
   color: var(--muted);

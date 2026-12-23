@@ -1,19 +1,27 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import it from "./locales/it.json";
 import en from "./locales/en.json";
+import vi from "./locales/vi.json";
 
-export type Language = "it" | "en";
+export type Language = "it" | "en" | "vi";
+export const languages: { id: Language; name: string; locale: string }[] = [
+  { id: "it", name: "Italiano", locale: "it-IT" },
+  { id: "en", name: "English", locale: "en-US" },
+  { id: "vi", name: "Tiếng Việt", locale: "vi-VN" },
+];
+const languageOf = (code: string) => languages.find(({ id }) => id === code)?.id;
+const localeOf = (language: Language) => languages.find(({ id }) => id === language)!.locale;
 type Parameters = Record<string, string | number>;
-export const catalogs: Record<Language, Record<string, string>> = { it, en };
+export const catalogs: Record<Language, Record<string, string>> = { it, en, vi };
 export function resolveLanguage(saved: string | null, browser = "it"): Language {
-  if (saved === "it" || saved === "en") return saved;
-  return browser.toLowerCase().split(/[-_]/)[0] === "en" ? "en" : "it";
+  return languageOf(saved ?? "") ?? languageOf(browser.toLowerCase().split(/[-_]/)[0]) ?? "it";
 }
 // A key with {count} holds the general ("other") form; `<key>_one` and the other CLDR categories
 // override it when the language needs a different wording for that number.
 const pluralRules: Record<Language, Intl.PluralRules> = {
   it: new Intl.PluralRules("it-IT"),
   en: new Intl.PluralRules("en-US"),
+  vi: new Intl.PluralRules("vi-VN"),
 };
 function pluralForm(language: Language, key: string, count: Parameters[string] | undefined): string | undefined {
   const value =
@@ -155,7 +163,7 @@ export function I18nProvider({ children, initialLanguage }: { children: ReactNod
   const value = useMemo(
     () => ({
       language,
-      locale: language === "it" ? "it-IT" : "en-US",
+      locale: localeOf(language),
       setLanguage,
       t: (key: string, parameters?: Parameters) => translate(language, key, parameters),
       message: (raw: string) => localizeMessage(language, raw),
@@ -176,12 +184,11 @@ export function LanguageSelector() {
       value={language}
       onChange={(event) => setLanguage(resolveLanguage(event.target.value))}
     >
-      <option value="it" lang="it">
-        Italiano
-      </option>
-      <option value="en" lang="en">
-        English
-      </option>
+      {languages.map(({ id, name }) => (
+        <option key={id} value={id} lang={id}>
+          {name}
+        </option>
+      ))}
     </select>
   );
 }

@@ -207,3 +207,16 @@ test("the table speaks Italian too", async () => {
   assert.match(html, /Cartella non trovata/);
   assert.match(html, /Nessuna modifica/);
 });
+
+test("the next step is on the row itself, says why and names its repository", async () => {
+  const health = [
+    { id: "behind", tone: "warning", values: { count: 2, upstream: "origin/main" }, action: { kind: "pull" } },
+  ];
+  const html = line(await render([row("shop", { behind: 2 }, { health })]), "shop");
+  assert.match(html, /<button[^>]*class="dashboard-next"[^>]*aria-label="Pull…: shop"[^>]*>Pull…<\/button>/);
+  assert.match(html, /class="dashboard-next"[^>]*title="[^"]*origin\/main[^"]*"/);
+  const fetching = [{ id: "neverFetched", tone: "info", values: {}, action: { kind: "fetch" } }];
+  const busy = line(await render([row("shop", {}, { health: fetching, fetching: true })]), "shop");
+  assert.match(busy, /class="dashboard-next"[^>]*disabled=""/);
+  assert.doesNotMatch(await render([row("shop")]), /dashboard-next/);
+});

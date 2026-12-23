@@ -75,4 +75,8 @@ test("the merge request button counts what waits and is left out without GitLab"
   assert.match(button(2), /aria-label="2 merge requests waiting for you"/);
   assert.match(button(1), /aria-label="1 merge request waiting for you"/);
   assert.match(button(0), /aria-label="Merge requests"/);
+  const open = header("reviews", true, { waiting: 0, onOpen: nothing });
+  assert.match(open, /merge-requests-button"[^>]*aria-pressed="true"/);
+  assert.match(workspaceButton(open), /aria-pressed="false"/);
+  assert.doesNotMatch(open, /aria-selected="true"/);
 });

@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { DiffModeSwitch, FileBrowser } from "@/core/components/files/FileBrowser";
+import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { parsePatch } from "@/core/diff/diff";
 import { highlightDiff } from "@/core/diff/syntax";
 import type { GitLabTarget } from "@/core/gitlab/gitlab";
 import { useI18n } from "@/core/i18n/i18n";
 import type { EditorPreferences } from "@/core/preferences/editor-preferences";
 import { useMergeRequestDiff, useMergeRequestFiles } from "../hooks/use-merge-request-changes";
+import { useReviewKeys } from "../hooks/use-review-keys";
+import { useViewedFiles } from "../hooks/use-viewed-files";
 import type { DiffRefs, Discussion, DiscussionActions, LineFocus, NewPosition } from "../types/merge-requests.types";
 import { commentsByFile, linePosition, placeDiscussions, visibleDiscussions } from "../utils/discussions";
+import { stepFile } from "../utils/viewed";
 import CommentForm from "./CommentForm";
 import MergeRequestDiffTable from "./MergeRequestDiffTable";
 import MergeRequestDiscussion from "./MergeRequestDiscussion";
@@ -17,6 +21,8 @@ import "./MergeRequestChanges.css";
 const noHighlight = { old: new Map<number, string>(), new: new Map<number, string>() };
 
 export default function MergeRequestChanges({
+  active,
+  viewedKey,
   target,
   iid,
   refs,
@@ -27,6 +33,8 @@ export default function MergeRequestChanges({
   onFocus,
   onComment,
 }: {
+  active: boolean;
+  viewedKey: string;
   target: GitLabTarget;
   iid: number;
   refs: DiffRefs;
@@ -55,6 +63,17 @@ export default function MergeRequestChanges({
   const counts = useMemo(() => commentsByFile(visible), [visible]);
   const placed = file ? placeDiscussions(visible, refs.head_sha, file, hunks) : null;
   const wanted = focus?.key ?? null;
+  const { viewed, toggle } = useViewedFiles(viewedKey, refs.head_sha);
+  const list = files?.value ?? [];
+  const previous = file && stepFile(list, file.path, -1);
+  const next = file && stepFile(list, file.path, 1);
+  const seen = list.filter(({ path }) => viewed.has(path)).length;
+  const show = (target: typeof file) => target && onFocus({ path: target.path, key: null });
+  useReviewKeys(active && !!file, {
+    j: () => show(next),
+    k: () => show(previous),
+    v: () => file && toggle(file.path),
+  });
   useEffect(() => setOpen(null), [file?.path]);
   useEffect(() => {
     if (!scroll.current || !diff?.value) return;
@@ -95,18 +114,58 @@ export default function MergeRequestChanges({
       files={files.value}
       file={file}
       onSelect={(path) => onFocus({ path, key: null })}
+      summary={
+        <div className="merge-request-progress">
+          <span role="status">{t("mergeRequests.viewedCount", { count: seen, total: list.length })}</span>
+          {(
+            [
+              ["previousFile", "K", "arrow-up", previous],
+              ["nextFile", "J", "arrow-down", next],
+            ] as const
+          ).map(([label, key, icon, step]) => (
+            <button
+              key={label}
+              type="button"
+              className="icon-button"
+              aria-label={t(`mergeRequests.${label}`)}
+              aria-keyshortcuts={key}
+              title={`${t(`mergeRequests.${label}`)} (${key})`}
+              disabled={!step}
+              onClick={() => show(step)}
+            >
+              <Icon name={icon} size={13} />
+            </button>
+          ))}
+        </div>
+      }
       extra={({ path }) => {
         const comments = counts.get(path);
         return (
-          comments !== undefined && (
-            <span className="merge-request-count" aria-label={t("mergeRequests.commentsInFile", { count: comments })}>
-              {comments}
-            </span>
-          )
+          <>
+            {comments !== undefined && (
+              <span className="merge-request-count" aria-label={t("mergeRequests.commentsInFile", { count: comments })}>
+                {comments}
+              </span>
+            )}
+            {viewed.has(path) && (
+              <span className="merge-request-viewed" role="img" aria-label={t("mergeRequests.viewed")}>
+                <Icon name="check" size={12} />
+              </span>
+            )}
+          </>
         );
       }}
       bar={
         <>
+          <label title={t("mergeRequests.viewedHint")}>
+            <input
+              type="checkbox"
+              aria-keyshortcuts="V"
+              checked={viewed.has(file.path)}
+              onChange={() => toggle(file.path)}
+            />
+            <span>{t("mergeRequests.viewed")}</span>
+          </label>
           <label>
             <input
               type="checkbox"

@@ -33,7 +33,7 @@ import type { GroupDialogState } from "@/pages/repositories/types/repositories.t
 import EnvironmentBoard from "@/pages/environments/components/EnvironmentBoard";
 import MergeRequestComposer from "@/pages/merge-requests/components/MergeRequestComposer";
 import PushedRequests from "@/pages/merge-requests/components/PushedRequests";
-import MergeRequestDialog from "@/pages/merge-requests/components/MergeRequestDialog";
+import MergeRequestPage from "@/pages/merge-requests/components/MergeRequestPage";
 import { useMergeRequestInbox } from "@/pages/merge-requests/hooks/use-merge-request-inbox";
 import type { ComposeStart } from "@/pages/merge-requests/types/compose.types";
 import type { SelectedRequest } from "@/pages/merge-requests/types/merge-requests.types";
@@ -77,7 +77,7 @@ import { useGroupActions } from "@/app/hooks/use-group-actions";
 import { useCloneJob } from "@/app/hooks/use-clone-job";
 import { useAppPreferences } from "@/app/hooks/use-app-preferences";
 import { useWorkspaceEditors } from "@/app/hooks/use-workspace-editors";
-import { afterRestore, openingHome, toggledHome, type Home } from "@/app/utils/home";
+import { afterRestore, leftReviews, openingHome, toggledHome, type Home } from "@/app/utils/home";
 import type { RepositoryJump, RepositoryView } from "@/core/types/git.types";
 import { moveSavedProject } from "@/app/utils/move-project";
 import { workspaceCommands, type WorkspaceAction, type WorkspaceRequest } from "@/app/utils/workspace-commands";
@@ -156,12 +156,17 @@ function App() {
   );
   const showOpen = home !== null;
   const onWorkspace = home === "workspace";
+  const onReviews = home === "reviews";
   const homeRef = useRef(home);
   homeRef.current = home;
   const activePathRef = useRef(session.activePath);
   activePathRef.current = session.activePath;
   const workspaceVisited = useRef(onWorkspace);
   if (onWorkspace) workspaceVisited.current = true;
+  const reviewsVisited = useRef(false);
+  if (onReviews) reviewsVisited.current = true;
+  const beforeReviews = useRef<Home>(null);
+  const [reviewed, setReviewed] = useState<SelectedRequest | null>(null);
   const setShowOpen = useCallback(
     (value: SetStateAction<boolean>) =>
       setHome((current) => ((typeof value === "function" ? value(current === "start") : value) ? "start" : null)),
@@ -183,7 +188,6 @@ function App() {
   const [groupDialog, setGroupDialog] = useState<GroupDialogState | null>(null);
   const [groupViewOpen, setGroupViewOpen] = useState(false);
   const [environmentsOpen, setEnvironmentsOpen] = useState(false);
-  const [mergeRequestsOpen, setMergeRequestsOpen] = useState<{ selected: SelectedRequest | null } | null>(null);
   const [composing, setComposing] = useState<ComposeStart | null>(null);
   const terminalCounts = useRef(new Map<string, number>());
   const reportTerminals = useCallback((path: string, count: number) => {
@@ -331,7 +335,7 @@ function App() {
     cancelActiveClone,
   } = useCloneJob({
     showOpen: home === "start",
-    onWorkspace,
+    onWorkspace: onWorkspace || onReviews,
     openMode,
     session,
     desktop,
@@ -451,7 +455,7 @@ function App() {
 
   const { switchGroup, selectGroupRepository, saveGroup, deleteGroup } = useGroupActions({
     busy,
-    onWorkspace,
+    onWorkspace: onWorkspace || onReviews,
     opening,
     groups,
     session,
@@ -650,12 +654,18 @@ function App() {
     showToast({ text: message(String(cause).replace(/^Error: /, "")), error: true });
   const inbox = useMergeRequestInbox({
     repositories: sections.flatMap(({ repositories }) => repositories),
-    open: onWorkspace || environmentsOpen || !!mergeRequestsOpen || !!composing,
+    open: onWorkspace || environmentsOpen || onReviews || !!composing,
   });
-  const profiles = useMemo(() => loadProjectProfiles(), [environmentsOpen, locatedCount, !!mergeRequestsOpen]);
+  const profiles = useMemo(() => loadProjectProfiles(), [environmentsOpen, locatedCount, onReviews]);
+  const openReviews = () => {
+    if (homeRef.current !== "reviews") beforeReviews.current = homeRef.current;
+    setHome("reviews");
+  };
+  const closeReviews = () => setHome(leftReviews(beforeReviews.current, !!repository));
   const showMergeRequest = (selected: SelectedRequest) => {
     setEnvironmentsOpen(false);
-    setMergeRequestsOpen({ selected });
+    setReviewed(selected);
+    openReviews();
   };
   const openMergeRequest = (path: string, iid: number) => showMergeRequest({ path, iid });
   const openGitLabUrl = (url: string, instance: string) => openLink({ provider: "gitlab", url, instance });
@@ -801,7 +811,7 @@ function App() {
       label: t("mergeRequests.title"),
       group: t("groups.title"),
       icon: "git-pull-request",
-      run: () => setMergeRequestsOpen({ selected: null }),
+      run: openReviews,
     },
     ...(showOpen
       ? [
@@ -968,7 +978,7 @@ function App() {
           inbox.connected
             ? {
                 waiting: inboxEntries(inbox.projects ?? [], "waiting", profiles).length,
-                onOpen: () => setMergeRequestsOpen({ selected: null }),
+                onOpen: onReviews ? closeReviews : openReviews,
               }
             : null
         }
@@ -987,7 +997,7 @@ function App() {
         runUpdateDownload={runUpdateDownload}
         openSettings={openSettings}
       />
-      <main className={repository || onWorkspace ? "has-repository" : undefined}>
+      <main className={repository || onWorkspace || onReviews ? "has-repository" : undefined}>
         {restoreFailures.length > 0 && (
           <ToastSlot>
             <aside className="session-warning" role="alert">
@@ -1037,6 +1047,38 @@ function App() {
             onConnect={() => openSettings("gitlab")}
             onLocate={(path) => void locateRepository(path)}
             onRemove={removeFromWorkspace}
+          />
+        )}
+        {reviewsVisited.current && (
+          <MergeRequestPage
+            active={onReviews}
+            inbox={inbox}
+            profiles={profiles}
+            preferences={editorPreferences}
+            selected={reviewed}
+            onSelect={setReviewed}
+            onOpenUrl={(project, iid, url) =>
+              openLink({
+                provider: "gitlab",
+                url,
+                instance: project.target.instance,
+                project: project.url,
+                page: `-/merge_requests/${iid}`,
+              })
+            }
+            onCreate={() => setComposing({ path: null })}
+            onSettings={() => openSettings("gitlab")}
+            onMerged={(project, request) => {
+              const local = session.tabs.some((tab) => tab.repository.path === project.path);
+              showToast({
+                text: t("mergeRequests.merged", { iid: request.iid, target: request.target_branch }),
+                action: local
+                  ? { label: t("mergeRequests.fetch"), run: () => void fetchRepositories([project.path]) }
+                  : undefined,
+              });
+              void inbox.refresh();
+            }}
+            onClose={closeReviews}
           />
         )}
         {home === "start" && (
@@ -1155,40 +1197,6 @@ function App() {
             onPromote={(path, pair) => setComposing({ path, ...pair, promotion: true })}
           />
         )}
-        {mergeRequestsOpen && (
-          <MergeRequestDialog
-            inbox={inbox}
-            profiles={profiles}
-            preferences={editorPreferences}
-            initial={mergeRequestsOpen.selected}
-            key={JSON.stringify(mergeRequestsOpen.selected)}
-            onOpenUrl={(project, iid, url) =>
-              openLink({
-                provider: "gitlab",
-                url,
-                instance: project.target.instance,
-                project: project.url,
-                page: `-/merge_requests/${iid}`,
-              })
-            }
-            onCreate={() => setComposing({ path: null })}
-            onSettings={() => {
-              setMergeRequestsOpen(null);
-              openSettings("gitlab");
-            }}
-            onMerged={(project, request) => {
-              const local = session.tabs.some((tab) => tab.repository.path === project.path);
-              showToast({
-                text: t("mergeRequests.merged", { iid: request.iid, target: request.target_branch }),
-                action: local
-                  ? { label: t("mergeRequests.fetch"), run: () => void fetchRepositories([project.path]) }
-                  : undefined,
-              });
-              void inbox.refresh();
-            }}
-            onClose={() => setMergeRequestsOpen(null)}
-          />
-        )}
         {composer.choice && (
           <PushedRequests
             branch={composer.choice.branch}
@@ -1228,7 +1236,10 @@ function App() {
           onClose={() => setPendingClose(null)}
         />
       )}
-      <CommandPalette active={onWorkspace || ((showOpen || !repository) && !restoring)} commands={buildStartCommands} />
+      <CommandPalette
+        active={onWorkspace || onReviews || ((showOpen || !repository) && !restoring)}
+        commands={buildStartCommands}
+      />
       <Toasts />
       <LinkProblem onSettings={() => openSettings("gitlab")} />
     </div>

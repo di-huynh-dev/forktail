@@ -5,7 +5,7 @@ import type { MergeRequestDetail } from "../types/merge-requests.types";
 import { isChecking } from "../utils/merge";
 import { usePolling } from "@/core/utils/use-polling";
 
-export function useMergeRequestDetail(target: GitLabTarget, iid: number) {
+export function useMergeRequestDetail(target: GitLabTarget, iid: number, active: boolean) {
   const [detail, setDetail] = useState<MergeRequestDetail | null>(null);
   const [error, setError] = useState<GitLabError | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,11 +26,12 @@ export function useMergeRequestDetail(target: GitLabTarget, iid: number) {
     }
   }, [targetKey, iid]);
   useEffect(() => {
+    if (!active) return;
     void refresh();
     return () => {
       runs.current++;
     };
-  }, [refresh]);
-  usePolling(() => void refresh(), detail && isChecking(detail.request) ? 5000 : pollDelay(false));
+  }, [refresh, active]);
+  usePolling(() => void refresh(), !active ? null : detail && isChecking(detail.request) ? 5000 : pollDelay(false));
   return { detail, error, loading, refresh };
 }

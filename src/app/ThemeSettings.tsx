@@ -5,7 +5,7 @@ import GitAccountSettings from "@/pages/settings/components/GitAccountSettings";
 import PipelineSettings from "@/pages/pipelines/components/PipelineSettings";
 import GitCredentialSettings from "@/pages/settings/components/GitCredentialSettings";
 import AboutSettings from "@/pages/settings/components/AboutSettings";
-import { useI18n, type Language } from "@/core/i18n/i18n";
+import { languages, useI18n } from "@/core/i18n/i18n";
 import { themes, type ThemePreference } from "@/core/theme/themes";
 import {
   codeFonts,
@@ -397,12 +397,7 @@ export default function ThemeSettings({
       keywords: "settings.language.keywords",
       control: (
         <div className="dialog-segments settings-segments" role="group" aria-label={t("settings.language.label")}>
-          {(
-            [
-              ["it", "Italiano"],
-              ["en", "English"],
-            ] as [Language, string][]
-          ).map(([value, label]) => (
+          {languages.map(({ id: value, name: label }) => (
             <button
               type="button"
               key={value}

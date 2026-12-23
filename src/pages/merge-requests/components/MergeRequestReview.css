@@ -1,3 +1,91 @@
+.merge-request-page:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+  font-size: 12px;
+}
+.merge-request-page:focus {
+  outline: none;
+}
+.merge-request-page p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.merge-request-page textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--text);
+  resize: vertical;
+}
+.merge-request-page-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 20px;
+}
+.merge-request-page-header h1 {
+  margin: 0;
+  font-size: 17px;
+}
+.merge-request-page-header.merge-request-header h1 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.merge-request-page .merge-request-page-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.merge-request-page-header code {
+  font: 11px var(--mono);
+}
+.merge-request-commands {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.merge-request-commands button:not(.icon-button),
+.merge-request-page > footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.merge-request-page > .merge-request-body {
+  padding: 0 20px 16px;
+}
+.merge-request-page > .merge-request-body[data-view="changes"] {
+  padding: 0;
+}
+.merge-request-page > .merge-request-failed {
+  margin: 0 20px 8px;
+}
+.merge-request-page > footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--divider);
+  background: var(--panel);
+}
+.merge-request-page .file-browser {
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
 .git-dialog.merge-request-dialog {
   width: min(1240px, calc(100vw - 32px));
   height: calc(100vh - 64px);
@@ -22,20 +110,16 @@
 .git-dialog.merge-request-dialog > footer {
   margin-top: 12px;
 }
-.merge-request-dialog button[aria-disabled="true"],
+:is(.merge-request-dialog, .merge-request-page) button[aria-disabled="true"],
 .merge-request-merge button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
-}
-.git-dialog footer .merge-request-new {
-  margin-right: auto;
 }
 .merge-request-header > div:not(.dialog-segments) {
   flex: 1;
   min-width: 0;
 }
-.merge-request-header h2,
-.merge-request-dialog .merge-request-header p {
+.merge-request-header :is(h1, h2, p) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -44,7 +128,7 @@
   padding: 4px 12px;
   white-space: nowrap;
 }
-.git-dialog p.merge-request-block {
+:is(.git-dialog, .merge-request-page) p.merge-request-block {
   flex: 1;
   margin: 0;
   color: var(--muted);
@@ -142,13 +226,13 @@
   color: var(--yellow);
 }
 .merge-request-facts [data-tone="error"],
-.git-dialog p.merge-request-error {
+:is(.git-dialog, .merge-request-page) p.merge-request-error {
   color: var(--red);
 }
-.git-dialog p.merge-request-error {
+:is(.git-dialog, .merge-request-page) p.merge-request-error {
   margin: 0;
 }
-.git-dialog p.merge-request-muted {
+:is(.git-dialog, .merge-request-page) p.merge-request-muted {
   margin: 0;
   color: var(--muted);
 }
@@ -162,7 +246,7 @@
 .merge-request-markdown > :last-child {
   margin-bottom: 0;
 }
-.git-dialog .merge-request-markdown :is(p, ul, ol, pre) {
+:is(.git-dialog, .merge-request-page) .merge-request-markdown :is(p, ul, ol, pre) {
   margin: 0 0 8px;
   font-size: 12px;
   line-height: 1.5;
@@ -240,7 +324,7 @@
   padding-top: 8px;
   border-top: 1px solid var(--divider);
 }
-.git-dialog p.merge-request-note-author {
+:is(.git-dialog, .merge-request-page) p.merge-request-note-author {
   margin: 0 0 2px;
 }
 .merge-request-note-author time {
@@ -262,7 +346,7 @@
   padding: 0 10px;
   font-size: 12px;
 }
-.git-dialog .merge-request-form textarea {
+:is(.git-dialog, .merge-request-page) .merge-request-form textarea {
   padding: 8px;
   font: 12px/1.5 var(--sans);
 }
@@ -299,14 +383,14 @@
   font-size: 11px;
   line-height: 1.6;
 }
-.git-dialog label.merge-request-option {
+:is(.git-dialog, .merge-request-page) label.merge-request-option {
   flex-direction: row;
   align-items: center;
   gap: 8px;
   color: var(--text);
   font-size: 12px;
 }
-.git-dialog .merge-request-option input {
+:is(.git-dialog, .merge-request-page) .merge-request-option input {
   flex: none;
   width: auto;
 }

@@ -325,3 +325,20 @@
   height: 24px;
   padding: 0 8px;
 }
+.dashboard .dashboard-name .dashboard-next {
+  flex: none;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  font-size: 11px;
+  font-weight: 400;
+}
+.dashboard .dashboard-name .dashboard-next:hover:enabled {
+  border-color: var(--accent);
+}
+@media (max-width: 960px) {
+  .dashboard .dashboard-row > [data-branch] .dashboard-name .dashboard-next {
+    height: 22px;
+  }
+}

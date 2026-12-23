@@ -18,15 +18,24 @@
 - The Workspace says why a repository needs attention and offers the next step, such as Fetch, Pull, Set upstream or Compare.
 - Old stashes are pointed out in the sidebar and in the Workspace after 14 days. You can review them, be reminded in 7 days or silence one stash. Settings › Git changes the number of days or turns it off. Stashes are never applied or deleted by themselves.
 - A checklist next to the commit button lists environment files, private keys, pipeline files, migrations, lockfiles and large files in what you are about to commit. Environment files and private keys ask for a confirmation, and if the content changes after you looked at it nothing is committed until you look again.
+- Forktail speaks Vietnamese. Choose it in Settings › Interface; on a system in Vietnamese it is picked by itself.
+- Mark files as viewed while you review a merge request, and see how many are left. J and K go to the next and the previous file, V marks the file. New commits clear the marks.
+- Each repository in the Workspace shows its next step on the row, so you can fetch, pull or compare without opening the reasons first.
 
 ### Changed
 
 - A push that had nothing new to send says so.
+- Merge requests open as a page instead of a window on top of the repository. Go back to your code and return: the merge request, the file and the comment you were writing are still there.
+- Amend, Skip hooks and Signed are in one Options menu next to the commit button. The options that are on stay visible beside it.
+- The graph gives the empty space at its right edge to the commit messages, so more of each one can be read.
+- The smallest texts are easier to read.
 
 ### Fixed
 
 - The copy and rename buttons of a branch in the sidebar can be reached with the keyboard.
 - One commit with a damaged date no longer keeps the whole graph from opening.
+- The last header buttons no longer run past the window edge with a repository group and several tabs open. In a narrow window Undo, Redo and the workflow menu leave the header and stay in the command palette.
+- The keys in the hint below the conflict editor are no longer squeezed.
 
 ## [0.9.0] - 2026-12-23
 
