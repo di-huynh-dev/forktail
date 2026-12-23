@@ -33,14 +33,9 @@
 
 ## Product tour
 
-[Watch the 24-second tour (MP4)](docs/media/forktail-tour.mp4) · [Explore the sample data](tests/showcase-preview.tsx)
-
-<details>
-<summary>Play the quick tour here (GIF)</summary>
-
 ![Workspace, environment comparisons, commit history, line staging, a failed CI job and a workflow preview](docs/media/forktail-tour.gif)
 
-</details>
+[Open the 24-second MP4](docs/media/forktail-tour.mp4) · [Explore the sample data](tests/showcase-preview.tsx)
 
 ### Update a group of repositories
 

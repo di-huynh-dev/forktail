@@ -58,18 +58,8 @@ function captureUrl(url, outPath, { width = 1440, height = 900, scale = 2, budge
 }
 
 function optimizeImage(rawPng, finalPng, finalWebp, targetWidth = 1920) {
-  // Resize 2880x1800 -> crisp 1920x1200 (1.33x Retina at desktop viewport) and strip metadata
-  execFileSync("magick", [
-    rawPng,
-    "-strip",
-    "-filter",
-    "Lanczos",
-    "-resize",
-    `${targetWidth}x`,
-    "-define",
-    "png:compression-level=9",
-    finalPng,
-  ]);
+  // Keep native 2x resolution for README screenshots. Only resize the website WebP.
+  execFileSync("magick", [rawPng, "-strip", "-define", "png:compression-level=9", finalPng]);
   execFileSync("magick", [
     rawPng,
     "-strip",
