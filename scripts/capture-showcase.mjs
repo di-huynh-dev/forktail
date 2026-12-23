@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Captures reproducible English showcase screenshots (Dark & Light) of the real Forktail UI
 // and generates the 1200x630 OpenGraph / GitHub Social Preview banner.
-// Usage: node scripts/capture-showcase.mjs
-import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+// Usage: node scripts/capture-showcase.mjs [screens] [crops] [og] [crop name]
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +18,20 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const PORT = 4179;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-const SCENES = ["workspace", "environments", "graph", "staging", "workflows", "conflict", "gitlab"];
+const SCREENS = ["workspace", "environments", "graph", "staging", "workflows", "conflict", "gitlab"];
+const CROPS = {
+  pull: { width: 1100, height: 720, select: [".pull-dialog"] },
+  "pull-phone": { scene: "pull", width: 420, height: 760, select: [".pull-dialog"] },
+  graph: { width: 1280, height: 640, select: [".history-panel"] },
+  staging: { width: 1440, height: 780, select: [".diff-panel", ".changes-panel"] },
+  review: { width: 1040, height: 800, select: [".merge-request-page"] },
+  gitlab: { width: 1280, height: 760, select: [".pipeline-detail"] },
+  conflict: { width: 1440, height: 860, select: [".merge-view"] },
+};
+const LANGUAGES = [
+  { language: "en", mark: "" },
+  { language: "vi", mark: "-vi" },
+];
 const THEMES = [
   { id: "forktail", suffix: "dark" },
   { id: "github-light", suffix: "light" },
@@ -38,44 +51,114 @@ async function waitForServer(url, timeoutMs = 15000) {
   throw new Error(`Timed out waiting for Vite dev server at ${url}`);
 }
 
-function captureUrl(url, outPath, { width = 1440, height = 900, scale = 2, budget = 4500 } = {}) {
-  execFileSync(
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function capture(url, { width, height, scale = 2, select = null, ready = "true", files }) {
+  const profile = mkdtempSync(join(tmpdir(), "forktail-capture-"));
+  const chrome = spawn(
     CHROME,
     [
       "--headless=new",
-      "--disable-gpu",
-      "--no-sandbox",
       "--hide-scrollbars",
+      "--no-first-run",
       "--disable-background-networking",
-      `--window-size=${width},${height}`,
-      `--force-device-scale-factor=${scale}`,
-      `--virtual-time-budget=${budget}`,
-      `--screenshot=${outPath}`,
-      url,
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      "about:blank",
     ],
-    { stdio: "pipe" },
+    { stdio: ["ignore", "ignore", "pipe"] },
   );
+  const exited = new Promise((r) => chrome.once("exit", r));
+  const limit = setTimeout(() => chrome.kill("SIGKILL"), 40000);
+  let socket;
+  let quit = () => chrome.kill("SIGKILL");
+  try {
+    const endpoint = await new Promise((done, fail) => {
+      let output = "";
+      chrome.stderr.on("data", (chunk) => {
+        output += chunk;
+        const found = output.match(/ws:\/\/\S+/);
+        if (found) done(found[0]);
+      });
+      chrome.once("exit", () => fail(new Error(`Chrome closed before it was ready: ${output}`)));
+    });
+    socket = new WebSocket(endpoint);
+    const waiting = new Map();
+    await new Promise((done, fail) => {
+      socket.onopen = done;
+      socket.onerror = fail;
+    });
+    socket.onclose = () => {
+      for (const { fail } of waiting.values()) fail(new Error(`Chrome closed while capturing ${url}`));
+    };
+    socket.onmessage = ({ data }) => {
+      const { id, result, error } = JSON.parse(data);
+      const call = waiting.get(id);
+      if (!call) return;
+      waiting.delete(id);
+      if (error) call.fail(new Error(error.message));
+      else call.done(result);
+    };
+    let calls = 0;
+    const send = (method, params = {}, sessionId) =>
+      new Promise((done, fail) => {
+        calls += 1;
+        waiting.set(calls, { done, fail });
+        socket.send(JSON.stringify({ id: calls, method, params, sessionId }));
+      });
+    quit = () => {
+      send("Browser.close").catch(() => {});
+      return Promise.race([exited, pause(3000)]);
+    };
+    const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+    const page = (method, params) => send(method, params, sessionId);
+    const evaluate = async (expression) =>
+      (await page("Runtime.evaluate", { expression, returnByValue: true })).result.value;
+    await page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
+    await page("Page.navigate", { url });
+    while (!(await evaluate(`location.href !== "about:blank" && document.readyState === "complete" && !!(${ready})`)))
+      await pause(100);
+    await pause(600);
+    const clip =
+      select &&
+      (await evaluate(`(() => {
+      const boxes = ${JSON.stringify(select)}.map((name) => document.querySelector(name)?.getBoundingClientRect());
+      if (boxes.some((box) => !box)) return null;
+      const x = Math.min(...boxes.map((box) => box.left));
+      const y = Math.min(...boxes.map((box) => box.top));
+      return {
+        x, y, scale: 1,
+        width: Math.max(...boxes.map((box) => box.right)) - x,
+        height: Math.max(...boxes.map((box) => box.bottom)) - y,
+      };
+    })()`));
+    if (select && !clip) throw new Error(`Nothing to crop at ${url}`);
+    for (const { path, ...format } of files) {
+      const { data } = await page("Page.captureScreenshot", { ...format, ...(clip ? { clip } : {}) });
+      writeFileSync(path, Buffer.from(data, "base64"));
+    }
+    return clip;
+  } finally {
+    clearTimeout(limit);
+    await quit();
+    chrome.kill("SIGKILL");
+    await exited;
+    chrome.stderr.destroy();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 }
 
-function optimizeImage(rawPng, finalPng, finalWebp, targetWidth = 1920) {
-  // Keep native 2x resolution for README screenshots. Only resize the website WebP.
-  execFileSync("magick", [rawPng, "-strip", "-define", "png:compression-level=9", finalPng]);
-  execFileSync("magick", [
-    rawPng,
-    "-strip",
-    "-filter",
-    "Lanczos",
-    "-resize",
-    `${targetWidth}x`,
-    "-quality",
-    "88",
-    "-define",
-    "webp:method=6",
-    finalWebp,
-  ]);
+function webpSize(path) {
+  const data = readFileSync(path);
+  const kind = data.toString("latin1", 12, 16);
+  if (kind === "VP8 ") return { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff };
+  if (kind === "VP8X") return { width: data.readUIntLE(24, 3) + 1, height: data.readUIntLE(27, 3) + 1 };
+  const bits = data.readUInt32LE(21);
+  return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
 }
 
-function buildOgImage() {
+async function buildOgImage() {
   const logoSvg = readFileSync(join(root, "public", "forktail.svg"), "utf8");
   const logoDataUri = `data:image/svg+xml;base64,${Buffer.from(logoSvg).toString("base64")}`;
   const graphPngB64 = readFileSync(join(outDir, "graph-dark.png")).toString("base64");
@@ -226,26 +309,19 @@ function buildOgImage() {
 </body>
 </html>`;
 
-  const tmpHtml = join(tmpdir(), `forktail-og-${Date.now()}.html`);
-  const tmpPng = join(tmpdir(), `forktail-og-${Date.now()}.png`);
-  writeFileSync(tmpHtml, html, "utf8");
+  const folder = mkdtempSync(join(tmpdir(), "forktail-og-"));
+  const source = join(folder, "og.html");
+  writeFileSync(source, html, "utf8");
   try {
-    captureUrl(`file://${tmpHtml}`, tmpPng, {
+    await capture(`file://${source}`, {
       width: 1200,
       height: 630,
       scale: 1,
-      budget: 1500,
+      files: [{ path: join(assetsDir, "og-image.png"), format: "png" }],
     });
-    const finalOg = join(assetsDir, "og-image.png");
-    execFileSync("magick", [tmpPng, "-strip", "-define", "png:compression-level=9", finalOg]);
     console.log("Generated website/assets/og-image.png");
   } finally {
-    try {
-      unlinkSync(tmpHtml);
-    } catch {}
-    try {
-      unlinkSync(tmpPng);
-    } catch {}
+    rmSync(folder, { recursive: true, force: true });
   }
 }
 
@@ -267,33 +343,61 @@ async function main() {
       if (viteStderr) console.error(viteStderr);
       throw err;
     }
-    for (const scene of SCENES) {
-      for (const theme of THEMES) {
-        const url = `${BASE_URL}/tests/showcase-preview.html?scene=${scene}&theme=${theme.id}`;
-        const rawPng = join(tmpdir(), `forktail-raw-${scene}-${theme.suffix}-${Date.now()}.png`);
-        const finalPng = join(outDir, `${scene}-${theme.suffix}.png`);
-        const finalWebp = join(outDir, `${scene}-${theme.suffix}.webp`);
-        console.log(`Capturing ${scene} (${theme.suffix})...`);
-        captureUrl(url, rawPng, {
+    const wanted = process.argv.slice(2);
+    const includes = (part) => !wanted.length || wanted.includes(part);
+    const named = (scene) => !wanted.some((part) => part in CROPS) || wanted.includes(scene);
+    const sceneUrl = (scene, theme, language = "en") =>
+      `${BASE_URL}/tests/showcase-preview.html?scene=${scene}&theme=${theme}&language=${language}`;
+    const sizesPath = join(root, "website", "src", "generated", "shots.json");
+    const sizes = existsSync(sizesPath) ? JSON.parse(readFileSync(sizesPath, "utf8")) : {};
+    const ready = "document.documentElement.dataset.showcaseReady";
+    const jobs = THEMES.flatMap(({ id, suffix }) => [
+      ...(includes("screens") ? SCREENS : []).map((scene) => ({
+        name: `${scene}-${suffix}.png`,
+        url: sceneUrl(scene, id),
+        options: {
           width: scene === "workspace" ? 1280 : 1440,
           height: scene === "workspace" ? 580 : 900,
-          scale: 2,
-          budget: 5000,
-        });
-        optimizeImage(rawPng, finalPng, finalWebp, 1920);
-        try {
-          unlinkSync(rawPng);
-        } catch {}
+          ready,
+          files: [{ path: join(outDir, `${scene}-${suffix}.png`), format: "png" }],
+        },
+      })),
+      ...(includes("crops") || wanted.some((part) => part in CROPS) ? Object.entries(CROPS) : [])
+        .filter(([scene]) => named(scene))
+        .flatMap(([name, { scene = name, ...crop }]) =>
+          LANGUAGES.map(({ language, mark }) => ({
+            name: `${name}${mark}-${suffix}.webp`,
+            size: `${name}${mark}`,
+            url: sceneUrl(scene, id, language),
+            options: {
+              ...crop,
+              ready,
+              files: [{ path: join(outDir, `${name}${mark}-${suffix}.webp`), format: "webp", quality: 86 }],
+            },
+          })),
+        ),
+    ]);
+    const work = async () => {
+      for (let job = jobs.shift(); job; job = jobs.shift()) {
+        const clip = await capture(job.url, job.options);
+        if (job.size) sizes[job.size] = webpSize(job.options.files[0].path);
+        console.log(`Captured ${job.name}${clip ? ` ${Math.round(clip.width)}x${Math.round(clip.height)}` : ""}`);
       }
-    }
-    buildOgImage();
+    };
+    await Promise.all([work(), work(), work(), work()]);
+    const sorted = Object.fromEntries(Object.entries(sizes).sort(([a], [b]) => a.localeCompare(b)));
+    writeFileSync(sizesPath, `${JSON.stringify(sorted, null, 2)}\n`);
+    if (includes("og")) await buildOgImage();
     console.log("All showcase assets generated successfully.");
   } finally {
     vite.kill("SIGTERM");
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main().then(
+  () => process.exit(0),
+  (err) => {
+    console.error(err);
+    process.exit(1);
+  },
+);

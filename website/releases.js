@@ -1,13 +1,9 @@
 // Resolves Forktail's latest GitHub Release assets with exact filename matching,
-// TTL caching, and a bundled static fallback when GitHub's API is unavailable.
+// TTL caching. Returns null when GitHub's API is unavailable; the page then keeps its built-in release data.
 
 export const REPO = "di-huynh-dev/forktail";
-export const RELEASES_LATEST_URL = `https://github.com/${REPO}/releases/latest`;
 export const RELEASES_ALL_URL = `https://github.com/${REPO}/releases`;
 export const API_LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
-export const INSTALL_SCRIPT_URL = `https://raw.githubusercontent.com/${REPO}/main/install.sh`;
-export const INSTALL_SCRIPT_BLOB_URL = `https://github.com/${REPO}/blob/main/install.sh`;
-export const INSTALL_COMMAND = `curl -fsSL ${INSTALL_SCRIPT_URL} | sh`;
 
 const CACHE_KEY = "forktail.website.latestRelease.v1";
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -113,25 +109,6 @@ function writeCache(data) {
   }
 }
 
-export async function loadFallbackRelease() {
-  const url = new URL("./release-fallback.json", import.meta.url);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Fallback release HTTP ${res.status}`);
-  const data = await res.json();
-  const assets = {};
-  for (const [key, item] of Object.entries(data.assets ?? {})) {
-    assets[key] = { ...item, available: item.available !== false };
-  }
-  return {
-    tag: data.tag,
-    version: data.version,
-    publishedAt: data.publishedAt ?? null,
-    releaseUrl: data.releaseUrl ?? RELEASES_LATEST_URL,
-    assets,
-    source: "fallback",
-  };
-}
-
 export async function resolveLatestRelease() {
   const cached = readCache();
   if (cached) return { ...cached, source: "cache" };
@@ -157,7 +134,7 @@ export async function resolveLatestRelease() {
     clearTimeout(timer);
   }
 
-  return loadFallbackRelease();
+  return null;
 }
 
 export async function detectVisitorPlatform() {
@@ -165,7 +142,8 @@ export async function detectVisitorPlatform() {
   const platform = navigator.userAgentData?.platform || navigator.platform || "";
   const combined = `${platform} ${ua}`.toLowerCase();
 
-  const isMobile = /iphone|ipad|ipod|android/.test(combined);
+  const isMobile =
+    /iphone|ipad|ipod|android/.test(combined) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (isMobile) {
     return { os: "unknown", arch: "unknown", archCertain: false, isMobile: true };
   }

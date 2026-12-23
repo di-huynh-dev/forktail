@@ -1,7 +1,0 @@
-{
-  "name": "forktail-website-motion",
-  "private": true,
-  "dependencies": {
-    "gsap": "3.15.1"
-  }
-}

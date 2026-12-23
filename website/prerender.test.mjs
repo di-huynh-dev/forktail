@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const dist = fileURLToPath(new URL("./dist/", import.meta.url));
+const release = JSON.parse(readFileSync(new URL("./release-fallback.json", import.meta.url), "utf8"));
+const read = (file) => readFileSync(join(dist, file), "utf8");
+const text = (html) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&#x27;", "'")
+    .replace(/\s+/g, " ");
+
+const installers = Object.entries(release.assets)
+  .filter(([key]) => !key.startsWith("macos"))
+  .map(([, asset]) => asset);
+const homes = { "index.html": "See which repos need you today.", "vi/index.html": "Biết ngay repo nào đang cần bạn." };
+const pages = [...Object.keys(homes), "compare/index.html", "vi/compare/index.html"];
+
+test("both home pages ship every download link without JavaScript", () => {
+  for (const [file, headline] of Object.entries(homes)) {
+    const html = read(file);
+    assert.ok(html.includes("install.sh | sh"), file);
+    assert.ok(!html.includes(".dmg"), `${file} offers a macOS file`);
+    for (const { name, url } of installers) {
+      assert.ok(html.includes(`href="${url}"`), `${file}: ${url}`);
+      assert.ok(html.includes(name), `${file}: ${name}`);
+    }
+    assert.ok(html.includes(headline), file);
+  }
+});
+
+test("every page names its language and both translations", () => {
+  for (const file of pages) {
+    const html = read(file);
+    assert.ok(html.includes(`<html lang="${file.startsWith("vi/") ? "vi" : "en"}">`), file);
+    const path = file.replace(/^vi\//, "").replace("index.html", "");
+    for (const [language, folder] of Object.entries({ en: "", vi: "vi/", "x-default": "" })) {
+      const link = `hreflang="${language}" href="https://di-huynh-dev.github.io/forktail/${folder}${path}"`;
+      assert.ok(html.includes(link), `${file}: ${link}`);
+    }
+  }
+});
+
+test("the questions in the page match the ones in its structured data", () => {
+  for (const file of Object.keys(homes)) {
+    const html = read(file);
+    const [, json] = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    const { mainEntity } = JSON.parse(json)["@graph"].find((item) => item["@type"] === "FAQPage");
+    const body = text(html.split('<div id="root">')[1]);
+    assert.equal(mainEntity.length, html.match(/<details class="faq-item group border-t/g).length, file);
+    for (const { name, acceptedAnswer } of mainEntity) {
+      assert.ok(body.includes(name), name);
+      assert.ok(body.includes(acceptedAnswer.text), acceptedAnswer.text);
+    }
+  }
+});
+
+test("every local link, image and anchor exists", () => {
+  for (const file of pages) {
+    const html = read(file);
+    const links = [...html.matchAll(/\s(?:href|src|srcSet|srcset)="([^"]+)"/g)].map(([, link]) => link);
+    for (const link of links.filter((value) => !/^https?:/.test(value))) {
+      const [path, id] = link.split("#");
+      let target = path ? join(dist, dirname(file), path) : join(dist, file);
+      if (target.endsWith("/")) target = join(target, "index.html");
+      assert.ok(target.startsWith(dist) && existsSync(target), `${file}: ${link}`);
+      if (id) assert.ok(readFileSync(target, "utf8").includes(`id="${id}"`), `${file}: ${link}`);
+    }
+  }
+});

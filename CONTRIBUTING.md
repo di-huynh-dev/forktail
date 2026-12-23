@@ -29,6 +29,15 @@ npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-`npm run format` formats the frontend code with Prettier, and CI rejects unformatted files (`npm run format:check`). Some native tests need an accessible OS credential store or a loopback port. Report any blocked tests alongside the results. For UI changes, check keyboard navigation, light and dark themes, reduced motion and all three interface languages.
+The website in `website/` is a separate project with its own packages:
+
+```sh
+npm ci --prefix website
+npm run dev --prefix website
+npm run build --prefix website
+npm test --prefix website
+```
+
+`npm run format` formats the frontend code with Prettier, and CI rejects unformatted files (`npm run format:check`). Some native tests need an accessible OS credential store or a loopback port. Report any blocked tests alongside the results. For UI changes, check keyboard navigation, light and dark themes, reduced motion and both interface languages.
 
 Describe the user-visible change and how to reproduce it. Use sample repositories for screenshots. Follow the [design guide](docs/DESIGN.md) and [security policy](SECURITY.md).

@@ -14,12 +14,12 @@
         var REPO_WEB = "/demo/acme-storefront";
 
         localStorage.clear();
-        localStorage.setItem("forktail.language", "en");
+        localStorage.setItem("forktail.language", params.get("language") || "en");
         localStorage.setItem("forktail.theme", theme);
         localStorage.setItem("forktail.multiSelectLearned", "1");
         localStorage.setItem(
           "forktail.panelPreferences",
-          JSON.stringify({ startView: scene === "workspace" ? "workspace" : "repository" }),
+          JSON.stringify({ startView: ["workspace", "pull"].includes(scene) ? "workspace" : "repository" }),
         );
         localStorage.setItem("forktail.updateCheckInterval", "manual");
         localStorage.setItem(
@@ -36,7 +36,7 @@
                 name: "Commerce",
                 paths: [REPO_MAIN, REPO_API, REPO_WEB, "/demo/acme-inventory", "/demo/acme-shipping"],
               },
-              ...(scene === "workspace"
+              ...(["workspace", "pull"].includes(scene)
                 ? [
                     {
                       id: "platform",

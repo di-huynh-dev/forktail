@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Syncs website/release-fallback.json, static fallback download metadata in website HTML pages,
-// JSON-LD metadata, website/llms.txt, website/sitemap.xml, and the "Recent releases" section from CHANGELOG.md.
+// Syncs website/release-fallback.json, website/src/generated/recent-releases.html (from CHANGELOG.md),
+// JSON-LD metadata, website/llms.txt and website/sitemap.xml. Run it before `npm run build` in website/.
 // Optionally emits legacy /forktail/ redirect stubs when deploying to the organization root (https://di-huynh-dev.github.io).
 //
 // Usage:
@@ -15,14 +15,13 @@ import { expectedAssetNames, formatBytes } from "../website/releases.js";
 
 const DEFAULT_BASE_URL = "https://di-huynh-dev.github.io/forktail";
 const RELEASES_LATEST_URL = "https://github.com/di-huynh-dev/forktail/releases/latest";
-const RELEASES_START = "<!-- AUTO:RECENT_RELEASES:START -->";
-const RELEASES_END = "<!-- AUTO:RECENT_RELEASES:END -->";
 const LLMS_DOWNLOADS_START = "<!-- AUTO:LLMS_DOWNLOADS:START -->";
 const LLMS_DOWNLOADS_END = "<!-- AUTO:LLMS_DOWNLOADS:END -->";
 
+const LLMS_MACOS_LINE =
+  "- **macOS (Apple Silicon and Intel):** run `curl -fsSL https://raw.githubusercontent.com/di-huynh-dev/forktail/main/install.sh | sh`";
+
 const LLMS_ASSET_LABELS = [
-  ["macosArm64", "macOS (Apple Silicon arm64 .dmg)"],
-  ["macosX64", "macOS (Intel x64 .dmg)"],
   ["windowsExe", "Windows (x64 NSIS .exe)"],
   ["windowsMsi", "Windows (x64 .msi)"],
   ["linuxDeb", "Linux (Debian/Ubuntu .deb)"],
@@ -116,41 +115,7 @@ export function normalizeGitHubReleasePayload(rel) {
   return { tag, version, publishedAt, releaseUrl, assets, matched, missingKeys };
 }
 
-/**
- * Replaces the inner HTML of a balanced `<div ... data-asset-key="KEY">` block without
- * ever crossing into adjacent cards.
- */
-function replaceAssetCardBlock(html, key, transform) {
-  const openRe = new RegExp(`<div\\b[^>]*\\bdata-asset-key="${key}"[^>]*>`);
-  const match = openRe.exec(html);
-  if (!match) return html;
-
-  const startIdx = match.index;
-  const tokenRe = /<\/?div\b[^>]*>/gi;
-  tokenRe.lastIndex = startIdx;
-
-  let depth = 0;
-  let endIdx = -1;
-  let token;
-  while ((token = tokenRe.exec(html)) !== null) {
-    if (token[0].startsWith("</")) {
-      depth -= 1;
-      if (depth === 0) {
-        endIdx = tokenRe.lastIndex;
-        break;
-      }
-    } else {
-      depth += 1;
-    }
-  }
-
-  if (endIdx === -1) return html;
-  const block = html.slice(startIdx, endIdx);
-  const updated = transform(block);
-  return `${html.slice(0, startIdx)}${updated}${html.slice(endIdx)}`;
-}
-
-function updateJsonLdMetadata(html, release) {
+export function updateJsonLdMetadata(html, release) {
   const safeVersionJson = safeJsonString(release.version);
   const safeReleaseUrlJson = safeJsonString(sanitizeGitHubUrl(release.releaseUrl));
   const isoDate = formatIsoDate(release.publishedAt);
@@ -178,80 +143,6 @@ function updateJsonLdMetadata(html, release) {
   );
 }
 
-export function updateHtmlWithRelease(html, release, { recentReleasesHtml } = {}) {
-  let out = updateJsonLdMetadata(html, release).replace(" data-source-build", "");
-  const safeTag = escapeHtml(release.tag);
-  const safeReleaseUrl = escapeHtml(sanitizeGitHubUrl(release.releaseUrl));
-
-  // Use replacement callbacks everywhere so `$&`, `$1`, `$$` in metadata never corrupt HTML.
-  out = out.replace(
-    /(<a\b[^>]*data-release-version[^>]*\bhref=")[^"]*("[^>]*>)[^<]*(<\/a>)/g,
-    (_, pre, mid, end) => `${pre}${safeReleaseUrl}${mid}${safeTag}${end}`,
-  );
-
-  out = out.replace(
-    /(<span\b[^>]*data-release-version[^>]*>)[^<]*(<\/span>)/g,
-    (_, pre, end) => `${pre}${safeTag}${end}`,
-  );
-
-  const statusLabel = escapeHtml(`Latest release: ${release.tag}`);
-  out = out.replace(
-    /(<span\b[^>]*id="release-status-text"[^>]*>)[^<]*(<\/span>)/g,
-    (_, pre, end) => `${pre}${statusLabel}${end}`,
-  );
-  out = out.replace(
-    /(<a\b[^>]*id="release-notes-link"[^>]*\bhref=")[^"]*(")/g,
-    (_, pre, end) => `${pre}${safeReleaseUrl}${end}`,
-  );
-
-  if (release.assets.macosArm64) {
-    const url = escapeHtml(sanitizeGitHubUrl(release.assets.macosArm64.url, release.releaseUrl));
-    out = out.replace(/(<a\b[^>]*data-mac-arch="arm64"[^>]*\bhref=")[^"]*(")/g, (_, pre, end) => `${pre}${url}${end}`);
-  }
-  if (release.assets.macosX64) {
-    const url = escapeHtml(sanitizeGitHubUrl(release.assets.macosX64.url, release.releaseUrl));
-    out = out.replace(/(<a\b[^>]*data-mac-arch="x64"[^>]*\bhref=")[^"]*(")/g, (_, pre, end) => `${pre}${url}${end}`);
-  }
-
-  for (const [key, asset] of Object.entries(release.assets)) {
-    const sizeStr = escapeHtml(asset.size ? formatBytes(asset.size) : "");
-    const fileStr = escapeHtml(asset.name);
-    const assetUrl = escapeHtml(sanitizeGitHubUrl(asset.url, release.releaseUrl));
-    const label = asset.available === false ? "View on GitHub Releases" : "Download";
-
-    out = replaceAssetCardBlock(out, key, (block) => {
-      let updated = block;
-      updated = updated.replace(
-        /(<span\b[^>]*data-asset-size[^>]*>)[^<]*(<\/span>)/,
-        (_, pre, end) => `${pre}${sizeStr}${end}`,
-      );
-      updated = updated.replace(
-        /(<p\b[^>]*data-asset-file[^>]*>)[^<]*(<\/p>)/,
-        (_, pre, end) => `${pre}${fileStr}${end}`,
-      );
-      updated = updated.replace(
-        /(<a\b[^>]*data-asset-link[^>]*\bhref=")[^"]*("[^>]*>)[^<]*(<\/a>)/,
-        (_, pre, mid, end) => `${pre}${assetUrl}${mid}${label}${end}`,
-      );
-      return updated;
-    });
-  }
-
-  // Distinguish omitted `recentReleasesHtml` (undefined) from an intentionally empty string ("").
-  if (recentReleasesHtml !== undefined) {
-    const startPos = out.indexOf(RELEASES_START);
-    const endPos = out.indexOf(RELEASES_END);
-    if (startPos === -1 || endPos === -1 || endPos < startPos) {
-      throw new Error("Missing or reversed AUTO:RECENT_RELEASES markers in HTML template");
-    }
-    const startIdx = startPos + RELEASES_START.length;
-    const body = recentReleasesHtml ? `\n${recentReleasesHtml}\n            ` : "\n            ";
-    out = `${out.slice(0, startIdx)}${body}${out.slice(endPos)}`;
-  }
-
-  return out;
-}
-
 export function updateLlmsTxtWithRelease(content, release) {
   const isoDate = formatIsoDate(release.publishedAt);
   const versionLabel = isoDate ? `${release.tag} (${isoDate})` : release.tag;
@@ -269,7 +160,7 @@ export function updateLlmsTxtWithRelease(content, release) {
   const startPos = out.indexOf(LLMS_DOWNLOADS_START);
   const endPos = out.indexOf(LLMS_DOWNLOADS_END);
   if (startPos !== -1 && endPos !== -1 && endPos > startPos) {
-    const lines = [];
+    const lines = [LLMS_MACOS_LINE];
     for (const [key, label] of LLMS_ASSET_LABELS) {
       const asset = release.assets[key];
       if (!asset) continue;
@@ -356,15 +247,16 @@ export function syncWebsite({ rootDir, releasePayload = null, baseUrl = null, em
   const rewriteBase = (text) =>
     normalizedBase && normalizedBase !== DEFAULT_BASE_URL ? text.replaceAll(DEFAULT_BASE_URL, normalizedBase) : text;
 
-  const homePath = join(root, "website", "index.html");
   const recentReleasesHtml = renderRecentReleasesHtml(publishedChangelog, { limit: 4 });
-  const homeHtml = updateHtmlWithRelease(readFileSync(homePath, "utf8"), release, { recentReleasesHtml });
-  writeFileSync(homePath, rewriteBase(homeHtml), "utf8");
+  const generatedDir = join(root, "website", "src", "generated");
+  mkdirSync(generatedDir, { recursive: true });
+  writeFileSync(join(generatedDir, "recent-releases.html"), `${recentReleasesHtml}\n`, "utf8");
 
-  const comparePath = join(root, "website", "compare", "index.html");
-  if (existsSync(comparePath)) {
-    const compareHtml = updateHtmlWithRelease(readFileSync(comparePath, "utf8"), release);
-    writeFileSync(comparePath, rewriteBase(compareHtml), "utf8");
+  for (const folder of ["", "compare", "vi", join("vi", "compare")]) {
+    const pagePath = join(root, "website", folder, "index.html");
+    if (!existsSync(pagePath)) continue;
+    const pageHtml = updateJsonLdMetadata(readFileSync(pagePath, "utf8"), release);
+    writeFileSync(pagePath, rewriteBase(pageHtml), "utf8");
   }
 
   for (const relPath of [join("it", "index.html"), join("it", "compare", "index.html")]) {

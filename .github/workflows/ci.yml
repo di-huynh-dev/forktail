@@ -93,3 +93,23 @@ jobs:
           --skip ai_secrets::tests::keychain_round_trip
           --skip ai_secrets::tests::stored_key_is_trimmed
           --skip commit_message::tests::openrouter_without_a_key_explains_how_to_configure_it
+
+  website:
+    name: Build & Test (website)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Build the website
+        run: |
+          npm ci --prefix website --no-audit
+          npm run build --prefix website
+          npm test --prefix website

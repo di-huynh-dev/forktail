@@ -10,6 +10,8 @@ export default defineConfig(() => ({
   plugins: [react()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 
+  optimizeDeps: { entries: ["index.html", "tests/*.html"] },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors
