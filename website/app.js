@@ -25,6 +25,10 @@ const COPY = {
     assetMissing: "View on GitHub Releases",
     downloadAction: "Download",
     scenes: {
+      workspace: {
+        caption: "Spot failed builds, pending reviews and local changes across repositories.",
+        alt: "Nine repositories grouped by project in Forktail",
+      },
       graph: {
         caption: "Multi-lane commit graph with branch colors, WIP summary, and staged/unstaged changes.",
         alt: "Forktail main workspace showing a multi-lane commit graph, local branches, tags, worktrees, and staged and unstaged changes",
@@ -102,7 +106,7 @@ function setScreenshotPicture(pictureEl, scene, theme, altText) {
 }
 
 function initShowcaseControls() {
-  let activeScene = "graph";
+  let activeScene = document.querySelector("[data-scene-tab]")?.dataset.sceneTab ?? "graph";
   let activeTheme = "dark";
 
   const heroPicture = document.getElementById("hero-picture");
@@ -163,7 +167,7 @@ function initShowcaseControls() {
   }
 
   updateVisuals();
-  stopIntro = initMotion();
+  if (!document.getElementById("watch")) stopIntro = initMotion();
 
   return {
     stopIntro() {
@@ -358,3 +362,13 @@ async function main() {
 }
 
 main();
+
+const tour = document.querySelector("#tour");
+if (tour) {
+  const video = tour.querySelector("video");
+  document.querySelector("#watch").addEventListener("click", () => {
+    tour.showModal();
+    video.play().catch(() => {});
+  });
+  tour.addEventListener("close", () => video.pause());
+}

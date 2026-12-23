@@ -6,8 +6,8 @@ Forktail is a local-first, open-source desktop Git client for developers working
 
 - License: GPL-3.0-only
 - Desktop targets: macOS, Windows and Linux
-- Latest release: <!-- AUTO:LLMS_VERSION -->Source build<!-- /AUTO:LLMS_VERSION -->
-- Releases: <!-- AUTO:LLMS_RELEASE_URL -->https://github.com/di-huynh-dev/forktail/releases<!-- /AUTO:LLMS_RELEASE_URL -->
+- Latest release: <!-- AUTO:LLMS_VERSION -->v0.8.0 (2026-12-23)<!-- /AUTO:LLMS_VERSION -->
+- Releases: <!-- AUTO:LLMS_RELEASE_URL -->https://github.com/di-huynh-dev/forktail/releases/tag/v0.8.0<!-- /AUTO:LLMS_RELEASE_URL -->
 
 ## Available in source
 
@@ -23,7 +23,13 @@ Local Git operations require no Forktail account. Remote operations and optional
 Install Git, Node.js 22.12+, Rust 1.90+ and the Tauri 2 prerequisites. Run `npm ci` and `npm run tauri dev` in the project root.
 
 <!-- AUTO:LLMS_DOWNLOADS:START -->
-No installers published yet.
+- **macOS (Apple Silicon arm64 .dmg):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_aarch64.dmg (5.1 MB)
+- **macOS (Intel x64 .dmg):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64.dmg (5.6 MB)
+- **Windows (x64 NSIS .exe):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64-setup.exe (4.1 MB)
+- **Windows (x64 .msi):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64_en-US.msi (5.7 MB)
+- **Linux (Debian/Ubuntu .deb):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_amd64.deb (6.3 MB)
+- **Linux (Fedora/RHEL .rpm):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail-0.8.0-1.x86_64.rpm (6.3 MB)
+- **Linux (Portable .AppImage):** https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_amd64.AppImage (84.5 MB)
 <!-- AUTO:LLMS_DOWNLOADS:END -->
 
 - Source: https://github.com/di-huynh-dev/forktail

@@ -1,1 +1,50 @@
-null
+{
+  "tag": "v0.8.0",
+  "version": "0.8.0",
+  "publishedAt": "2026-12-23T05:03:14Z",
+  "releaseUrl": "https://github.com/di-huynh-dev/forktail/releases/tag/v0.8.0",
+  "assets": {
+    "macosArm64": {
+      "name": "Forktail_0.8.0_aarch64.dmg",
+      "url": "https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_aarch64.dmg",
+      "size": 5081393,
+      "available": true
+    },
+    "macosX64": {
+      "name": "Forktail_0.8.0_x64.dmg",
+      "url": "https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64.dmg",
+      "size": 5626854,
+      "available": true
+    },
+    "windowsExe": {
+      "name": "Forktail_0.8.0_x64-setup.exe",
+      "url": "https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64-setup.exe",
+      "size": 4094896,
+      "available": true
+    },
+    "windowsMsi": {
+      "name": "Forktail_0.8.0_x64_en-US.msi",
+      "url": "https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64_en-US.msi",
+      "size": 5689344,
+      "available": true
+    },
+    "linuxDeb": {
+      "name": "Forktail_0.8.0_amd64.deb",
+      "url": "https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_amd64.deb",
+      "size": 6325514,
+      "available": true
+    },
+    "linuxRpm": {
+      "name": "Forktail-0.8.0-1.x86_64.rpm",
+      "url": "https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail-0.8.0-1.x86_64.rpm",
+      "size": 6331472,
+      "available": true
+    },
+    "linuxAppImage": {
+      "name": "Forktail_0.8.0_amd64.AppImage",
+      "url": "https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_amd64.AppImage",
+      "size": 84490744,
+      "available": true
+    }
+  }
+}

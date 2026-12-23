@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-source-build lang="en" data-asset-base="./assets">
+<html lang="en" data-asset-base="./assets">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -52,8 +52,8 @@
             "applicationSubCategory": "Git GUI Client",
             "operatingSystem": ["macOS", "Windows", "Linux"],
             "softwareVersion": "0.8.0",
-            "dateModified": "2026-12-22",
-            "releaseNotes": "https://github.com/di-huynh-dev/forktail/releases",
+            "dateModified": "2026-12-23",
+            "releaseNotes": "https://github.com/di-huynh-dev/forktail/releases/tag/v0.8.0",
             "downloadUrl": "https://di-huynh-dev.github.io/forktail/#download",
             "installUrl": "https://di-huynh-dev.github.io/forktail/#download",
             "codeRepository": "https://github.com/di-huynh-dev/forktail",
@@ -66,7 +66,7 @@
             },
             "softwareRequirements": "git CLI available in PATH",
             "screenshot": [
-              "https://di-huynh-dev.github.io/forktail/assets/screenshots/graph-dark.png",
+              "https://di-huynh-dev.github.io/forktail/assets/screenshots/workspace-dark.png",
               "https://di-huynh-dev.github.io/forktail/assets/screenshots/staging-dark.png",
               "https://di-huynh-dev.github.io/forktail/assets/screenshots/workflows-dark.png",
               "https://di-huynh-dev.github.io/forktail/assets/screenshots/conflict-dark.png",
@@ -145,6 +145,7 @@
     </script>
 
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./flight.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -159,22 +160,10 @@
           <a href="#features">Features</a>
           <a href="#workflows">Workflows</a>
           <a href="./compare/">Compare</a>
-          <a href="#download"><span class="source-only">Source</span><span class="release-only">Download</span></a>
-          <a class="release-only" href="#changelog">What’s new</a>
+          <a href="#changelog" class="release-only">Releases</a>
           <a href="#faq">FAQ</a>
         </nav>
-
         <div class="header-actions">
-          <a
-            class="version-pill"
-            data-release-version
-            href="https://github.com/di-huynh-dev/forktail/releases"
-            rel="noopener"
-          >Source</a>
-          <div class="lang-switch" aria-label="Language">
-            <span aria-current="page">EN</span>
-            <a href="./it/" hreflang="it">IT</a>
-          </div>
           <a class="btn btn-ghost btn-sm header-github" href="https://github.com/di-huynh-dev/forktail" rel="noopener">GitHub</a>
           <a class="btn btn-primary btn-sm" href="#download"><span class="source-only">Source</span><span class="release-only">Download</span></a>
         </div>
@@ -184,10 +173,23 @@
     <main id="main">
       <!-- Hero -->
       <section class="hero">
+        <svg class="paths" viewBox="0 0 1440 480" preserveAspectRatio="none" aria-hidden="true">
+          <g id="lanes" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M-5 105H95Q122 105 140 123L343 326Q363 346 395 346H490"/>
+            <path stroke="#9f8afa" d="M-5 196H151Q178 196 202 220L374 392H565"/>
+            <path d="M-5 300H160Q184 300 202 318L340 456" opacity=".42"/>
+            <g fill="#07151c" stroke-width="3">
+              <circle cx="95" cy="105" r="6"/><circle cx="240" cy="223" r="7"/>
+              <circle cx="151" cy="196" r="6" stroke="#9f8afa"/><circle cx="92" cy="300" r="5"/>
+            </g>
+          </g>
+          <use href="#lanes" transform="translate(1440 0) scale(-1 1)"/>
+        </svg>
         <div class="container">
           <div class="hero-copy">
-            <h1>Git in flight.</h1>
-            <p class="hero-lead">Group repositories, stage changes line by line and inspect GitHub Actions and GitLab CI runs. Forktail is an open-source Git client for your desktop.</p>
+            <a class="flight-label" href="https://github.com/di-huynh-dev/forktail/releases"><i></i> Forktail <span data-release-version>v0.8.0</span> ↗</a>
+            <h1>Git in <em>flight.</em></h1>
+            <p class="hero-lead">One desktop workspace for all your repositories. Review changes, stage individual lines and track CI across GitHub and GitLab.</p>
 
             <div class="hero-cta-row">
               <a
@@ -195,25 +197,28 @@
                 class="btn btn-primary"
                 href="#download"
               ><span class="source-only">Source</span><span class="release-only">Download Forktail</span></a>
-              <a class="btn btn-ghost" href="https://github.com/di-huynh-dev/forktail">GitHub</a>
+              <button class="btn btn-ghost" id="watch" type="button">▷ &nbsp; Watch tour · 24s</button>
+              <dialog id="tour" aria-label="Forktail product tour">
+                <form method="dialog"><button aria-label="Close video">Close ✕</button></form>
+                <video controls playsinline muted preload="none" aria-label="Six captioned examples of working in Forktail" src="./assets/forktail-tour.mp4"></video>
+              </dialog>
             </div>
 
             <div id="hero-arch-choice" class="hero-arch-choice" hidden>
               <span>Choose Mac architecture:</span>
               <a
                 data-mac-arch="arm64"
-                href="https://github.com/di-huynh-dev/forktail/releases"
+                href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_aarch64.dmg"
               >Apple Silicon (.dmg)</a>
               <span>·</span>
               <a
                 data-mac-arch="x64"
-                href="https://github.com/di-huynh-dev/forktail/releases"
+                href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64.dmg"
               >Intel (.dmg)</a>
             </div>
 
             <p class="hero-meta">
-              <span data-release-version>Source</span>
-              <span class="dot" aria-hidden="true">·</span>
+
               <span id="hero-meta-size">macOS · Windows · Linux</span>
               <span class="dot" aria-hidden="true">·</span>
               <a class="hero-meta-link" href="https://github.com/di-huynh-dev/forktail" rel="noopener">Free &amp; open source (GPL-3.0)</a>
@@ -223,7 +228,8 @@
           <div class="hero-showcase">
             <div class="showcase-bar">
               <div class="scene-tabs" role="tablist" aria-label="Application screens">
-                <button id="scene-tab-graph" type="button" class="scene-tab" role="tab" aria-selected="true" aria-controls="hero-showcase-panel" tabindex="0" data-scene-tab="graph">
+                <button id="scene-tab-workspace" type="button" class="scene-tab" role="tab" aria-selected="true" aria-controls="hero-showcase-panel" tabindex="0" data-scene-tab="workspace">Workspace</button>
+                <button id="scene-tab-graph" type="button" class="scene-tab" role="tab" aria-selected="false" aria-controls="hero-showcase-panel" tabindex="-1" data-scene-tab="graph">
                   Commit graph
                 </button>
                 <button id="scene-tab-staging" type="button" class="scene-tab" role="tab" aria-selected="false" aria-controls="hero-showcase-panel" tabindex="-1" data-scene-tab="staging">
@@ -252,19 +258,19 @@
               </div>
             </div>
 
-            <div id="hero-showcase-panel" class="window-frame" role="tabpanel" aria-labelledby="scene-tab-graph">
+            <div id="hero-showcase-panel" tabindex="0" class="window-frame" role="tabpanel" aria-labelledby="scene-tab-workspace">
               <picture id="hero-picture">
-                <source type="image/webp" srcset="./assets/screenshots/graph-dark.webp" />
+
                 <img
                   src="./assets/screenshots/graph-dark.png"
-                  alt="Forktail main workspace showing a multi-lane commit graph, local branches, tags, and staged and unstaged changes"
-                  width="1920"
-                  height="1200"
+                  alt="Nine repositories grouped by project in Forktail"
+                  width="2560"
+                  height="1160"
                 />
               </picture>
             </div>
             <p id="hero-caption" class="showcase-caption">
-              Multi-lane commit graph with branch colors, WIP summary, and staged/unstaged changes.
+              Spot failed builds, pending reviews and local changes across repositories.
             </p>
           </div>
         </div>
@@ -307,7 +313,7 @@
       <section id="features" class="section">
         <div class="container">
           <div class="section-header">
-            <h2>Built for real Git work, not just commits and pushes.</h2>
+            <h2>From the first diff to the final merge.</h2>
             <p>
               Every screen is designed to stay quiet, readable, and close to how Git actually works.
             </p>
@@ -455,7 +461,7 @@
       <section class="section section-border">
         <div class="container">
           <div class="section-header">
-            <h2>Everything else you expect from a daily driver</h2>
+            <h2>More tools for everyday Git work</h2>
             <p>Quiet productivity features that stay out of your way until you need them.</p>
           </div>
 
@@ -545,10 +551,10 @@
               </div>
 
               <div class="release-status">
-                <span id="release-status-text">Latest release: Source</span>
+                <span id="release-status-text">Latest release: v0.8.0</span>
                 <a
                   id="release-notes-link"
-                  href="https://github.com/di-huynh-dev/forktail/releases"
+                  href="https://github.com/di-huynh-dev/forktail/releases/tag/v0.8.0"
                   rel="noopener"
                 >Release notes</a>
               </div>
@@ -583,15 +589,15 @@
                   <div>
                     <div class="asset-title">
                       <strong>macOS — Apple Silicon</strong>
-                      <span class="asset-size" data-asset-size>—</span>
+                      <span class="asset-size" data-asset-size>5.1 MB</span>
                     </div>
-                    <p class="asset-file" data-asset-file>—</p>
+                    <p class="asset-file" data-asset-file>Forktail_0.8.0_aarch64.dmg</p>
                   </div>
                   <p class="asset-desc">For M1, M2, M3, M4 Macs (arm64).</p>
                   <a
                     class="btn btn-primary btn-sm"
                     data-asset-link
-                    href="https://github.com/di-huynh-dev/forktail/releases"
+                    href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_aarch64.dmg"
                   >Download</a>
                 </div>
 
@@ -599,15 +605,15 @@
                   <div>
                     <div class="asset-title">
                       <strong>macOS — Intel</strong>
-                      <span class="asset-size" data-asset-size>—</span>
+                      <span class="asset-size" data-asset-size>5.6 MB</span>
                     </div>
-                    <p class="asset-file" data-asset-file>—</p>
+                    <p class="asset-file" data-asset-file>Forktail_0.8.0_x64.dmg</p>
                   </div>
                   <p class="asset-desc">For x86_64 Intel Macs.</p>
                   <a
                     class="btn btn-sm"
                     data-asset-link
-                    href="https://github.com/di-huynh-dev/forktail/releases"
+                    href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64.dmg"
                   >Download</a>
                 </div>
               </div>
@@ -633,15 +639,15 @@
                   <div>
                     <div class="asset-title">
                       <strong>Windows x64 Installer (.exe)</strong>
-                      <span class="asset-size" data-asset-size>—</span>
+                      <span class="asset-size" data-asset-size>4.1 MB</span>
                     </div>
-                    <p class="asset-file" data-asset-file>—</p>
+                    <p class="asset-file" data-asset-file>Forktail_0.8.0_x64-setup.exe</p>
                   </div>
                   <p class="asset-desc">Recommended NSIS installer for Windows 10 &amp; 11 (x64).</p>
                   <a
                     class="btn btn-primary btn-sm"
                     data-asset-link
-                    href="https://github.com/di-huynh-dev/forktail/releases"
+                    href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64-setup.exe"
                   >Download</a>
                 </div>
 
@@ -649,15 +655,15 @@
                   <div>
                     <div class="asset-title">
                       <strong>Windows x64 Package (.msi)</strong>
-                      <span class="asset-size" data-asset-size>—</span>
+                      <span class="asset-size" data-asset-size>5.7 MB</span>
                     </div>
-                    <p class="asset-file" data-asset-file>—</p>
+                    <p class="asset-file" data-asset-file>Forktail_0.8.0_x64_en-US.msi</p>
                   </div>
                   <p class="asset-desc">MSI package for Windows 10 &amp; 11 (x64).</p>
                   <a
                     class="btn btn-sm"
                     data-asset-link
-                    href="https://github.com/di-huynh-dev/forktail/releases"
+                    href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_x64_en-US.msi"
                   >Download</a>
                 </div>
               </div>
@@ -701,15 +707,15 @@
                   <div>
                     <div class="asset-title">
                       <strong>Debian / Ubuntu (.deb)</strong>
-                      <span class="asset-size" data-asset-size>—</span>
+                      <span class="asset-size" data-asset-size>6.3 MB</span>
                     </div>
-                    <p class="asset-file" data-asset-file>—</p>
+                    <p class="asset-file" data-asset-file>Forktail_0.8.0_amd64.deb</p>
                   </div>
                   <p class="asset-desc">Native package for Debian, Ubuntu, Pop!_OS, Mint (x64).</p>
                   <a
                     class="btn btn-primary btn-sm"
                     data-asset-link
-                    href="https://github.com/di-huynh-dev/forktail/releases"
+                    href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_amd64.deb"
                   >Download</a>
                 </div>
 
@@ -717,15 +723,15 @@
                   <div>
                     <div class="asset-title">
                       <strong>Fedora / RHEL (.rpm)</strong>
-                      <span class="asset-size" data-asset-size>—</span>
+                      <span class="asset-size" data-asset-size>6.3 MB</span>
                     </div>
-                    <p class="asset-file" data-asset-file>—</p>
+                    <p class="asset-file" data-asset-file>Forktail-0.8.0-1.x86_64.rpm</p>
                   </div>
                   <p class="asset-desc">Native package for Fedora, RHEL, Rocky, openSUSE (x64).</p>
                   <a
                     class="btn btn-sm"
                     data-asset-link
-                    href="https://github.com/di-huynh-dev/forktail/releases"
+                    href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail-0.8.0-1.x86_64.rpm"
                   >Download</a>
                 </div>
 
@@ -733,15 +739,15 @@
                   <div>
                     <div class="asset-title">
                       <strong>Portable AppImage</strong>
-                      <span class="asset-size" data-asset-size>—</span>
+                      <span class="asset-size" data-asset-size>84.5 MB</span>
                     </div>
-                    <p class="asset-file" data-asset-file>—</p>
+                    <p class="asset-file" data-asset-file>Forktail_0.8.0_amd64.AppImage</p>
                   </div>
                   <p class="asset-desc">Self-contained Linux x64 bundle with runtime libraries.</p>
                   <a
                     class="btn btn-sm"
                     data-asset-link
-                    href="https://github.com/di-huynh-dev/forktail/releases"
+                    href="https://github.com/di-huynh-dev/forktail/releases/download/v0.8.0/Forktail_0.8.0_amd64.AppImage"
                   >Download</a>
                 </div>
               </div>
@@ -778,6 +784,21 @@
 
           <div class="releases-grid">
             <!-- AUTO:RECENT_RELEASES:START -->
+            <article class="release-card">
+              <header class="release-card-head">
+                <a class="release-tag" href="https://github.com/di-huynh-dev/forktail/releases/tag/v0.8.0" rel="noopener">v0.8.0</a>
+                <time class="release-date" datetime="2026-12-23">Dec 23, 2026</time>
+              </header>
+              <ul class="release-items">
+                <li><span class="release-kind release-kind-added">Added</span><span>Added the Workspace, a page that shows the state of all your projects at once: uncommitted changes, commits to push and pull, failed pipelines and GitLab merge requests to review. From it you can fetch every repository, pull the ones that can move forward safely, and open a project in VS Code, Cursor or a terminal. Forktail opens on it once there are two repositories; Settings › Interface can bring back the last repository instead.</span></li>
+                <li><span class="release-kind release-kind-added">Added</span><span>Added an Environments view that shows, for each repository of a group, the commits waiting between dev, staging and production.</span></li>
+                <li><span class="release-kind release-kind-added">Added</span><span>Introduced the Forktail desktop identity, app icons and dark theme.</span></li>
+                <li><span class="release-kind release-kind-changed">Changed</span><span>The number of changes in the group view counts every new file, not only the folder they are in, so it matches the Changes panel.</span></li>
+                <li><span class="release-kind release-kind-fixed">Fixed</span><span>Choosing a push destination or a pull upstream opens a panel below the button instead of a form that was cut off in the window header.</span></li>
+                <li><span class="release-kind release-kind-fixed">Fixed</span><span>The band with the branches scrolled out of view no longer lets the commit below show through.</span></li>
+                <li><span class="release-kind release-kind-fixed">Fixed</span><span>The ahead/behind tooltip uses the singular for one commit.</span></li>
+              </ul>
+            </article>
             <!-- AUTO:RECENT_RELEASES:END -->
           </div>
         </div>

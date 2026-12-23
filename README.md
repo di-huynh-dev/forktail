@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="#product-tour">Product tour</a> ·
+  <a href="https://di-huynh-dev.github.io/forktail/">Website</a> · <a href="#product-tour">Product tour</a> ·
   <a href="#build-from-source">Quick start</a> ·
   <a href="#local-data-and-integrations">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
