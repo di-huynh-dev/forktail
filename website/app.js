@@ -301,6 +301,13 @@ function applyReleaseData(release, visitor) {
   const heroMetaSize = document.getElementById("hero-meta-size");
 
   if (!primaryBtn) return;
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (mobile) {
+    primaryBtn.href = "#download";
+    primaryBtn.textContent = lang === "en" ? "See desktop downloads" : t.downloadLatest;
+    return;
+  }
 
   if (visitor.os === "macos") {
     if (visitor.arch === "arm64" && visitor.archCertain) {

@@ -156,7 +156,7 @@
           <img src="./assets/forktail-dark.svg" alt="Forktail" width="120" height="26" />
         </a>
 
-        <nav class="header-nav" aria-label="Primary">
+        <nav id="navigation" class="header-nav" aria-label="Primary">
           <a href="#features">Features</a>
           <a href="#workflows">Workflows</a>
           <a href="./compare/">Compare</a>
@@ -164,10 +164,12 @@
           <a href="#faq">FAQ</a>
         </nav>
         <div class="header-actions">
+          <button class="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false">Menu</button>
           <a class="btn btn-ghost btn-sm header-github" href="https://github.com/di-huynh-dev/forktail" rel="noopener">GitHub</a>
           <a class="btn btn-primary btn-sm" href="#download"><span class="source-only">Source</span><span class="release-only">Download</span></a>
         </div>
       </div>
+      <div class="read-progress" aria-hidden="true"></div>
     </header>
 
     <main id="main">
@@ -269,6 +271,7 @@
                 />
               </picture>
             </div>
+            <button class="expand" type="button">⤢ &nbsp; Expand view</button>
             <p id="hero-caption" class="showcase-caption">
               Spot failed builds, pending reviews and local changes across repositories.
             </p>
@@ -313,17 +316,18 @@
       <section id="features" class="section">
         <div class="container">
           <div class="section-header">
-            <h2>From the first diff to the final merge.</h2>
+            <h2>Follow a change from diff to deployment.</h2>
             <p>
-              Every screen is designed to stay quiet, readable, and close to how Git actually works.
+              Explore four everyday tasks. Select any screenshot for a closer look.
             </p>
           </div>
 
           <div class="feature-rows">
             <!-- 1. Line-level staging -->
             <article class="feature-row">
-              <div class="feature-text">
-                <h3>Stage, unstage, or discard individual lines</h3>
+              <div class="feature-text" data-step="1">
+                <span class="step-label">01 / Line staging</span>
+                <h3>Pick the lines that belong together.</h3>
                 <p>
                   Inspect changes inline, side by side, or by hunk with syntax highlighting. Click
                   or <kbd>Shift</kbd>-click gutter markers to pick exact lines without leaving the
@@ -353,27 +357,24 @@
 
             <!-- 2. Forktail Workflows -->
             <article id="workflows" class="feature-row reverse">
-              <div class="feature-text">
-                <div class="workflow-chain" aria-label="Example workflow chain">
-                  <span class="lane-chip" style="--chip-color: var(--lane-1)">dev</span>
-                  <span class="chain-arrow" aria-hidden="true">→</span>
-                  <span class="lane-chip" style="--chip-color: var(--lane-2)">staging</span>
-                  <span class="chain-arrow" aria-hidden="true">→</span>
-                  <span class="lane-chip filled" style="--chip-color: var(--lane-0)">main</span>
-                  <span class="chain-arrow" aria-hidden="true">→</span>
-                  <span class="lane-chip" style="--chip-color: var(--lane-5)">v2.5.0</span>
-                </div>
-                <h3>Automate repeatable Git flows with pre-flight dry runs</h3>
+              <div class="feature-text" data-step="2">
+                <span class="step-label">02 / Workflows</span>
+                <h3>Preview a release before you push.</h3>
                 <p>
                   Turn repetitive release trains into visual, multi-step workflows. Preview exact
                   commit counts, fast-forward eligibility, and SemVer tag suggestions before
                   anything runs.
                 </p>
-                <ul class="feature-list">
-                  <li style="--lane-dot: var(--lane-0)">7 typed steps: Promote branch, Fetch, Checkout, Merge, Push, Tag, and Local command</li>
-                  <li style="--lane-dot: var(--lane-0)">Auto-stash &amp; restore, return to starting branch, and pause/resume on conflicts</li>
-                  <li style="--lane-dot: var(--lane-0)">Share team workflows via <code>.forktail/workflows.json</code> with explicit shell trust approval</li>
-                </ul>
+                <div class="simulation">
+                  <small>Sample release · Select a step</small>
+                  <div class="steps" role="group" aria-label="Sample release steps">
+                    <button aria-pressed="true" data-note="Three commits on dev are ready for staging. The preview checks whether staging can fast-forward.">dev</button> →
+                    <button aria-pressed="false" data-note="The staging build passed. Review the three commits and the test results before promoting them.">staging</button> →
+                    <button aria-pressed="false" data-note="The preview shows which changes will reach main. No branches are modified in this demo.">main</button> →
+                    <button aria-pressed="false" data-note="The proposed minor release advances v2.4.0 to v2.5.0. Confirm the tag before publishing.">v2.5.0</button>
+                  </div>
+                  <p aria-live="polite">Three commits on dev are ready for staging. The preview checks whether staging can fast-forward.</p>
+                </div>
               </div>
               <div class="feature-media">
                 <div class="window-frame">
@@ -393,8 +394,9 @@
 
             <!-- 3. Merge conflict resolver -->
             <article class="feature-row">
-              <div class="feature-text">
-                <h3>Resolve merge conflicts side by side</h3>
+              <div class="feature-text" data-step="3">
+                <span class="step-label">03 / Conflict resolution</span>
+                <h3>Resolve both sides of a conflict.</h3>
                 <p>
                   Compare current and incoming changes in an A/B layout with per-block or per-line
                   picks, a live editable output buffer, and progress tracking across every
@@ -424,8 +426,9 @@
 
             <!-- 4. GitHub Actions & GitLab pipelines -->
             <article class="feature-row reverse">
-              <div class="feature-text">
-                <h3>Inspect GitHub Actions &amp; GitLab pipelines without leaving Git</h3>
+              <div class="feature-text" data-step="4">
+                <span class="step-label">04 / Pipelines</span>
+                <h3>Find the job that broke the build.</h3>
                 <p>
                   Monitor GitHub Actions workflow runs and GitLab CI pipelines in one workspace.
                   Inspect job and stage flow graphs, follow live step checklists and ANSI job logs,
@@ -812,40 +815,35 @@
           </div>
 
           <div class="faq-list">
-            <div class="faq-item">
-              <h3>Does Forktail use Electron?</h3>
+            <details class="faq-item"><summary>Does Forktail use Electron?</summary>
               <p>
                 No. Forktail is built with Tauri 2 and Rust using the operating system’s native
                 webview instead of bundling Chromium.
               </p>
-            </div>
-            <div class="faq-item">
-              <h3>How does Forktail compare to GitKraken, Fork, Sourcetree, or GitHub Desktop?</h3>
+            </details>
+            <details class="faq-item"><summary>How does Forktail compare to GitKraken, Fork, Sourcetree, or GitHub Desktop?</summary>
               <p>
                 Forktail is 100% free and open source (GPL-3.0) with no account, subscription, or
                 telemetry. It works with GitHub, GitLab, Bitbucket, and self-hosted Git remotes
                 while adding reusable Workflows, line-level staging, a built-in A/B conflict
                 resolver, and GitHub Actions &amp; GitLab pipelines. See the <a href="./compare/">full comparison</a>.
               </p>
-            </div>
-            <div class="faq-item">
-              <h3>Why is Forktail free and open source?</h3>
+            </details>
+            <details class="faq-item"><summary>Why is Forktail free and open source?</summary>
               <p>
                 Forktail is licensed under <a href="https://github.com/di-huynh-dev/forktail/blob/main/LICENSE" rel="noopener">GPL-3.0</a>.
                 You can inspect the full Rust and TypeScript source code, build it yourself, and
                 contribute improvements on GitHub.
               </p>
-            </div>
-            <div class="faq-item">
-              <h3>Does Forktail collect telemetry or require an account?</h3>
+            </details>
+            <details class="faq-item"><summary>Does Forktail collect telemetry or require an account?</summary>
               <p>
                 No. Forktail works completely locally with your existing <code>git</code> CLI and OS
                 credential store. Optional integrations (GitHub Actions via <code>gh</code>, GitLab
                 via <code>glab</code>, or AI providers) only run when you explicitly configure them.
               </p>
-            </div>
-            <div class="faq-item">
-              <h3>Why do macOS or Windows show a warning on first launch?</h3>
+            </details>
+            <details class="faq-item"><summary>Why do macOS or Windows show a warning on first launch?</summary>
               <p>
                 Official Apple Developer ID notarization and Windows Authenticode certificates carry
                 annual signing fees not yet configured for this open-source project. All releases
@@ -853,11 +851,10 @@
                 <a href="https://github.com/di-huynh-dev/forktail/actions/workflows/release.yml" rel="noopener">GitHub Actions</a>
                 directly from tagged source commits.
               </p>
-            </div>
-            <div class="faq-item">
-              <h3>How do updates work after installation?</h3>
+            </details>
+            <details class="faq-item"><summary>How do updates work after installation?</summary>
               <p>Automatic updates are disabled in source builds.</p>
-            </div>
+            </details>
           </div>
         </div>
       </section>
@@ -880,5 +877,12 @@
     </footer>
 
 <script type="module" src="./app.js"></script>
+  <dialog id="viewer" aria-label="Screenshot viewer">
+      <form method="dialog"><button type="button" id="zoom">Zoom in</button><button>Close ✕</button></form>
+      <div tabindex="0"><img alt="" /></div>
+    </dialog>
+    <script defer src="./assets/vendor/gsap.min.js"></script>
+    <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
+    <script defer src="./flight.js"></script>
   </body>
 </html>

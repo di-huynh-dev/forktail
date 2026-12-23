@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "scripts/site-motion/**"
       - "CHANGELOG.md"
       - "scripts/changelog.mjs"
       - "scripts/sync-website-release.mjs"
@@ -36,6 +37,11 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
           node scripts/sync-website-release.mjs --release-json "$RUNNER_TEMP/release.json" --base-url https://di-huynh-dev.github.io/forktail/
+
+      - name: Bundle pinned animation libraries
+        run: |
+          npm ci --prefix scripts/site-motion --ignore-scripts --no-audit
+          node scripts/site-motion/build.mjs
 
       - uses: actions/upload-pages-artifact@v5
         with:
