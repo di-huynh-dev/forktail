@@ -1,4 +1,3 @@
-import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { pipelineStatusKey } from "@/core/gitlab/gitlab";
 import { useI18n } from "@/core/i18n/i18n";
 import { formatRelativeTime } from "@/core/utils/relative-time";
@@ -9,16 +8,22 @@ export default function MergeRequestRows({
   id,
   label,
   entries,
+  detailed = false,
   onOpen,
 }: {
   id?: string;
   label: string;
   entries: InboxEntry[];
+  detailed?: boolean;
   onOpen: (entry: InboxEntry) => void;
 }) {
   const { t, locale } = useI18n();
-  const holds = ({ has_conflicts, unresolved, pipeline }: InboxRequest) => [
+  const holds = ({ draft, has_conflicts, merge_status, unresolved, pipeline }: InboxRequest) => [
+    ...(draft ? [{ text: t("mergeRequests.draft"), tone: undefined }] : []),
     ...(has_conflicts ? [{ text: t("mergeRequests.conflicts"), tone: "error" }] : []),
+    ...(detailed && !has_conflicts && merge_status === "can_be_merged"
+      ? [{ text: t("mergeRequests.noConflicts"), tone: undefined }]
+      : []),
     ...(unresolved ? [{ text: t("mergeRequests.unresolved", { count: unresolved }), tone: "warning" }] : []),
     ...(pipeline
       ? [
@@ -30,15 +35,21 @@ export default function MergeRequestRows({
       : []),
   ];
   return (
-    <ul id={id} className="merge-request-rows" aria-label={label}>
+    <ul id={id} className={`merge-request-rows${detailed ? " is-detailed" : ""}`} aria-label={label}>
       {entries.map((entry) => {
-        const { request } = entry;
+        const { project, request } = entry;
         return (
-          <li key={request.iid}>
-            <button type="button" title={t("pipelines.openInGitlab")} onClick={() => onOpen(entry)}>
-              <span className="merge-request-number">!{request.iid}</span>
+          <li key={`${project.path} ${request.iid}`}>
+            <button
+              type="button"
+              title={t("mergeRequests.review")}
+              data-request={`${project.path} ${request.iid}`}
+              onClick={() => onOpen(entry)}
+            >
+              <span className="merge-request-number">
+                {detailed ? `${project.name} !${request.iid}` : `!${request.iid}`}
+              </span>
               <span className="merge-request-title">{request.title}</span>
-              <Icon name="square-arrow-out-up-right" size={12} />
             </button>
             <span className="merge-request-branches" title={`${request.source_branch} → ${request.target_branch}`}>
               <span>{request.source_branch}</span> → <span>{request.target_branch}</span>

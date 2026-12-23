@@ -1,0 +1,211 @@
+import { useEffect, useRef, useState } from "react";
+import Skeleton from "@/core/components/feedback/Skeleton";
+import { showToast } from "@/core/components/feedback/Toasts";
+import { Icon } from "@/core/components/icon/WorkspaceControls";
+import type { ProjectProfile } from "@/core/environments/project-profiles";
+import { useI18n } from "@/core/i18n/i18n";
+import type { EditorPreferences } from "@/core/preferences/editor-preferences";
+import { formatRelativeTime } from "@/core/utils/relative-time";
+import { useMergeRequestActions } from "../hooks/use-merge-request-actions";
+import { useMergeRequestDetail } from "../hooks/use-merge-request-detail";
+import type { InboxProject, LineFocus, MergeRequest } from "../types/merge-requests.types";
+import { mergeBlock } from "../utils/merge";
+import MergeRequestChanges from "./MergeRequestChanges";
+import MergeRequestMergeDialog from "./MergeRequestMergeDialog";
+import MergeRequestOverview from "./MergeRequestOverview";
+import "./MergeRequestReview.css";
+
+export default function MergeRequestReview({
+  titleId,
+  project,
+  iid,
+  profile,
+  preferences,
+  onBack,
+  onOpenUrl,
+  onMerged,
+  onClose,
+}: {
+  titleId: string;
+  project: InboxProject;
+  iid: number;
+  profile: ProjectProfile | null;
+  preferences: EditorPreferences;
+  onBack: () => void;
+  onOpenUrl: (url: string) => void;
+  onMerged: (request: MergeRequest) => void;
+  onClose: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const { target, username, name } = project;
+  const { detail, error, refresh } = useMergeRequestDetail(target, iid);
+  const { comment, approve, merge, ...actions } = useMergeRequestActions(target, iid, refresh);
+  const [view, setView] = useState<"overview" | "changes">("overview");
+  const [focus, setFocus] = useState<LineFocus | null>(null);
+  const [version, setVersion] = useState<MergeRequest | null>(null);
+  const [merging, setMerging] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  const request = detail?.request ?? null;
+  useEffect(() => {
+    if (request) setVersion((current) => (current?.sha && current.diff_refs ? current : request));
+  }, [request]);
+  const outdated = !!request && !!version && request.sha !== version.sha;
+  const reviewed = version ?? request;
+  const block = request && mergeBlock(request, outdated);
+  const approvals = detail?.approvals;
+  const approved =
+    approvals?.user_has_approved ?? !!approvals?.approved_by.some(({ user }) => user.username === username);
+  const canApprove = request?.state === "opened" && !!approvals && (approved || approvals.user_can_approve !== false);
+
+  async function toggleApproval() {
+    if (approving || !reviewed?.sha || outdated) return;
+    setApproving(true);
+    const failure = await approve(approved ? null : reviewed.sha);
+    setApproving(false);
+    if (failure) showToast({ text: failure, title: t("mergeRequests.approveFailed"), error: true });
+    else showToast({ text: t(approved ? "mergeRequests.unapproved" : "mergeRequests.approved", { iid }) });
+  }
+  const author = request?.author?.name ?? request?.author?.username;
+  return (
+    <>
+      <header className="dialog-header merge-request-header">
+        <button
+          ref={back}
+          type="button"
+          className="icon-button"
+          aria-label={t("mergeRequests.back")}
+          title={t("mergeRequests.back")}
+          onClick={onBack}
+        >
+          <Icon name="arrow-left" />
+        </button>
+        <div>
+          <h2 id={titleId}>
+            !{iid} {request?.title}
+          </h2>
+          <p>
+            {name}
+            {request && (
+              <>
+                {" · "}
+                <code>{request.source_branch}</code> → <code>{request.target_branch}</code>
+                {author && ` · ${author}`}
+                {request.created_at && ` · ${formatRelativeTime(Date.parse(request.created_at), locale)}`}
+              </>
+            )}
+          </p>
+        </div>
+        {request && (
+          <div className="dialog-segments" role="group" aria-label={t("mergeRequests.view")}>
+            {(["overview", "changes"] as const).map((item) => (
+              <button key={item} type="button" aria-pressed={item === view} onClick={() => setView(item)}>
+                {t(`mergeRequests.view.${item}`)}
+                {item === "changes" && request.changes_count && ` ${request.changes_count}`}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+      {error && (
+        <div className="merge-request-failed" role="alert">
+          <span>{t(`gitlab.error.${error.code}`)}</span>
+          <button type="button" onClick={() => void refresh()}>
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
+      {outdated && (
+        <div className="merge-request-failed" role="status">
+          <span>{t("mergeRequests.newVersion")}</span>
+          <button type="button" onClick={() => setVersion(request)}>
+            {t("mergeRequests.showNewVersion")}
+          </button>
+        </div>
+      )}
+      <div className="merge-request-body" data-view={view}>
+        {!detail && !error && <Skeleton rows={8} label={t("common.loading")} />}
+        {detail && view === "overview" && (
+          <MergeRequestOverview
+            detail={detail}
+            draftKey={`general:${target.path}!${iid}`}
+            actions={actions}
+            onComment={(body) => comment(body, null)}
+            onShowFile={(next) => {
+              setFocus(next);
+              setView("changes");
+            }}
+          />
+        )}
+        {detail &&
+          view === "changes" &&
+          (reviewed?.diff_refs ? (
+            <MergeRequestChanges
+              target={target}
+              iid={iid}
+              refs={reviewed.diff_refs}
+              discussions={detail.discussions}
+              preferences={preferences}
+              focus={focus}
+              actions={actions}
+              onFocus={setFocus}
+              onComment={comment}
+            />
+          ) : (
+            <p className="merge-request-empty">{t("mergeRequests.noFiles")}</p>
+          ))}
+      </div>
+      <footer>
+        <p className="merge-request-block" id={`${titleId}-block`} role="status">
+          {block && t(block)}
+        </p>
+        {request && (
+          <button type="button" onClick={() => onOpenUrl(request.web_url)}>
+            <Icon name="square-arrow-out-up-right" size={14} />
+            {t("pipelines.openInGitlab")}
+          </button>
+        )}
+        <button type="button" onClick={onClose}>
+          {t("common.close")}
+        </button>
+        {canApprove && (
+          <button
+            type="button"
+            aria-disabled={approving || outdated}
+            title={outdated ? t("mergeRequests.block.outdated") : undefined}
+            onClick={() => void toggleApproval()}
+          >
+            {!approved && <Icon name="check" size={14} />}
+            {t(approved ? "mergeRequests.unapprove" : "mergeRequests.approve")}
+          </button>
+        )}
+        {request?.state === "opened" && (
+          <button
+            type="button"
+            className="primary"
+            aria-disabled={!!block}
+            aria-describedby={block ? `${titleId}-block` : undefined}
+            onClick={() => !block && setMerging(true)}
+          >
+            <Icon name="git-merge" size={14} />
+            {t("mergeRequests.mergeEllipsis")}
+          </button>
+        )}
+      </footer>
+      {merging && detail && (
+        <MergeRequestMergeDialog
+          project={project.project}
+          detail={detail}
+          profile={profile}
+          onMerge={async (removeSource) => {
+            const failure = await merge(reviewed?.sha ?? "", removeSource);
+            if (!failure) onMerged(detail.request);
+            return failure;
+          }}
+          onClose={() => setMerging(false)}
+        />
+      )}
+    </>
+  );
+}

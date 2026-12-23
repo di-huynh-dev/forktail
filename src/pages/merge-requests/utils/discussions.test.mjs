@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parsePatch } from "../../../core/diff/diff.ts";
-import { commentsByFile, isOpen, lineKeys, placeDiscussions, visibleDiscussions } from "./discussions.ts";
+import { commentsByFile, isOpen, lineKeys, linePosition, placeDiscussions, visibleDiscussions } from "./discussions.ts";
 
 const head = "a".repeat(40);
 const note = (id, values = {}) => ({
@@ -98,4 +98,14 @@ test("the file list counts the discussions of each file", () => {
       ["gone.ts", 1],
     ],
   );
+});
+
+test("a new comment names both sides of an unchanged line and one side of a changed line", () => {
+  const refs = { base_sha: "b", start_sha: "s", head_sha: "h" };
+  const renamed = { path: "a.ts", originalPath: "old.ts" };
+  const [same, removed, added] = hunks[0].lines.map((line) => linePosition(line, refs, renamed));
+  assert.deepEqual(same, { ...refs, old_path: "old.ts", new_path: "a.ts", old_line: 1, new_line: 1 });
+  assert.deepEqual([removed.old_line, removed.new_line], [2, null]);
+  assert.deepEqual([added.old_line, added.new_line], [null, 2]);
+  assert.equal(linePosition(added, refs, file).old_path, "a.ts");
 });

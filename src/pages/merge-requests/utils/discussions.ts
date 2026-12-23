@@ -1,5 +1,5 @@
 import type { DiffHunk, DiffLine } from "@/core/diff/diff";
-import type { Discussion, NotePosition } from "../types/merge-requests.types";
+import type { DiffRefs, Discussion, NewPosition, NotePosition } from "../types/merge-requests.types";
 
 export function visibleDiscussions(discussions: Discussion[]): Discussion[] {
   return discussions
@@ -18,7 +18,21 @@ export function lineKeys(line: DiffLine): string[] {
   return line.oldLine === null ? [] : [`old:${line.oldLine}`];
 }
 
-function keyOf(position: NotePosition): string | null {
+export const linePosition = (
+  { oldLine, newLine }: DiffLine,
+  { base_sha, start_sha, head_sha }: DiffRefs,
+  file: { path: string; originalPath: string | null },
+): NewPosition => ({
+  base_sha,
+  start_sha,
+  head_sha,
+  old_path: file.originalPath ?? file.path,
+  new_path: file.path,
+  old_line: oldLine,
+  new_line: newLine,
+});
+
+export function keyOf(position: NotePosition): string | null {
   if (position.position_type !== "text") return null;
   if (position.new_line !== null) return `new:${position.new_line}`;
   return position.old_line === null ? null : `old:${position.old_line}`;

@@ -77,5 +77,5 @@ test("each request shows its number, author, branches and what holds it back", a
     assert.ok(html.includes(text), text);
   for (const text of ["Conflicts", "2 unresolved", "Pipeline: Failed", "1 unresolved"])
     assert.ok(html.includes(text), text);
-  assert.match(html, /title="Open in GitLab"/);
+  assert.match(html, /title="Review this merge request"/);
 });

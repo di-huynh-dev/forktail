@@ -1,5 +1,5 @@
 import { useI18n } from "@/core/i18n/i18n";
-import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import gitApi from "@/core/services/git.api";
 import repositoriesApi from "@/pages/repositories/services/api";
 import { isTauri } from "@/libs/tauri/tauri-core";
@@ -31,6 +31,13 @@ import { GroupPanel } from "@/pages/repositories/components/RepoGroupViews";
 import { GroupDialog } from "@/pages/repositories/components/RepoGroupDialog";
 import type { GroupDialogState } from "@/pages/repositories/types/repositories.types";
 import EnvironmentBoard from "@/pages/environments/components/EnvironmentBoard";
+import MergeRequestDialog from "@/pages/merge-requests/components/MergeRequestDialog";
+import { useMergeRequestInbox } from "@/pages/merge-requests/hooks/use-merge-request-inbox";
+import type { SelectedRequest } from "@/pages/merge-requests/types/merge-requests.types";
+import { inboxEntries, waitingFor } from "@/pages/merge-requests/utils/inbox";
+import { loadProjectProfiles } from "@/core/environments/project-profiles";
+import { safeGitLabUrl } from "@/core/gitlab/gitlab";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { nameOf } from "@/pages/repositories/utils/repo-names";
 import {
   activeGroup,
@@ -164,6 +171,7 @@ function App() {
   const [groupDialog, setGroupDialog] = useState<GroupDialogState | null>(null);
   const [groupViewOpen, setGroupViewOpen] = useState(false);
   const [environmentsOpen, setEnvironmentsOpen] = useState(false);
+  const [mergeRequestsOpen, setMergeRequestsOpen] = useState<{ selected: SelectedRequest | null } | null>(null);
   const terminalCounts = useRef(new Map<string, number>());
   const reportTerminals = useCallback((path: string, count: number) => {
     if (count) terminalCounts.current.set(path, count);
@@ -626,6 +634,15 @@ function App() {
   );
   const reportFailure = (cause: unknown) =>
     showToast({ text: message(String(cause).replace(/^Error: /, "")), error: true });
+  const inbox = useMergeRequestInbox({
+    repositories: sections.flatMap(({ repositories }) => repositories),
+    open: onWorkspace || environmentsOpen || !!mergeRequestsOpen,
+  });
+  const profiles = useMemo(() => loadProjectProfiles(), [environmentsOpen, locatedCount, !!mergeRequestsOpen]);
+  const openMergeRequest = (path: string, iid: number) => {
+    setEnvironmentsOpen(false);
+    setMergeRequestsOpen({ selected: { path, iid } });
+  };
   const paletteCommands: Command[] = [
     ...workspaceCommands({
       t,
@@ -755,6 +772,13 @@ function App() {
       disabledReason: t("environments.noRepositories"),
       run: () => setEnvironmentsOpen(true),
     },
+    {
+      id: "merge-requests",
+      label: t("mergeRequests.title"),
+      group: t("groups.title"),
+      icon: "git-pull-request",
+      run: () => setMergeRequestsOpen({ selected: null }),
+    },
     ...groups.groups
       .filter((group) => group.id !== groups.activeId)
       .map((group) => ({
@@ -860,7 +884,7 @@ function App() {
         ]
       : []),
     ...paletteCommands.filter((command) =>
-      /^(workspace|zoom-|theme$|switch:|group-new|group-edit|group:|environments$|app-update$|diagnostics-)/.test(
+      /^(workspace|zoom-|theme$|switch:|group-new|group-edit|group:|environments$|merge-requests$|app-update$|diagnostics-)/.test(
         command.id,
       ),
     ),
@@ -905,6 +929,14 @@ function App() {
         tabStatus={tabStatus}
         home={home}
         onWorkspace={toggleWorkspace}
+        mergeRequests={
+          inbox.connected
+            ? {
+                waiting: inboxEntries(inbox.projects ?? [], "waiting", profiles).length,
+                onOpen: () => setMergeRequestsOpen({ selected: null }),
+              }
+            : null
+        }
         busyPaths={busyPaths}
         closeTab={closeTab}
         fetchRepositories={fetchRepositories}
@@ -953,6 +985,8 @@ function App() {
             profilesRevision={`${environmentsOpen} ${locatedCount}`}
             editors={editors}
             request={workspaceRequest}
+            inbox={inbox}
+            onOpenRequest={openMergeRequest}
             isBusy={(path) => operations.current.has(path)}
             onRequestHandled={clearWorkspaceRequest}
             onOperation={reportOperation}
@@ -1076,6 +1110,36 @@ function App() {
             onOperation={reportOperation}
             onRefreshPath={refreshRepository}
             onClose={() => setEnvironmentsOpen(false)}
+            waiting={waitingFor(inbox.projects ?? [], profiles)}
+            onOpenRequest={openMergeRequest}
+          />
+        )}
+        {mergeRequestsOpen && (
+          <MergeRequestDialog
+            inbox={inbox}
+            profiles={profiles}
+            preferences={editorPreferences}
+            initial={mergeRequestsOpen.selected}
+            onOpenUrl={(project, url) => {
+              const safe = safeGitLabUrl(url, project.target.instance);
+              if (safe) void openUrl(safe).catch(reportFailure);
+              else showToast({ text: t("pipelines.linkUnavailable"), error: true });
+            }}
+            onSettings={() => {
+              setMergeRequestsOpen(null);
+              openSettings("gitlab");
+            }}
+            onMerged={(project, request) => {
+              const local = session.tabs.some((tab) => tab.repository.path === project.path);
+              showToast({
+                text: t("mergeRequests.merged", { iid: request.iid, target: request.target_branch }),
+                action: local
+                  ? { label: t("mergeRequests.fetch"), run: () => void fetchRepositories([project.path]) }
+                  : undefined,
+              });
+              void inbox.refresh();
+            }}
+            onClose={() => setMergeRequestsOpen(null)}
           />
         )}
         {home === "start" && !session.tabs.length && !restoring && !recent.length && openMode === "open" && (

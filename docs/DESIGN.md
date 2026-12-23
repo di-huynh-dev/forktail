@@ -154,6 +154,14 @@ Reference: `BranchDialog.tsx` (Checkout / Create / Rename / Tag / Reset).
 - **Footer**: bar with top divider; optional keyboard hint on the left (`.dialog-hint`, `<kbd>`), Cancel then the primary action on the right. **The primary button names the action only** (`Checkout`, `Create branch`, `Merge`), never a generic "OK"/"Confirm" and never the target: the target lives in the header or the fields.
 - **Danger**: when the chosen option loses data, the primary becomes red (`.dialog-danger`) with an explicit label (`Reset hard`) and a `.is-danger` note says what is lost and that it can't be undone.
 
+### Merge request page (`src/pages/merge-requests`)
+- One large `.git-dialog` with two levels: the inbox (Waiting for me | Mine | All) and one merge request (Overview | Changes). Back returns focus to the row it came from. The header button shows the number waiting and is hidden without a GitLab connection.
+- **Comments sit under their line** in both layouts. Every line has a `+` button, shown on hover or focus; the table is a single Tab stop and ↑↓ moves between lines. ⌘↵ sends. Unsent text is kept while the app is open, so Esc never loses it.
+- **Merging always goes through `MergeRequestMergeDialog`**: Cancel is focused, and the dialog names project, branches, commit count, open risks and what the target branch deploys. There is no one-click, batch or automatic merge. Deleting the source branch is off by default.
+- **Approve and merge act on the reviewed commit**: its SHA is sent along, so GitLab refuses when someone pushed in the meantime. The page then shows a notice and holds both actions until the new version was opened.
+- When a merge is not possible, the reason is readable in the footer, not only in a tooltip.
+- A write that GitLab did not confirm is never repeated automatically; the message says it may have arrived.
+
 ### Command palette (⌘P / Ctrl+P)
 - Every user-facing action should also be a palette command, registered in `RepositoryWorkspace.tsx` (or in `App.tsx` when it concerns the whole app, like the Workspace commands in `src/app/utils/workspace-commands.ts`) with `id`, `label`, `group`, `icon`, optional `shortcut`, `disabled`, `danger`.
 - Fuzzy matching with highlighted letters (`src/core/utils/fuzzy.ts`); results ordered by usage count (`forktail.commandUsage`), then base order. With an empty query the most used commands come first, then navigation (Go to) and branch commands; file actions such as Create file are never the preselected first row.
