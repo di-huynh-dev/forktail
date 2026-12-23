@@ -303,6 +303,30 @@ test("the sync tooltip uses the singular for a single commit", async () => {
   assert.match(render({ ahead: 2, behind: 1, published: 0 }), /title="2 commits to push · 1 commit to pull"/);
 });
 
+test("the status bar never presents a failed fetch as a recent one", async () => {
+  const { I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx");
+  const { WorkspaceStatusBar } = await server.ssrLoadModule("/src/app/components/WorkspaceStatusBar.tsx");
+  const render = (lastFetch) =>
+    renderToStaticMarkup(
+      createElement(
+        I18nProvider,
+        { initialLanguage: "en" },
+        createElement(WorkspaceStatusBar, {
+          branch: "dev",
+          repositoryPath: "/example/project",
+          appUpdate: { phase: "idle" },
+          lastFetch,
+          clock: 600_000,
+          updatedAt: null,
+          sync: { ahead: 0, behind: 0, published: 0 },
+        }),
+      ),
+    );
+  assert.match(render(null), /Never fetched/);
+  assert.match(render({ at: 300, failed: false }), /Fetched 5 minutes ago/);
+  assert.match(render({ at: 300, failed: true }), /Last fetch failed 5 minutes ago/);
+});
+
 test("commit and stash files use the global view, with a fallback to the first repository layout", async () => {
   const { FileViewProvider } = await server.ssrLoadModule("/src/core/preferences/FileViewPreferences.tsx");
   const { CommitDetailsContent } = await server.ssrLoadModule("/src/pages/history/components/CommitDetailsPanel.tsx");

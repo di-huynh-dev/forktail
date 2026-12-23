@@ -1,6 +1,6 @@
 import { type Dispatch, type RefObject, type SetStateAction, useEffect, useRef } from "react";
 import gitApi from "@/core/services/git.api";
-import type { History } from "@/core/types/git.types";
+import type { History, LastFetch } from "@/core/types/git.types";
 
 // One background fetch at a time across every open repository, so tabs never fetch in parallel.
 let backgroundFetchRunning = false;
@@ -28,7 +28,7 @@ export function useAutoFetch({
   operation: RefObject<boolean>;
   mutating: boolean;
   history: History | null;
-  lastFetch: number | null;
+  lastFetch: LastFetch | null;
   lastAttempt: RefObject<number>;
   repositoryPath: string;
   autoPrune: boolean;
@@ -43,7 +43,10 @@ export function useAutoFetch({
     if (!active || bare || !autoFetchMinutes || backgroundFetchRunning || operation.current || mutating) return;
     if (!history?.refs.some((reference) => reference.kind === "remote")) return;
     const interval = autoFetchMinutes * 60_000;
-    if ((lastFetch !== null && Date.now() - lastFetch * 1000 < interval) || Date.now() - lastAttempt.current < interval)
+    if (
+      (lastFetch !== null && Date.now() - lastFetch.at * 1000 < interval) ||
+      Date.now() - lastAttempt.current < interval
+    )
       return;
     backgroundFetchRunning = true;
     lastAttempt.current = Date.now();
@@ -67,7 +70,7 @@ export function useAutoFetch({
     window.addEventListener("focus", focus);
     return () => window.removeEventListener("focus", focus);
   }, []);
-  const fetchAge = lastFetch === null ? null : clock / 1000 - lastFetch;
+  const fetchAge = lastFetch === null || lastFetch.failed ? null : clock / 1000 - lastFetch.at;
   const fetchStale = fetchAge === null || fetchAge > staleFetchSeconds;
   return { fetchStale };
 }

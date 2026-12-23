@@ -92,6 +92,29 @@ export function deleteRepoGroup(state: RepoGroups, id: string): RepoGroups {
   };
 }
 
+export function removeRepoPath(state: RepoGroups, path: string): RepoGroups {
+  if (!isGrouped(state, path)) return state;
+  const groups = state.groups
+    .map(({ lastPath, ...group }) => ({
+      ...group,
+      paths: group.paths.filter((entry) => entry !== path),
+      ...(lastPath && lastPath !== path ? { lastPath } : {}),
+    }))
+    .filter(({ paths }) => paths.length > 0);
+  return { groups, activeId: groups.some(({ id }) => id === state.activeId) ? state.activeId : null };
+}
+
+export function replaceRepoPath(state: RepoGroups, from: string, to: string): RepoGroups {
+  return {
+    ...state,
+    groups: state.groups.map((group) => ({
+      ...group,
+      paths: [...new Set(group.paths.map((entry) => (entry === from ? to : entry)))],
+      ...(group.lastPath === from ? { lastPath: to } : {}),
+    })),
+  };
+}
+
 /** The tab to show after switching to a group: the last one used there, else its first open repository. */
 export function groupTargetPath(group: RepoGroup | null, state: RepoGroups, tabs: RepositoryTab[]): string | null {
   const open = new Set(tabs.map((tab) => tab.repository.path));

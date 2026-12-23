@@ -15,6 +15,13 @@ const gitApi = {
   fetch: (args: { path: string; remote: string | null; prune?: boolean }): Promise<{ message: string }> =>
     invoke("repository_fetch", args),
   pullInfo: (args: { path: string }): Promise<PullInfo> => invoke("repository_pull_info", args),
+  fastForward: (args: {
+    path: string;
+    branch: string;
+    source: string;
+    head: string;
+    upstream: string;
+  }): Promise<void> => invoke("repository_fast_forward", args),
   pull: (args: {
     path: string;
     branch: string;

@@ -1,7 +1,7 @@
 import { invoke } from "@/libs/tauri/tauri-core";
 import type { GitLabTarget } from "@/core/gitlab/gitlab";
 import type { Worktree } from "@/core/git/worktrees";
-import type { PullInfo, StashAction } from "@/core/types/git.types";
+import type { LastFetch, PullInfo, StashAction } from "@/core/types/git.types";
 import type {
   BranchKey,
   BranchLoss,
@@ -47,7 +47,7 @@ const branchesApi = {
     invoke("repository_set_upstream", args),
   syncStatus: (args: { path: string }): Promise<{ ahead: number; behind: number; published: number } | null> =>
     invoke("repository_sync_status", args),
-  lastFetch: (args: { path: string }): Promise<number | null> => invoke("repository_last_fetch", args),
+  lastFetch: (args: { path: string }): Promise<LastFetch | null> => invoke("repository_last_fetch", args),
   configurePullUpstream: (args: {
     path: string;
     branch: string;

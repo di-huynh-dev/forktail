@@ -946,7 +946,30 @@ async fn repository_pull(
 }
 
 #[tauri::command]
-async fn repository_last_fetch(path: String) -> Result<Option<u64>, String> {
+async fn repository_fast_forward(
+    journal: tauri::State<'_, undo::Journal>,
+    path: String,
+    branch: String,
+    source: String,
+    head: String,
+    upstream: String,
+) -> Result<(), String> {
+    let journal = journal.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = std::path::Path::new(&path);
+        journal.record(
+            path,
+            undo::Action::new("pull", source, undo::Move::Keep).detail("ff-only"),
+            || pull::fast_forward(path, &branch, &head, &upstream),
+            |_| undo::Outcome::Done,
+        )
+    })
+    .await
+    .map_err(|error| app_error!("pull.error.completeFailed", error = error))?
+}
+
+#[tauri::command]
+async fn repository_last_fetch(path: String) -> Result<Option<pull::LastFetch>, String> {
     tauri::async_runtime::spawn_blocking(move || pull::last_fetch(std::path::Path::new(&path)))
         .await
         .map_err(|error| app_error!("fetch.error.completeFailed", error = error))?
@@ -2125,6 +2148,7 @@ pub fn run() {
             external::open_with_default_app,
             external::open_in_external_editor,
             external::open_in_external_terminal,
+            external::installed_editors,
             repository_activity,
             diagnostics_info,
             diagnostics_set_extended,
@@ -2209,6 +2233,7 @@ pub fn run() {
             repository_pull_info,
             repository_configure_pull_upstream,
             repository_pull,
+            repository_fast_forward,
             repository_last_fetch,
             repository_fetch,
             repository_push_info,

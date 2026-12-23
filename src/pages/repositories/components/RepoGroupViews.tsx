@@ -11,14 +11,14 @@ import { activeGroup, isGrouped, type RepoGroup, type RepoGroups } from "../util
 import type { RepositoryTab } from "../utils/repository-session";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./RepoGroupViews.css";
-import type { GroupStatus } from "../types/repositories.types";
+import type { RepositoryStatus } from "@/core/types/git.types";
 import { nameOf } from "../utils/repo-names";
 
 const ctrl = (index: number) => `${modifierKey === "⌘" ? "⌃" : "Ctrl+"}${index + 1}`;
 
 /** Reads branch, ahead/behind and local changes of many repositories in one call; reloads when `revision` changes. */
 export function useGroupStatus(paths: string[], revision: number, enabled = true) {
-  const [statuses, setStatuses] = useState<Map<string, GroupStatus>>(new Map());
+  const [statuses, setStatuses] = useState<Map<string, RepositoryStatus>>(new Map());
   const key = paths.join("\n");
   useEffect(() => {
     if (!enabled || !key) return;
@@ -38,8 +38,8 @@ export function useGroupStatus(paths: string[], revision: number, enabled = true
   return statuses;
 }
 
-function groupSummary(group: RepoGroup, statuses: Map<string, GroupStatus>) {
-  const known = group.paths.map((path) => statuses.get(path)).filter((status): status is GroupStatus => !!status);
+function groupSummary(group: RepoGroup, statuses: Map<string, RepositoryStatus>) {
+  const known = group.paths.map((path) => statuses.get(path)).filter((status): status is RepositoryStatus => !!status);
   return {
     dirty: known.filter((status) => status.changes > 0).length,
     behind: known.reduce((sum, status) => sum + status.behind, 0),

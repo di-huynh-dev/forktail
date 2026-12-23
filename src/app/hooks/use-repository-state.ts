@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { History } from "@/core/types/git.types";
+import type { History, LastFetch } from "@/core/types/git.types";
 import { useGitPreferences } from "@/core/preferences/git-preferences";
 import branchesApi from "@/pages/branches/services/api";
 import type { RemoteInfo } from "@/pages/branches/types/branches.types";
@@ -21,7 +21,7 @@ export function useRepositoryState({
   const { autoFetchMinutes, autoPrune } = useGitPreferences();
   // The last background fetch that failed, shown on the fetch time in the status bar until a fetch succeeds.
   const [backgroundFetchError, setBackgroundFetchError] = useState<string | null>(null);
-  const [lastFetch, setLastFetch] = useState<number | null>(null);
+  const [lastFetch, setLastFetch] = useState<LastFetch | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const lastAttempt = useRef(0);
   useEffect(() => {

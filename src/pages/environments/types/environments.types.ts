@@ -1,3 +1,5 @@
+import type { LastFetch } from "@/core/types/git.types";
+
 export type Comparison = "pendingStaging" | "pendingProduction" | "missingInDevelopment";
 export type EnvironmentStatus = Record<Comparison, number | null> & {
   remote: string;
@@ -6,7 +8,7 @@ export type EnvironmentStatus = Record<Comparison, number | null> & {
   staging: string | null;
   production: string | null;
   productionChoices: string[];
-  lastFetch: number | null;
+  lastFetch: LastFetch | null;
 };
 export type EnvironmentCommit = { id: string; subject: string; author: string; timestamp: number };
 export type EnvironmentRepository = { path: string; name: string };

@@ -68,6 +68,9 @@ fn extra_dirs() -> Vec<PathBuf> {
     }
     if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
         dirs.push(home.join(".local/bin"));
+        for app in ["Visual Studio Code", "Cursor"] {
+            dirs.push(home.join(format!("Applications/{app}.app/Contents/Resources/app/bin")));
+        }
     }
     dirs
 }
@@ -112,6 +115,14 @@ fn find_program(name: &str) -> Option<PathBuf> {
         .to_owned();
     let candidate = PathBuf::from(line);
     (candidate.is_absolute() && candidate.is_file()).then_some(candidate)
+}
+
+fn installed(names: &[&str]) -> Vec<String> {
+    names
+        .iter()
+        .filter(|name| find_program(name).is_some())
+        .map(|name| (*name).to_owned())
+        .collect()
 }
 
 /// A setting is a program followed by optional arguments, split on spaces. A value that
@@ -269,6 +280,13 @@ pub fn open_in_external_editor(
 }
 
 #[tauri::command]
+pub async fn installed_editors() -> Vec<String> {
+    tauri::async_runtime::spawn_blocking(|| installed(&["code", "cursor"]))
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
 pub fn open_in_external_terminal(repository: String, terminal: String) -> Result<(), String> {
     let directory = PathBuf::from(&repository);
     if !directory.is_dir() {
@@ -286,6 +304,18 @@ mod tests {
         let root = std::env::temp_dir();
         assert!(repository_files(root.to_str().unwrap(), &["../escape".into()]).is_err());
         assert!(repository_files(root.to_str().unwrap(), &[]).is_err());
+    }
+
+    #[test]
+    fn names_only_the_editors_found_on_this_computer() {
+        let folder = std::env::temp_dir().join(format!("forktail-editors-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let editor = folder.join("editor");
+        std::fs::write(&editor, "").unwrap();
+        let (found, missing) = (editor.to_string_lossy().into_owned(), folder.join("other").to_string_lossy().into_owned());
+        let names = installed(&[&missing, &found]);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(names, [found]);
     }
 
     #[test]

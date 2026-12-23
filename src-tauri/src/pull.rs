@@ -1,5 +1,5 @@
 use crate::{
-    repository::{git, git_command, inspect_repository},
+    repository::{common_dir, git, git_command, inspect_repository},
     worktree::read_worktree_changes,
 };
 use serde::Serialize;
@@ -404,23 +404,84 @@ pub fn pull_branch(
     ))
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct LastFetch {
+    pub at: u64,
+    pub failed: bool,
+}
+
+fn fetch_attempt(git_dir: &Path) -> Option<LastFetch> {
+    let metadata = std::fs::metadata(git_dir.join("FETCH_HEAD")).ok()?;
+    let at = metadata.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(LastFetch {
+        at: at.as_secs(),
+        failed: metadata.len() == 0,
+    })
+}
+
+pub(crate) fn fetch_time(git_dir: &Path) -> Option<LastFetch> {
+    let common = common_dir(git_dir);
+    let linked = std::fs::read_dir(common.join("worktrees")).into_iter().flatten();
+    linked
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .chain([common])
+        .filter_map(|folder| fetch_attempt(&folder))
+        .max_by_key(|fetch| (fetch.at, !fetch.failed))
+}
+
 /// Fetches one remote, or every configured remote when `remote` is `None`.
 /// Only remote-tracking refs and FETCH_HEAD change: branches, index and files stay untouched.
 /// When the remotes were last fetched, in seconds since the Unix epoch, from FETCH_HEAD's
 /// modification time; `None` when this repository was never fetched.
-pub fn last_fetch(path: &Path) -> Result<Option<u64>, String> {
+pub fn last_fetch(path: &Path) -> Result<Option<LastFetch>, String> {
+    Ok(fetch_time(Path::new(&inspect_repository(path)?.git_dir)))
+}
+
+pub fn fast_forward(path: &Path, branch: &str, head: &str, upstream: &str) -> Result<(), String> {
     let repository = inspect_repository(path)?;
-    let root = Path::new(&repository.path);
-    let output = git(root, &["rev-parse", "--path-format=absolute", "--git-path", "FETCH_HEAD"])?;
-    if !output.status.success() {
-        return Ok(None);
+    if repository.bare {
+        return Err(app_error!("pull.error.bareRepository"));
     }
-    let file = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-    Ok(std::fs::metadata(file)
-        .and_then(|metadata| metadata.modified())
-        .ok()
-        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|age| age.as_secs()))
+    let root = Path::new(&repository.path);
+    ensure_idle(root)?;
+    let tracking = git(root, &["rev-parse", "--verify", "--quiet", "@{upstream}^{commit}"])?;
+    if repository.branch.as_deref() != Some(branch)
+        || repository.head.as_deref() != Some(head)
+        || !tracking.status.success()
+        || String::from_utf8_lossy(&tracking.stdout).trim() != upstream
+    {
+        return Err(app_error!("pull.error.branchOrUpstreamChanged"));
+    }
+    if !git(root, &["merge-base", "--is-ancestor", head, upstream])?.status.success() {
+        return Err(app_error!("pull.error.notFastForward", branch = branch));
+    }
+    if !read(root, &["status", "--porcelain", "--untracked-files=no"])?.is_empty() {
+        return Err(app_error!("pull.error.uncommittedChanges"));
+    }
+    let files = ["status", "--porcelain", "--untracked-files=all"];
+    let before = read(root, &files)?;
+    let mut command = git_command(root);
+    command.args([
+        "merge",
+        "--ff-only",
+        "--no-autostash",
+        "--no-edit",
+        "--no-overwrite-ignore",
+        upstream,
+    ]);
+    prepare_network_command(root, &mut command)?;
+    let output = crate::credentials::output(root, &mut command)
+        .map_err(|e| app_error!("pull.error.runFailed", error = e))?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let detail = stderr.trim();
+    if read(root, &files).is_ok_and(|after| after != before) {
+        return Err(app_error!("pull.error.fastForwardInterrupted", branch = branch, detail = detail));
+    }
+    Err(app_error!("pull.error.fastForwardFailed", branch = branch, detail = detail))
 }
 
 /// Fetches one remote, or each remote in turn so that one unreachable remote does not keep the
@@ -451,6 +512,9 @@ pub fn fetch_remotes(path: &Path, remote: Option<&str>, prune: bool) -> Result<P
         if let Err(detail) = fetch_one(root, name, if prune { &["--prune"] } else { &[] }, None) {
             failures.push(((*name).clone(), detail));
         }
+    }
+    if !failures.is_empty() {
+        let _ = std::fs::write(Path::new(&repository.git_dir).join("FETCH_HEAD"), "");
     }
     match failures.as_slice() {
         [] => Ok(PullResult {
@@ -929,7 +993,7 @@ mod tests {
         assert_eq!(last_fetch(&f.local).unwrap(), None);
         let result = fetch_remotes(&f.local, Some("origin"), false).unwrap();
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
-        assert!(last_fetch(&f.local).unwrap().is_some_and(|when| now.abs_diff(when) < 60));
+        assert!(last_fetch(&f.local).unwrap().is_some_and(|fetch| !fetch.failed && now.abs_diff(fetch.at) < 60));
         assert_eq!(result.message, app_error!("fetch.completedFromRemote", remote = "origin"));
         assert_eq!(f.run(&["rev-parse", "origin/main"]), remote_head);
         assert!(
@@ -961,6 +1025,159 @@ mod tests {
                 .unwrap_err()
                 .contains("fetch.error.noRemotes")
         );
+    }
+
+    #[test]
+    fn a_failed_fetch_says_so_instead_of_looking_fresh() {
+        let f = Fixture::new();
+        fetch_remotes(&f.local, None, false).unwrap();
+        assert!(!last_fetch(&f.local).unwrap().unwrap().failed);
+        f.run(&["remote", "set-url", "origin", f.root.join("moved").to_str().unwrap()]);
+        assert!(fetch_remotes(&f.local, None, false).is_err());
+        assert!(last_fetch(&f.local).unwrap().unwrap().failed);
+    }
+
+    fn heads(f: &Fixture) -> (String, String) {
+        (f.run(&["rev-parse", "HEAD"]), f.run(&["rev-parse", "@{upstream}"]))
+    }
+
+    #[test]
+    fn fast_forward_moves_to_the_commit_that_was_shown_and_no_further() {
+        let f = Fixture::new();
+        f.commit_at(&f.source, "one.txt", "1", "One");
+        let shown = f.commit_at(&f.source, "two.txt", "2", "Two");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        f.commit_at(&f.source, "three.txt", "3", "Three");
+        fs::write(f.local.join("keep.txt"), "untracked").unwrap();
+        fast_forward(&f.local, "main", &head, &upstream).unwrap();
+        assert_eq!(f.run(&["rev-parse", "HEAD"]), shown);
+        assert!(!f.local.join("three.txt").exists());
+        assert_eq!(fs::read_to_string(f.local.join("keep.txt")).unwrap(), "untracked");
+        assert_eq!(f.run(&["stash", "list"]), "");
+    }
+
+    #[test]
+    fn fast_forward_refuses_a_repository_that_changed_since_it_was_shown() {
+        let f = Fixture::new();
+        f.commit_at(&f.source, "one.txt", "1", "One");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        f.commit_at(&f.source, "two.txt", "2", "Two");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let error = fast_forward(&f.local, "main", &head, &upstream).unwrap_err();
+        assert!(error.contains("pull.error.branchOrUpstreamChanged"), "{error}");
+        let (_, upstream) = heads(&f);
+        f.run(&["checkout", "-b", "other"]);
+        assert!(fast_forward(&f.local, "main", &head, &upstream).is_err());
+        f.run(&["checkout", "main"]);
+        assert_eq!(f.run(&["rev-parse", "HEAD"]), head);
+        f.commit_at(&f.local, "local.txt", "local", "Local");
+        let (local, upstream) = heads(&f);
+        assert!(fast_forward(&f.local, "main", &head, &upstream).is_err());
+        let error = fast_forward(&f.local, "main", &local, &upstream).unwrap_err();
+        assert!(error.contains("pull.error.notFastForward"), "{error}");
+        assert_eq!(f.run(&["rev-parse", "HEAD"]), local);
+    }
+
+    #[test]
+    fn fast_forward_leaves_uncommitted_work_alone() {
+        for staged in [false, true] {
+            let f = Fixture::new();
+            f.run(&["config", "merge.autostash", "true"]);
+            f.commit_at(&f.source, "one.txt", "1", "One");
+            fetch_remotes(&f.local, None, false).unwrap();
+            let (head, upstream) = heads(&f);
+            fs::write(f.local.join("file.txt"), "mine\n").unwrap();
+            if staged {
+                f.run(&["add", "file.txt"]);
+            }
+            let error = fast_forward(&f.local, "main", &head, &upstream).unwrap_err();
+            assert!(error.contains("pull.error.uncommittedChanges"), "{error}");
+            assert_eq!(f.run(&["rev-parse", "HEAD"]), head);
+            assert_eq!(fs::read_to_string(f.local.join("file.txt")).unwrap(), "mine\n");
+            assert_eq!(f.run(&["stash", "list"]), "");
+        }
+    }
+
+    #[test]
+    fn fast_forward_stops_when_an_untracked_file_is_in_the_way() {
+        let f = Fixture::new();
+        f.commit_at(&f.source, "one.txt", "remote", "One");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        fs::write(f.local.join("one.txt"), "mine").unwrap();
+        let error = fast_forward(&f.local, "main", &head, &upstream).unwrap_err();
+        assert!(error.contains("one.txt"), "{error}");
+        assert_eq!(f.run(&["rev-parse", "HEAD"]), head);
+        assert_eq!(fs::read_to_string(f.local.join("one.txt")).unwrap(), "mine");
+    }
+
+    #[test]
+    fn fast_forward_never_replaces_an_ignored_file() {
+        let f = Fixture::new();
+        f.commit_at(&f.source, ".gitignore", ".env\n", "Ignore");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        fast_forward(&f.local, "main", &head, &upstream).unwrap();
+        fs::write(f.source.join(".env"), "SECRET=upstream\n").unwrap();
+        f.run_at(&f.source, &["add", "--force", "--", ".env"]);
+        f.run_at(&f.source, &["commit", "-m", "Add env"]);
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        fs::write(f.local.join(".env"), "SECRET=mine\n").unwrap();
+        let error = fast_forward(&f.local, "main", &head, &upstream).unwrap_err();
+        assert!(error.contains(".env"), "{error}");
+        assert_eq!(f.run(&["rev-parse", "HEAD"]), head);
+        assert_eq!(fs::read_to_string(f.local.join(".env")).unwrap(), "SECRET=mine\n");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fast_forward_says_when_git_stopped_halfway() {
+        let f = Fixture::new();
+        f.commit_at(&f.source, ".gitattributes", "*.bin filter=broken\n", "Attributes");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        fast_forward(&f.local, "main", &head, &upstream).unwrap();
+        fs::write(f.source.join("file.txt"), "changed\n").unwrap();
+        fs::write(f.source.join("a-new.txt"), "new\n").unwrap();
+        fs::write(f.source.join("m.bin"), "pointer\n").unwrap();
+        f.run_at(&f.source, &["add", "--all"]);
+        f.run_at(&f.source, &["commit", "-m", "Binary"]);
+        f.run(&["config", "filter.broken.smudge", "exit 2"]);
+        f.run(&["config", "filter.broken.required", "true"]);
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        let error = fast_forward(&f.local, "main", &head, &upstream).unwrap_err();
+        assert_eq!(f.run(&["rev-parse", "HEAD"]), head);
+        assert_ne!(f.run(&["status", "--porcelain"]), "");
+        assert!(error.contains("pull.error.fastForwardInterrupted"), "{error}");
+    }
+
+    #[test]
+    fn a_remote_that_failed_counts_whatever_its_order() {
+        let f = Fixture::new();
+        let source = f.run(&["remote", "get-url", "origin"]);
+        f.run(&["remote", "add", "zbackup", &source]);
+        f.run(&["remote", "set-url", "origin", f.root.join("moved").to_str().unwrap()]);
+        assert!(fetch_remotes(&f.local, None, false).is_err());
+        assert!(last_fetch(&f.local).unwrap().unwrap().failed);
+    }
+
+    #[test]
+    fn fast_forward_refuses_an_unfinished_operation() {
+        let f = Fixture::new();
+        f.run(&["checkout", "-b", "other"]);
+        f.commit_at(&f.local, "file.txt", "other\n", "Other");
+        f.run(&["checkout", "main"]);
+        f.commit_at(&f.source, "one.txt", "1", "One");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let (head, upstream) = heads(&f);
+        f.run(&["merge", "--no-commit", "--no-ff", "other"]);
+        let error = fast_forward(&f.local, "main", &head, &upstream).unwrap_err();
+        assert!(error.contains("pull.error.operationInProgress"), "{error}");
+        assert!(f.local.join(".git/MERGE_HEAD").exists());
     }
 
     #[test]

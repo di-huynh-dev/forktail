@@ -27,7 +27,9 @@ export function mergeProjects(known: InboxProject[], found: InboxProject[]): Inb
   const distinct = new Map<string, InboxProject>();
   for (const project of found) {
     const key = projectKey(project);
-    if (!distinct.has(key)) distinct.set(key, { ...project, requests: requests.get(key) ?? project.requests });
+    const clones = [...(distinct.get(key)?.clones ?? []), project.path];
+    const first = distinct.get(key) ?? { ...project, requests: requests.get(key) ?? project.requests };
+    distinct.set(key, { ...first, clones });
   }
   return [...distinct.values()];
 }

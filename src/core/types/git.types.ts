@@ -61,6 +61,27 @@ export type PullInfo = {
   upstreamRemote: string | null;
   upstreamBranch: string | null;
 };
+export type LastFetch = { at: number; failed: boolean };
+export type RepositoryStatus = {
+  path: string;
+  root: string | null;
+  commonDir: string | null;
+  bare: boolean;
+  branch: string | null;
+  head: string | null;
+  upstream: string | null;
+  upstreamHead: string | null;
+  upstreamGone: boolean;
+  ahead: number;
+  behind: number;
+  changes: number;
+  untracked: number;
+  conflicts: number;
+  operation: string | null;
+  lastFetch: LastFetch | null;
+  problem: "missing" | "notRepository" | "unreadable" | null;
+  error: string | null;
+};
 export type StashAction = "apply" | "pop" | "drop";
 export type WorktreeSource = { kind: "local" | "remote" | "tag" | "commit"; name: string };
 export const resetModeNames = ["soft", "mixed", "hard"] as const;

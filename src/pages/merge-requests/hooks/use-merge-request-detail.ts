@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { gitLabError, pollDelay, type GitLabError, type GitLabTarget } from "@/core/gitlab/gitlab";
 import mergeRequestsApi from "../services/api";
 import type { MergeRequestDetail } from "../types/merge-requests.types";
-import { usePolling } from "./use-polling";
+import { usePolling } from "@/core/utils/use-polling";
 
 export function useMergeRequestDetail(target: GitLabTarget, iid: number) {
   const [detail, setDetail] = useState<MergeRequestDetail | null>(null);

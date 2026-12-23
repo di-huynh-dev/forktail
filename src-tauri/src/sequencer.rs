@@ -84,33 +84,32 @@ fn state_path(root: &Path, name: &str) -> Result<std::path::PathBuf, String> {
         .into())
 }
 
-fn read_state(root: &Path) -> Result<CommitOperationState, String> {
-    let kind = if state_path(root, "rebase-merge")?.exists()
-        || state_path(root, "rebase-apply")?.exists()
-    {
-        Some("rebase")
-    } else if state_path(root, "REVERT_HEAD")?.exists() {
-        Some("revert")
-    } else if state_path(root, "CHERRY_PICK_HEAD")?.exists() {
-        Some("cherry-pick")
-    } else if state_path(root, "MERGE_HEAD")?.exists() {
-        Some("merge")
-    } else {
-        let todo = state_path(root, "sequencer/todo")?;
-        if todo.exists() {
-            let todo = fs::read_to_string(todo).map_err(|e| e.to_string())?;
-            match todo
-                .lines()
-                .find(|line| !line.is_empty() && !line.starts_with('#'))
-            {
-                Some(line) if line.starts_with("revert ") => Some("revert"),
-                Some(line) if line.starts_with("pick ") => Some("cherry-pick"),
-                _ => None,
-            }
-        } else {
-            None
+pub(crate) fn unfinished_operation(git_dir: &Path) -> Option<&'static str> {
+    if git_dir.join("rebase-merge").exists() || git_dir.join("rebase-apply").exists() {
+        return Some("rebase");
+    }
+    for (file, kind) in [
+        ("REVERT_HEAD", "revert"),
+        ("CHERRY_PICK_HEAD", "cherry-pick"),
+        ("MERGE_HEAD", "merge"),
+    ] {
+        if git_dir.join(file).exists() {
+            return Some(kind);
         }
-    };
+    }
+    let todo = fs::read_to_string(git_dir.join("sequencer/todo")).ok()?;
+    match todo
+        .lines()
+        .find(|line| !line.is_empty() && !line.starts_with('#'))
+    {
+        Some(line) if line.starts_with("revert ") => Some("revert"),
+        Some(line) if line.starts_with("pick ") => Some("cherry-pick"),
+        _ => None,
+    }
+}
+
+fn read_state(root: &Path) -> Result<CommitOperationState, String> {
+    let kind = unfinished_operation(Path::new(&inspect_repository(root)?.git_dir));
     let (source, target) = operation_names(root, kind);
     Ok(CommitOperationState {
         source,

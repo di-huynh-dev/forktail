@@ -57,6 +57,14 @@ test("a count is a button that names the repository, the amount and both branche
   assert.match(html, /Never fetched/);
 });
 
+test("a failed fetch is named as such in the last column", async () => {
+  const at = Math.floor(Date.now() / 1000) - 300;
+  const show = async (failed) =>
+    render({ rows: { [shop.path]: row({ status: status({ lastFetch: { at, failed } }) }) } });
+  assert.match(await show(false), /<td class="environment-fetched">5 minutes ago<\/td>/);
+  assert.match(await show(true), /<td class="environment-fetched">Failed 5 minutes ago<\/td>/);
+});
+
 test("branches that do not exist leave a dash with the reason, not a zero", async () => {
   const html = await render({
     rows: {

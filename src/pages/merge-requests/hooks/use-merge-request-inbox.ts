@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { gitLabError, gitLabTargetOf, pollDelay } from "@/core/gitlab/gitlab";
 import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
 import gitApi from "@/core/services/git.api";
+import { perHost } from "@/core/utils/per-host";
 import { runLimited } from "@/core/utils/run-limited";
+import { useActiveRefresh } from "@/core/utils/use-active-refresh";
 import mergeRequestsApi from "../services/api";
 import type { InboxProject, InboxRepository } from "../types/merge-requests.types";
 import { mergeProjects } from "../utils/inbox";
-import { usePolling } from "./use-polling";
 
 const parallelReads = 4;
-const parallelRequests = 2;
-const closedDelay = 5 * 60_000;
 
 export type MergeRequestInboxState = ReturnType<typeof useMergeRequestInbox>;
 
@@ -46,6 +45,7 @@ export function useMergeRequestInbox({ repositories, open }: { repositories: Inb
         found.set(path, {
           path,
           name,
+          clones: [path],
           project: remote.project,
           username: connection.username,
           target,
@@ -60,9 +60,9 @@ export function useMergeRequestInbox({ repositories, open }: { repositories: Inb
         list.flatMap(({ path }) => found.get(path) ?? []),
       ),
     );
-    await runLimited(known.current, parallelRequests, async ({ path, target }) => {
+    await runLimited(known.current, parallelReads, async ({ path, target }) => {
       if (runs.current !== run) return;
-      const result = await mergeRequestsApi.inbox({ target }).then(
+      const result = await perHost(target.instance, () => mergeRequestsApi.inbox({ target })).then(
         (requests) => ({ requests, error: null }),
         (cause) => ({ error: gitLabError(cause) }),
       );
@@ -74,13 +74,7 @@ export function useMergeRequestInbox({ repositories, open }: { repositories: Inb
     setLoading(false);
   }, [preferences, repositoriesKey]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-  useEffect(() => {
-    if (open) void refresh();
-  }, [open, refresh]);
-  usePolling(() => void refresh(), open ? pollDelay(false) : closedDelay);
+  useActiveRefresh(refresh, open, pollDelay(false));
 
   return { connected, projects, loading, updatedAt, refresh };
 }

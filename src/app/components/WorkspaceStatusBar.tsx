@@ -5,6 +5,7 @@ import { formatRelativeTime } from "@/core/utils/relative-time";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { formatVersion, type UpdateState } from "@/core/services/app-updater";
 import { useI18n } from "@/core/i18n/i18n";
+import type { LastFetch } from "@/core/types/git.types";
 import type { SettingsSection } from "@/app/settings-sections";
 
 export function WorkspaceStatusBar({
@@ -27,7 +28,7 @@ export function WorkspaceStatusBar({
   backgroundFetchError: string | null;
   mutating: boolean;
   fetchRemotes: (remote: string | null) => Promise<void>;
-  lastFetch: number | null;
+  lastFetch: LastFetch | null;
   clock: number;
   repositoryPath: string;
   updatedAt: Date | null;
@@ -71,7 +72,9 @@ export function WorkspaceStatusBar({
           {backgroundFetchError && <Icon name="triangle-alert" size={11} />}
           {lastFetch === null
             ? t("repository.neverFetched")
-            : t("repository.lastFetch", { time: formatRelativeTime(lastFetch * 1000, locale, clock) })}
+            : t(lastFetch.failed ? "repository.lastFetchFailed" : "repository.lastFetch", {
+                time: formatRelativeTime(lastFetch.at * 1000, locale, clock),
+              })}
         </button>
       )}
       <button

@@ -64,7 +64,9 @@ const setting = (field: keyof ExternalTools) => externalTools()[field].trim() ||
 // `paths` are relative to the repository; without them the editor opens the whole folder.
 export const openWithDefaultApp = (repositoryPath: string, paths: string[]) =>
   invoke("open_with_default_app", { repository: repositoryPath, paths });
-export const openInExternalEditor = (repositoryPath: string, paths?: string[]) =>
-  invoke("open_in_external_editor", { repository: repositoryPath, paths: paths ?? null, editor: setting("editor") });
+export const openInExternalEditor = (repositoryPath: string, paths?: string[], editor = setting("editor")) =>
+  invoke("open_in_external_editor", { repository: repositoryPath, paths: paths ?? null, editor });
 export const openInExternalTerminal = (repositoryPath: string) =>
   invoke("open_in_external_terminal", { repository: repositoryPath, terminal: setting("terminal") });
+let installed: Promise<string[]> | null = null;
+export const installedEditors = () => (installed ??= invoke<string[]>("installed_editors").catch(() => []));

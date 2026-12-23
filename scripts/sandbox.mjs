@@ -8,6 +8,7 @@
 // `--no-app` only builds the repositories.
 import { spawn } from "node:child_process";
 import { basename, join } from "node:path";
+import { acmeProjects, buildAcmeProjects } from "./sandbox/acme-projects.mjs";
 import { buildFork, fork } from "./sandbox/fork.mjs";
 import { buildManyBranches, manyBranches } from "./sandbox/many-branches.mjs";
 import { addPrivateRemote, login } from "./sandbox/private-remote.mjs";
@@ -39,11 +40,17 @@ async function buildSandbox() {
   buildFork();
   createRepository(emptyProject);
   await addPrivateRemote(recipeBook);
+  buildAcmeProjects();
 }
 
 function printGuide() {
   console.log(`\nForktail sandbox: ${root}\nEach tab is a sample repository. Everything is deleted on exit.\n`);
   for (const [path, ideas] of tabs) console.log(`${basename(path)}\n${ideas.map((idea) => `  - ${idea}\n`).join("")}`);
+  console.log(
+    `Group "${acmeProjects.name}" in the Workspace\n` +
+      "  - Six projects: clean, two commits behind, edited, diverged, stopped on a conflict, moved away\n" +
+      "  - Pull projects: only orders-api moves, every other one says why it stays\n",
+  );
 }
 
 function waitForCtrlC() {
@@ -60,7 +67,10 @@ function openApp() {
   const app = spawn("npm", ["run", "tauri", "dev"], {
     stdio: "inherit",
     shell: process.platform === "win32",
-    env: { ...process.env, VITE_FORKTAIL_SANDBOX: JSON.stringify(tabs.map(([path]) => path)) },
+    env: {
+      ...process.env,
+      VITE_FORKTAIL_SANDBOX: JSON.stringify({ tabs: tabs.map(([path]) => path), groups: [acmeProjects] }),
+    },
   });
   // Ctrl+C reaches the app too: clean up once it has exited.
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => app.kill(signal));

@@ -32,7 +32,7 @@ pub(crate) fn canonical(path: &Path) -> std::io::Result<PathBuf> {
 pub struct Repository {
     name: String,
     pub(crate) path: String,
-    git_dir: String,
+    pub(crate) git_dir: String,
     pub(crate) branch: Option<String>,
     pub(crate) head: Option<String>,
     pub(crate) bare: bool,
@@ -115,6 +115,14 @@ fn required_git(path: &Path, args: &[&str]) -> Result<String, String> {
     String::from_utf8(output.stdout)
         .map(|value| value.trim_end_matches(['\r', '\n']).to_owned())
         .map_err(|_| app_error!("repository.error.notUtf8"))
+}
+
+pub(crate) fn common_dir(git_dir: &Path) -> PathBuf {
+    let common = match std::fs::read_to_string(git_dir.join("commondir")) {
+        Ok(text) => git_dir.join(text.trim_end_matches(['\r', '\n'])),
+        Err(_) => git_dir.to_owned(),
+    };
+    canonical(&common).unwrap_or(common)
 }
 
 pub fn inspect_repository(path: &Path) -> Result<Repository, String> {

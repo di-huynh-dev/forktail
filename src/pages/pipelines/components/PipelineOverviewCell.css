@@ -1,0 +1,32 @@
+.pipeline-overview {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pipeline-overview .pipeline-status-svg {
+  flex: none;
+}
+.pipeline-overview-branch,
+.pipeline-overview-failed > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 11px var(--mono);
+}
+.pipeline-overview-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border-color: transparent;
+  background: none;
+  color: var(--red);
+}
+.pipeline-overview-failed:hover {
+  background: var(--hover);
+}

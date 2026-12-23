@@ -78,6 +78,10 @@ test("two folders of the same GitLab project are listed once and keep what was a
       ["panel", null],
     ],
   );
+  assert.deepEqual(
+    merged.map(({ clones }) => clones),
+    [["/work/shop", "/work/shop-copy"], ["/work/panel"]],
+  );
   const elsewhere = project("other", null, {
     project: "acme/shop",
     target: { path: "/work/other", remote: "origin", instance: "https://gitlab.other/" },

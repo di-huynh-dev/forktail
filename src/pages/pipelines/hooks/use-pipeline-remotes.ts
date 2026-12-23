@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { PipelineProvider, UnifiedRemote } from "../components/PipelineShared";
+import type { PipelineProvider } from "../components/PipelineShared";
+import { choosePipelineRemote, unifyRemotes } from "../utils/pipeline-remotes";
 import { readSavedSelection } from "../utils/pipeline-selection";
 import { gitLabError, type GitLabError, type GitLabPreferences, type GitLabRemote } from "@/core/gitlab/gitlab";
 import type { GitHubPreferences, GitHubRemote } from "../utils/github";
@@ -59,18 +60,8 @@ export function usePipelineRemotes({
   }, [repositoryPath, visible, instancesKey, ghInstancesKey, refreshRevision]);
 
   const remotesLoaded = remotes !== null && ghRemotes !== null;
-  const unifiedRemotes: UnifiedRemote[] = [];
-  for (const r of ghRemotes ?? []) {
-    const inst = savedGh?.bindings[r.name] ?? r.instance;
-    if (inst)
-      unifiedRemotes.push({ provider: "github", name: r.name, host: r.host, project: r.project, instance: inst });
-  }
-  for (const r of remotes ?? []) {
-    const inst = saved?.bindings[r.name] ?? r.instance;
-    if (inst && !unifiedRemotes.some((u) => u.name === r.name && u.provider === "gitlab")) {
-      unifiedRemotes.push({ provider: "gitlab", name: r.name, host: r.host, project: r.project, instance: inst });
-    }
-  }
+  const savedRemotes = { gitlab: saved, github: savedGh };
+  const unifiedRemotes = unifyRemotes({ gitlab: remotes ?? [], github: ghRemotes ?? [] }, savedRemotes);
   const allRawRemotes = (() => {
     const map = new Map<string, { name: string; host: string; project: string }>();
     for (const r of remotes ?? []) map.set(r.name, { name: r.name, host: r.host, project: r.project });
@@ -79,29 +70,11 @@ export function usePipelineRemotes({
     return [...map.values()];
   })();
 
-  const activeRemote: UnifiedRemote | undefined = (() => {
-    if (jumpTarget) {
-      const glOrigin =
-        unifiedRemotes.find((u) => u.provider === "gitlab" && u.name === (saved?.remote ?? "origin")) ??
-        unifiedRemotes.find((u) => u.provider === "gitlab");
-      if (glOrigin) return glOrigin;
-    }
-    if (pickedRemote) {
-      const exact = unifiedRemotes.find((u) => u.provider === pickedRemote.provider && u.name === pickedRemote.remote);
-      if (exact) return exact;
-    }
-    if (savedGh?.remote) {
-      const match = unifiedRemotes.find((u) => u.provider === "github" && u.name === savedGh.remote);
-      if (match) return match;
-    }
-    if (saved?.remote) {
-      const match = unifiedRemotes.find((u) => u.provider === "gitlab" && u.name === saved.remote);
-      if (match) return match;
-    }
-    const origin = unifiedRemotes.find((u) => u.name === "origin");
-    if (origin) return origin;
-    return unifiedRemotes.length === 1 ? unifiedRemotes[0] : undefined;
-  })();
+  const jumpRemote = jumpTarget
+    ? (unifiedRemotes.find((u) => u.provider === "gitlab" && u.name === (saved?.remote ?? "origin")) ??
+      unifiedRemotes.find((u) => u.provider === "gitlab"))
+    : undefined;
+  const activeRemote = jumpRemote ?? choosePipelineRemote(unifiedRemotes, savedRemotes, pickedRemote);
 
   const isGitHubActive = activeRemote?.provider === "github";
   const isGitLabActive = activeRemote?.provider === "gitlab";

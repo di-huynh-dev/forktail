@@ -83,6 +83,11 @@ export default function EnvironmentTable({
       </td>
     );
   };
+  const fetched = (value: EnvironmentStatus["lastFetch"]) => {
+    if (!value) return t("repository.neverFetched");
+    const time = formatRelativeTime(value.at * 1000, locale);
+    return value.failed ? t("environments.fetchFailedAt", { time }) : time;
+  };
   const cells = (repository: EnvironmentRepository, row: EnvironmentRow | undefined) => {
     if (row?.error && !row.loading)
       return (
@@ -121,11 +126,7 @@ export default function EnvironmentTable({
             {count(repository, status, "missingInDevelopment")}
           </>
         )}
-        <td className="environment-fetched">
-          {status.lastFetch === null
-            ? t("repository.neverFetched")
-            : formatRelativeTime(status.lastFetch * 1000, locale)}
-        </td>
+        <td className="environment-fetched">{fetched(status.lastFetch)}</td>
       </>
     );
   };

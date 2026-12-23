@@ -24,6 +24,7 @@ export type MergeRequest = {
 export type InboxRequest = MergeRequest & { unresolved: number | null; pipeline: Pipeline | null };
 export type InboxRepository = { path: string; name: string };
 export type InboxProject = InboxRepository & {
+  clones: string[];
   project: string;
   username: string;
   target: GitLabTarget;

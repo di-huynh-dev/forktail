@@ -1,5 +1,6 @@
 import { invoke, type Channel } from "@/libs/tauri/tauri-core";
-import type { Candidate, DestinationCheck, GroupStatus } from "../types/repositories.types";
+import type { RepositoryStatus } from "@/core/types/git.types";
+import type { Candidate, DestinationCheck } from "../types/repositories.types";
 import type { CloneProgressEvent } from "../utils/clone-helpers";
 import type { Repository } from "../utils/repository-session";
 
@@ -22,7 +23,7 @@ const repositoriesApi = {
   checkDestination: (args: { parent: string; name: string }): Promise<DestinationCheck> =>
     invoke("check_clone_destination", args),
   findRepositories: (args: { folder: string }): Promise<Candidate[]> => invoke("find_repositories", args),
-  groupStatus: (args: { paths: string[] }): Promise<GroupStatus[]> => invoke("repository_group_status", args),
+  groupStatus: (args: { paths: string[] }): Promise<RepositoryStatus[]> => invoke("repository_group_status", args),
 };
 
 export default repositoriesApi;

@@ -20,7 +20,7 @@ pub struct EnvironmentStatus {
     pub pending_staging: Option<u32>,
     pub pending_production: Option<u32>,
     pub missing_in_development: Option<u32>,
-    pub last_fetch: Option<u64>,
+    pub last_fetch: Option<crate::pull::LastFetch>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
