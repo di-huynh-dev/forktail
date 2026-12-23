@@ -2165,6 +2165,7 @@ test("settings show one section at a time with a selected navigation tab", async
   };
   const rows = {
     general: [
+      "start-view",
       "language",
       "theme",
       "zoom",

@@ -10,11 +10,13 @@ import type { Candidate } from "../types/repositories.types";
 
 export function GroupDialog({
   group,
+  adding,
   tabs,
   onSave,
   onClose,
 }: {
   group: RepoGroup | null;
+  adding?: { groups: RepoGroup[]; targetId: string | null };
   tabs: RepositoryTab[];
   onSave: (value: { id?: string; name: string; paths: string[] }) => void;
   onClose: () => void;
@@ -25,8 +27,10 @@ export function GroupDialog({
   const tabCandidates: Candidate[] = [...(group?.paths ?? []), ...tabs.map((tab) => tab.repository.path)]
     .filter((path, index, all) => all.indexOf(path) === index)
     .map((path) => ({ path, name: nameOf(path, tabs) }));
-  const [mode, setMode] = useState<"tabs" | "folder">("tabs");
+  const [mode, setMode] = useState<"tabs" | "folder">(adding ? "folder" : "tabs");
   const [name, setName] = useState(group?.name ?? "");
+  const [targetId, setTargetId] = useState(adding?.targetId ?? "");
+  const target = adding?.groups.find(({ id }) => id === targetId) ?? null;
   const [folder, setFolder] = useState<{ path: string; repositories: Candidate[] } | null>(null);
   const [checked, setChecked] = useState<Set<string>>(
     () => new Set(group?.paths ?? tabs.map((tab) => tab.repository.path)),
@@ -37,7 +41,7 @@ export function GroupDialog({
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
     element.showModal();
-    element.querySelector<HTMLInputElement>("input")?.focus();
+    element.querySelector<HTMLElement>(adding ? ".group-folder" : "input")?.focus();
     return () => {
       element.close();
       previous?.focus();
@@ -45,6 +49,8 @@ export function GroupDialog({
   }, []);
   const candidates = mode === "tabs" ? tabCandidates : (folder?.repositories ?? []);
   const selected = candidates.filter((candidate) => checked.has(candidate.path)).map((candidate) => candidate.path);
+  const complete = (!!target || !!name.trim()) && selected.length > 0;
+  const title = adding ? t("groups.addProjects") : group ? t("groups.edit") : t("groups.new");
   async function chooseFolder() {
     setError("");
     setSearching(true);
@@ -82,8 +88,9 @@ export function GroupDialog({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!name.trim() || !selected.length) return;
-          onSave({ id: group?.id, name, paths: selected });
+          if (!complete) return;
+          if (target) onSave({ id: target.id, name: target.name, paths: [...target.paths, ...selected] });
+          else onSave({ id: group?.id, name, paths: selected });
         }}
       >
         <header className="dialog-header">
@@ -91,7 +98,7 @@ export function GroupDialog({
             <Icon name="layers" size={14} />
           </span>
           <div>
-            <h2 id={titleId}>{group ? t("groups.edit") : t("groups.new")}</h2>
+            <h2 id={titleId}>{title}</h2>
             <p>
               {mode === "folder" && folder ? (
                 <>
@@ -113,17 +120,32 @@ export function GroupDialog({
               {t("groups.fromFolder")}
             </button>
           </div>
-          <label className="dialog-field">
-            {t("common.name")}
-            <input
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={t("groups.namePlaceholder")}
-            />
-          </label>
+          {!!adding?.groups.length && (
+            <label className="dialog-field">
+              {t("groups.addTo")}
+              <select value={target?.id ?? ""} onChange={(event) => setTargetId(event.target.value)}>
+                <option value="">{t("groups.new")}</option>
+                {adding.groups.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!target && (
+            <label className="dialog-field">
+              {t("common.name")}
+              <input
+                required
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={t("groups.namePlaceholder")}
+              />
+            </label>
+          )}
           {mode === "folder" && (
             <button type="button" className="group-folder" onClick={() => void chooseFolder()}>
               <Icon name="folder-open" size={14} />
@@ -178,13 +200,13 @@ export function GroupDialog({
         </fieldset>
         <footer>
           <span className="dialog-hint">
-            <kbd>↵</kbd> {group ? t("conflicts.saveLower") : t("groups.createLower")}
+            <kbd>↵</kbd> {adding ? t("groups.addLower") : group ? t("conflicts.saveLower") : t("groups.createLower")}
           </span>
           <button type="button" onClick={onClose}>
             {t("common.cancel")}
           </button>
-          <button type="submit" className="primary" disabled={!name.trim() || !selected.length}>
-            {group ? t("groups.save") : t("groups.create")}
+          <button type="submit" className="primary" disabled={!complete}>
+            {adding ? t("groups.addProjects") : group ? t("groups.save") : t("groups.create")}
           </button>
         </footer>
       </form>

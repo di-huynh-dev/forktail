@@ -9,3 +9,17 @@ export const afterRestore = (home: Home, openTabs: number): Home => {
   if (home === "workspace") return home;
   return openTabs ? null : "start";
 };
+
+export const toggledHome = (home: Home, repositoryOpen: boolean): Home =>
+  home === "workspace" && repositoryOpen ? null : "workspace";
+
+export const workspaceShortcut = (
+  {
+    metaKey,
+    ctrlKey,
+    altKey,
+    shiftKey,
+    key,
+  }: Pick<KeyboardEvent, "metaKey" | "ctrlKey" | "altKey" | "shiftKey" | "key">,
+  mac: boolean,
+) => (mac ? metaKey && !ctrlKey : ctrlKey && !metaKey) && shiftKey && !altKey && key.toLowerCase() === "h";

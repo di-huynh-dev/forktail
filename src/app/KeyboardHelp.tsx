@@ -39,6 +39,7 @@ export default function KeyboardHelp() {
       t("shortcuts.group.general"),
       [
         [`${mod}P`, t("shortcuts.openPalette")],
+        [`${mod}Shift + H`, t("shortcuts.openWorkspace")],
         [`${mod}1 / 2`, t("shortcuts.switchGraphFiles")],
         [`${mod}N`, t("shortcuts.newRepositoryTab")],
         [`${mod}W`, t("shortcuts.closeRepositoryTab")],

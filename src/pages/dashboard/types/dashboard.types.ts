@@ -35,6 +35,8 @@ export type DashboardGroup = { id: string | null; name: string | null; rows: Das
 export type DashboardView = { filter: DashboardFilter; search: string; group: string | null };
 
 export type PullSkipReason =
+  | "missing"
+  | "notRepository"
   | "unreadable"
   | "busy"
   | "fetchFailed"

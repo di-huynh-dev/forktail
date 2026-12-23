@@ -92,7 +92,10 @@ test("every filter answers one question", () => {
 });
 
 test("a number is only final once every row it depends on was read", () => {
-  const rows = [row("a", { changes: 1 }, { failed: 1, reviews: null }), row("b", null, { failed: null, reviews: null })];
+  const rows = [
+    row("a", { changes: 1 }, { failed: 1, reviews: null }),
+    row("b", null, { failed: null, reviews: null }),
+  ];
   assert.deepEqual(countRows(rows, "all"), { count: 2, complete: true });
   assert.deepEqual(countRows(rows, "uncommitted"), { count: 1, complete: false });
   assert.deepEqual(countRows(rows, "pipelines"), { count: 1, complete: false });

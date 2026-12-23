@@ -1,4 +1,10 @@
-import type { DashboardFilter, DashboardGroup, DashboardRow, DashboardView, FilterCount } from "../types/dashboard.types";
+import type {
+  DashboardFilter,
+  DashboardGroup,
+  DashboardRow,
+  DashboardView,
+  FilterCount,
+} from "../types/dashboard.types";
 import { byUrgency, countRows, dashboardFilters, matchesFilter } from "./attention";
 
 export const everyGroup = "all";

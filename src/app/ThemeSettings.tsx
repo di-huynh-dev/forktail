@@ -365,6 +365,29 @@ export default function ThemeSettings({
       ),
     },
     {
+      id: "start-view",
+      section: "general",
+      title: "settings.startView.label",
+      description: "settings.startView.description",
+      keywords: "settings.startView.keywords",
+      modified: panelPreferences.startView !== defaultPanelPreferences.startView,
+      onReset: () => panel("startView", defaultPanelPreferences.startView),
+      control: (
+        <div className="dialog-segments settings-segments" role="group" aria-label={t("settings.startView.label")}>
+          {(["workspace", "repository"] as const).map((value) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={panelPreferences.startView === value}
+              onClick={() => panel("startView", value)}
+            >
+              {t(`settings.startView.${value}`)}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+    {
       id: "language",
       section: "general",
       title: "settings.language.label",

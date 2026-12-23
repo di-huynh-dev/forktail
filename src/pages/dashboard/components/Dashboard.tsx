@@ -77,15 +77,20 @@ export default function Dashboard({
     return () => window.removeEventListener("keydown", keys);
   }, [active]);
 
+  useEffect(() => {
+    if (active && !document.querySelector("dialog[open]")) page.current?.focus({ preventScroll: true });
+  }, [active]);
+  const focusFirst = (event: KeyboardEvent) => {
+    event.preventDefault();
+    page.current?.querySelector<HTMLElement>("[data-dashboard-name]")?.focus();
+  };
+
   const searchKeys = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape" && view.search) {
       event.preventDefault();
       onView({ search: "" });
     }
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      page.current?.querySelector<HTMLElement>("[data-dashboard-name]")?.focus();
-    }
+    if (event.key === "ArrowDown") focusFirst(event);
   };
 
   const nothing = () => {
@@ -122,10 +127,7 @@ export default function Dashboard({
             ? t("dashboard.noMatch", { search: view.search.trim() })
             : t(`dashboard.empty.${filter}`)}
         </p>
-        <button
-          type="button"
-          onClick={() => (counts.all.count ? onView({ filter: "all" }) : onView({ search: "" }))}
-        >
+        <button type="button" onClick={() => (counts.all.count ? onView({ filter: "all" }) : onView({ search: "" }))}>
           {counts.all.count ? t("dashboard.showAll") : t("dashboard.clearSearch")}
         </button>
       </div>
@@ -133,7 +135,15 @@ export default function Dashboard({
   };
 
   return (
-    <section ref={page} className="dashboard" aria-labelledby={titleId}>
+    <section
+      ref={page}
+      className="dashboard"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown" && event.target === event.currentTarget) focusFirst(event);
+      }}
+    >
       <header className="dashboard-header">
         <h1 id={titleId}>{t("dashboard.title")}</h1>
         {total > 0 && (
@@ -160,7 +170,7 @@ export default function Dashboard({
               <Icon name="refresh-cw" size={14} />
               {progress
                 ? t("dashboard.fetchingCount", { done: progress.done, total: progress.total })
-                : paths.length < total
+                : paths.length && paths.length < total
                   ? t("dashboard.fetchShown", { count: paths.length })
                   : t("dashboard.fetchAll")}
             </button>

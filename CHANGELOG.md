@@ -4,10 +4,15 @@
 
 ### Added
 
+- Added the Workspace, a page that shows the state of all your projects at once: uncommitted changes, commits to push and pull, failed pipelines and GitLab merge requests to review. From it you can fetch every repository, pull the ones that can move forward safely, and open a project in VS Code, Cursor or a terminal. Forktail opens on it once there are two repositories; Settings › Interface can bring back the last repository instead.
 - Added an Environments view that shows, for each repository of a group, the commits waiting between dev, staging and production.
 - Introduced the Forktail desktop identity, app icons and dark theme.
 - Separated app preferences, credential storage and repository workflows under `.forktail/workflows.json`.
 - Disabled automatic updates for source builds.
+
+### Changed
+
+- The number of changes in the group view counts every new file, not only the folder they are in, so it matches the Changes panel.
 
 ### Fixed
 

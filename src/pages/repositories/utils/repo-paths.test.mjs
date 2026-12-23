@@ -11,7 +11,10 @@ const state = {
 };
 
 test("removing a repository takes it out of every group and drops the groups it leaves empty", () => {
-  assert.deepEqual(removeRepoPath(state, "/w/one"), { activeId: "a", groups: [{ id: "a", name: "a", paths: ["/w/two"] }] });
+  assert.deepEqual(removeRepoPath(state, "/w/one"), {
+    activeId: "a",
+    groups: [{ id: "a", name: "a", paths: ["/w/two"] }],
+  });
   assert.deepEqual(removeRepoPath({ ...state, activeId: "b" }, "/w/one").activeId, null);
   assert.equal(removeRepoPath(state, "/w/other"), state);
 });

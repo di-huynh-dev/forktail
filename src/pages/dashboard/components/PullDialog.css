@@ -1,0 +1,112 @@
+.git-dialog.pull-dialog {
+  width: min(680px, calc(100vw - 32px));
+  overflow: hidden;
+}
+.pull-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pull-dialog > :not(.pull-body) {
+  flex: none;
+}
+.pull-body {
+  min-height: 80px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pull-body progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--accent);
+}
+.pull-body h3 {
+  margin: 10px 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.pull-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pull-body li {
+  min-height: 30px;
+  border-top: 1px solid var(--divider);
+}
+.pull-ready label {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  margin: 0;
+  font-size: 12px;
+}
+.pull-name {
+  font-weight: 600;
+}
+.pull-name,
+.pull-branches {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pull-branches {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.pull-commits {
+  text-align: right;
+}
+.pull-body small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.pull-skipped li,
+.pull-results li {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.pull-results li {
+  grid-template-columns: 14px minmax(0, 186px) minmax(0, 1fr);
+}
+.pull-results .icon {
+  color: var(--green);
+}
+.pull-results [data-failed] .icon,
+.pull-results [data-failed] > span {
+  color: var(--red);
+}
+.pull-skipped li > span,
+.pull-results li > span {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.pull-skipped li > span {
+  color: var(--muted);
+}
+.pull-dialog .pull-body li button {
+  width: fit-content;
+  max-width: 100%;
+  height: 24px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pull-dialog .pull-body li button:hover {
+  text-decoration: underline;
+}
+.git-dialog.pull-dialog .pull-current {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}

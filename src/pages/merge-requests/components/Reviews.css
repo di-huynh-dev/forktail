@@ -4,6 +4,7 @@
 }
 .review-count {
   height: 22px;
+  margin-left: -7px;
   padding: 0 6px;
   border-color: transparent;
   background: none;

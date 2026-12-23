@@ -12,14 +12,25 @@ const row = (name, values = {}, status = {}) => ({
   ...values,
 });
 const groups = [
-  { id: "acme", name: "acme", rows: [row("storefront"), row("orders-api", {}, { behind: 2, branch: "feature/Retry" })] },
-  { id: null, name: null, rows: [row("notes", {}, { conflicts: 1, changes: 1 }), row("shop-tools", {}, { changes: 2 })] },
+  {
+    id: "acme",
+    name: "acme",
+    rows: [row("storefront"), row("orders-api", {}, { behind: 2, branch: "feature/Retry" })],
+  },
+  {
+    id: null,
+    name: null,
+    rows: [row("notes", {}, { conflicts: 1, changes: 1 }), row("shop-tools", {}, { changes: 2 })],
+  },
 ];
 const view = (values = {}) => ({ filter: "all", search: "", group: "all", ...values });
 const names = (shown) => shown.map((group) => group.rows.map(({ name }) => name));
 
 test("without a filter every group keeps its rows in the saved order", () => {
-  assert.deepEqual(names(shownGroups(groups, view())), [["storefront", "orders-api"], ["notes", "shop-tools"]]);
+  assert.deepEqual(names(shownGroups(groups, view())), [
+    ["storefront", "orders-api"],
+    ["notes", "shop-tools"],
+  ]);
   assert.deepEqual(shownPaths(shownGroups(groups, view())), [
     "/work/storefront",
     "/work/orders-api",

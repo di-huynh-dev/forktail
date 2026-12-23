@@ -29,10 +29,10 @@ test("each repository is fetched once, also when several of its worktrees are li
 
 test("a repository that cannot be read, is bare or busy is left out", () => {
   assert.deepEqual(targets(["/w/gone", "/w/mirror", "/w/api"]), ["/w/api"]);
-  assert.deepEqual(targets(["/w/shop", "/w/shop-review", "/w/api"], (path) => path === "/w/shop"), [
-    "/w/shop-review",
-    "/w/api",
-  ]);
+  assert.deepEqual(
+    targets(["/w/shop", "/w/shop-review", "/w/api"], (path) => path === "/w/shop"),
+    ["/w/shop-review", "/w/api"],
+  );
 });
 
 test("a repository that was not read yet is fetched on its own", () => {
@@ -43,7 +43,10 @@ const t = (key, values) => translate("en", key, values);
 const result = (name, error = null) => ({ name, error });
 
 test("one message tells how many were fetched and names the ones that failed", () => {
-  assert.deepEqual(fetchSummary([result("a"), result("b")], t), { error: false, text: "Fetch completed in 2 repositories" });
+  assert.deepEqual(fetchSummary([result("a"), result("b")], t), {
+    error: false,
+    text: "Fetch completed in 2 repositories",
+  });
   assert.deepEqual(fetchSummary([result("a")], t), { error: false, text: "Fetch completed in 1 repository" });
   assert.deepEqual(fetchSummary([result("a"), result("b", "no network"), result("c", "no network")], t), {
     error: true,
@@ -57,5 +60,8 @@ test("one message tells how many were fetched and names the ones that failed", (
 test("a repository without remotes is neither fetched nor failed", () => {
   const local = result("notes", nothingToFetch);
   assert.deepEqual(fetchSummary([local, result("a")], t), { error: false, text: "Fetch completed in 1 repository" });
-  assert.deepEqual(fetchSummary([local], t), { error: false, text: "No remotes configured. Add a remote to the repository before fetching." });
+  assert.deepEqual(fetchSummary([local], t), {
+    error: false,
+    text: "No remotes configured. Add a remote to the repository before fetching.",
+  });
 });

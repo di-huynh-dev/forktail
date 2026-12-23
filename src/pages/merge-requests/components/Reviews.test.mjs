@@ -22,7 +22,8 @@ const request = (iid, values = {}) => ({
   pipeline: null,
   ...values,
 });
-const entries = (...requests) => requests.map((item) => ({ project: { path: "/work/shop", name: "shop" }, request: item }));
+const entries = (...requests) =>
+  requests.map((item) => ({ project: { path: "/work/shop", name: "shop" }, request: item }));
 
 async function render(name, props, language = "en") {
   const { default: Component } = await server.ssrLoadModule(`/src/pages/merge-requests/components/${name}.tsx`);
@@ -32,7 +33,14 @@ async function render(name, props, language = "en") {
   );
 }
 const cell = (reviews, values = {}) =>
-  render("ReviewCell", { repository: "shop", reviews, expanded: false, controls: "requests", onToggle() {}, ...values });
+  render("ReviewCell", {
+    repository: "shop",
+    reviews,
+    expanded: false,
+    controls: "requests",
+    onToggle() {},
+    ...values,
+  });
 
 test("waiting requests are a button that names the repository and opens their list", async () => {
   const html = await cell({ entries: entries(request(11), request(12)), error: null });

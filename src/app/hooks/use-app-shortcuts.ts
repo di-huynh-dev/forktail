@@ -3,6 +3,7 @@ import { modifierKey } from "@/core/components/command-palette/CommandPalette";
 import { listen } from "@tauri-apps/api/event";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { groupShortcut, isGrouped, type RepoGroups } from "@/pages/repositories/utils/repo-groups";
+import { workspaceShortcut } from "../utils/home";
 import type { RepositoryTab, RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
 
 export function useAppShortcuts({
@@ -10,6 +11,7 @@ export function useAppShortcuts({
   showOpen,
   session,
   setShowOpen,
+  toggleWorkspace,
   closeTab,
   desktop,
   refreshRepository,
@@ -22,6 +24,7 @@ export function useAppShortcuts({
   showOpen: boolean;
   session: RepositoryTabsState;
   setShowOpen: Dispatch<SetStateAction<boolean>>;
+  toggleWorkspace: () => void;
   closeTab: (path: string, confirmed?: boolean) => void;
   desktop: boolean;
   refreshRepository: (path: string) => void;
@@ -72,6 +75,18 @@ export function useAppShortcuts({
       window.removeEventListener("keydown", keys, true);
     };
   }, [desktop]);
+  const toggle = useRef(toggleWorkspace);
+  toggle.current = toggleWorkspace;
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !workspaceShortcut(event, modifierKey === "⌘")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat && !document.querySelector("dialog[open]")) toggle.current();
+    };
+    window.addEventListener("keydown", keys, true);
+    return () => window.removeEventListener("keydown", keys, true);
+  }, []);
   useEffect(() => {
     // ⌘N / Ctrl+N: opens the repository picker as a new tab. Preventing the default also stops WebView2 from opening a new window on Windows.
     const keys = (event: KeyboardEvent) => {
@@ -91,7 +106,7 @@ export function useAppShortcuts({
     };
     window.addEventListener("keydown", keys, true);
     return () => window.removeEventListener("keydown", keys, true);
-  }, [busy]);
+  }, [busy, setShowOpen]);
   useEffect(() => {
     // A Windows console stealing focus can trigger another refresh as soon as it closes.
     const windows = navigator.platform.startsWith("Win");

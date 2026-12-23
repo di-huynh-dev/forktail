@@ -41,7 +41,11 @@ export function ChangesCell({ status }: { status: RepositoryStatus | null }) {
   if (!operation && !changes) return <span className="dashboard-muted">{t("changes.noChanges")}</span>;
   return (
     <span className="dashboard-changes" title={changes ? t("groups.changesCount", { count: changes }) : undefined}>
-      {operation && <span className="dashboard-warning">{t(`dashboard.stopped.${operation}`)}</span>}
+      {operation && (
+        <span className="dashboard-warning">
+          {t(`dashboard.stopped.${operation === "cherry-pick" ? "cherryPick" : operation}`)}
+        </span>
+      )}
       {conflicts > 0 ? (
         <span className="dashboard-error">{t("groups.conflictsCount", { count: conflicts })}</span>
       ) : (

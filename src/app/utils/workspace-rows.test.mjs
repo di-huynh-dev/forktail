@@ -35,7 +35,10 @@ test("only repositories that share a name are told apart by their folder", () =>
 });
 
 test("a problem of the whole server is told once, a problem of one project stays in its row", () => {
-  assert.equal(networkNotice([null, undefined, "gitlab.error.network", "gitlab.error.network"]), "gitlab.error.network");
+  assert.equal(
+    networkNotice([null, undefined, "gitlab.error.network", "gitlab.error.network"]),
+    "gitlab.error.network",
+  );
   assert.equal(networkNotice(["github.error.gh_auth"]), "github.error.gh_auth");
   assert.equal(networkNotice(["gitlab.error.not_found", "gitlab.error.forbidden", null]), null);
   assert.equal(networkNotice([]), null);

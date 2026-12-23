@@ -1,7 +1,8 @@
 import type { PullCandidate, PullItem, PullPlan, PullSkipReason } from "../types/dashboard.types";
 
 function skipReason({ status, busy, fetchError }: PullCandidate): PullSkipReason | null {
-  if (!status || status.problem) return "unreadable";
+  if (!status) return "unreadable";
+  if (status.problem) return status.problem;
   if (busy) return "busy";
   if (status.bare) return "bare";
   if (!status.head) return "empty";
@@ -22,7 +23,8 @@ export function pullPlan(candidates: PullCandidate[]): PullPlan {
   for (const candidate of candidates) {
     const { path, name, status, fetchError } = candidate;
     const reason = skipReason(candidate);
-    if (reason) plan.skipped.push({ path, name, reason, detail: fetchError ?? status?.error ?? null });
+    const plain = reason === "missing" || reason === "notRepository";
+    if (reason) plan.skipped.push({ path, name, reason, detail: plain ? null : (fetchError ?? status?.error ?? null) });
     else if (!status?.behind) plan.current += 1;
     else
       plan.ready.push({

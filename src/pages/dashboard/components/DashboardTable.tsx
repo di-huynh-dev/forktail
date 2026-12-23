@@ -51,11 +51,7 @@ export default function DashboardTable({
           </button>
         )}
         {status?.problem === "unreadable" ? (
-          <button
-            type="button"
-            aria-label={t("dashboard.readAgain", { name })}
-            onClick={() => actions.onRetry(path)}
-          >
+          <button type="button" aria-label={t("dashboard.readAgain", { name })} onClick={() => actions.onRetry(path)}>
             {t("common.retry")}
           </button>
         ) : (

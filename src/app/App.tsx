@@ -1,5 +1,5 @@
 import { useI18n } from "@/core/i18n/i18n";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import gitApi from "@/core/services/git.api";
 import repositoriesApi from "@/pages/repositories/services/api";
 import { isTauri } from "@/libs/tauri/tauri-core";
@@ -26,16 +26,19 @@ import { defaultZoom, stepZoom, zoomLevels } from "@/core/utils/zoom";
 import type { TabStatus } from "@/pages/repositories/components/RepositoryTabs";
 import { StartPanel } from "@/app/components/StartPanel";
 import { AppHeader } from "@/app/components/AppHeader";
+import { WorkspacePanel } from "@/app/components/WorkspacePanel";
 import { GroupPanel } from "@/pages/repositories/components/RepoGroupViews";
 import { GroupDialog } from "@/pages/repositories/components/RepoGroupDialog";
+import type { GroupDialogState } from "@/pages/repositories/types/repositories.types";
 import EnvironmentBoard from "@/pages/environments/components/EnvironmentBoard";
 import { nameOf } from "@/pages/repositories/utils/repo-names";
 import {
   activeGroup,
   followActivePath,
   readRepoGroups,
+  removeRepoPath,
+  replaceRepoPath,
   visibleTabs,
-  type RepoGroup,
   type RepoGroups,
 } from "@/pages/repositories/utils/repo-groups";
 import { readGitAccounts, type GitAccount, type RepositoryGitAccount } from "@/pages/settings/utils/git-accounts";
@@ -60,6 +63,12 @@ import { useAppShortcuts } from "@/app/hooks/use-app-shortcuts";
 import { useGroupActions } from "@/app/hooks/use-group-actions";
 import { useCloneJob } from "@/app/hooks/use-clone-job";
 import { useAppPreferences } from "@/app/hooks/use-app-preferences";
+import { useWorkspaceEditors } from "@/app/hooks/use-workspace-editors";
+import { afterRestore, openingHome, toggledHome, type Home } from "@/app/utils/home";
+import { moveSavedProject } from "@/app/utils/move-project";
+import { workspaceCommands, type WorkspaceAction, type WorkspaceRequest } from "@/app/utils/workspace-commands";
+import { workspaceSections } from "@/app/utils/workspace-sections";
+import { openInExternalEditor, openInExternalTerminal } from "@/core/services/external-tools";
 
 function App() {
   const { t, message, language, locale } = useI18n();
@@ -105,7 +114,6 @@ function App() {
   const [recent, setRecent] = useState(preferences.recent);
   const [restoring, setRestoring] = useState(desktop && preferences.session.paths.length > 0);
   const [restoreFailures, setRestoreFailures] = useState<{ path: string; error: string }[]>([]);
-  const [showOpen, setShowOpen] = useState(true);
   const [openMode, setOpenMode] = useState<"open" | "clone" | "init">("open");
   const [path, setPath] = useState(preferences.lastPath);
   const [openingBusy, setOpeningBusy] = useState(false);
@@ -126,7 +134,28 @@ function App() {
       /* Groups work for this session without storage. */
     }
   }, [groups]);
-  const [groupDialog, setGroupDialog] = useState<{ group: RepoGroup | null } | null>(null);
+  const [home, setHome] = useState<Home>(() =>
+    openingHome(panelPreferences.startView, [
+      ...groups.groups.flatMap((group) => group.paths),
+      ...preferences.session.paths,
+    ]),
+  );
+  const showOpen = home !== null;
+  const onWorkspace = home === "workspace";
+  const workspaceVisited = useRef(onWorkspace);
+  if (onWorkspace) workspaceVisited.current = true;
+  const setShowOpen = useCallback(
+    (value: SetStateAction<boolean>) =>
+      setHome((current) => ((typeof value === "function" ? value(current === "start") : value) ? "start" : null)),
+    [],
+  );
+  const [workspaceRequest, setWorkspaceRequest] = useState<WorkspaceRequest | null>(null);
+  const workspaceRequestSeq = useRef(0);
+  const clearWorkspaceRequest = useCallback(() => setWorkspaceRequest(null), []);
+  const [pendingOpen, setPendingOpen] = useState<{ path: string; pipelineId?: number } | null>(null);
+  const [locatedCount, setLocatedCount] = useState(0);
+  const editors = useWorkspaceEditors();
+  const [groupDialog, setGroupDialog] = useState<GroupDialogState | null>(null);
   const [groupViewOpen, setGroupViewOpen] = useState(false);
   const [environmentsOpen, setEnvironmentsOpen] = useState(false);
   const terminalCounts = useRef(new Map<string, number>());
@@ -215,7 +244,7 @@ function App() {
         if (!active) return;
         setSession(state);
         setRestoreFailures(failures);
-        setShowOpen(state.tabs.length === 0);
+        setHome((current) => afterRestore(current, state.tabs.length));
         const current = state.tabs.find((tab) => tab.repository.path === state.activePath)?.repository;
         setRecent((old) => {
           let next = state.tabs.reduce((entries, tab) => rememberRepository(entries, tab.repository), old);
@@ -272,7 +301,7 @@ function App() {
     startClone,
     cancelActiveClone,
   } = useCloneJob({
-    showOpen,
+    showOpen: home === "start",
     openMode,
     session,
     desktop,
@@ -331,7 +360,7 @@ function App() {
     if (session.activePath === path && visible.length)
       next = { ...next, activePath: visible[Math.min(Math.max(index, 0), visible.length - 1)].repository.path };
     setSession(next);
-    if (!next.tabs.length) setShowOpen(true);
+    if (!next.tabs.length) setHome((current) => (current === "workspace" ? current : "start"));
     else if (next.activePath && next.activePath !== session.activePath) {
       const repository = next.tabs.find((tab) => tab.repository.path === next.activePath)!.repository;
       setPath(repository.path);
@@ -387,6 +416,7 @@ function App() {
 
   const { switchGroup, selectGroupRepository, saveGroup, deleteGroup } = useGroupActions({
     busy,
+    onWorkspace,
     opening,
     groups,
     session,
@@ -401,11 +431,17 @@ function App() {
     setGroupDialog,
   });
 
+  const toggleWorkspace = () => setHome((current) => toggledHome(current, !!repository));
+  const requestWorkspace = (action: WorkspaceAction) => {
+    setHome("workspace");
+    setWorkspaceRequest({ id: ++workspaceRequestSeq.current, action });
+  };
   useAppShortcuts({
     busy,
     showOpen,
     session,
     setShowOpen,
+    toggleWorkspace,
     closeTab,
     desktop,
     refreshRepository,
@@ -428,7 +464,8 @@ function App() {
       });
       if (result) acceptRepository(result, browse ? undefined : requestedPath);
     } catch (cause) {
-      setError(String(cause));
+      if (home === "start") setError(String(cause));
+      else showToast({ text: message(String(cause)), error: true });
     } finally {
       opening.current = false;
       setOpeningBusy(false);
@@ -472,10 +509,75 @@ function App() {
     }
   }
 
+  useEffect(() => {
+    if (!pendingOpen || busy) return;
+    const { path, pipelineId } = pendingOpen;
+    setPendingOpen(null);
+    selectGroupRepository(path);
+    if (pipelineId !== undefined)
+      setPipelineJump({ id: ++pipelineJumpSeq.current, repositoryPath: path, pipelineId, job: null });
+  }, [pendingOpen, busy]);
+
+  function removeFromWorkspace(path: string) {
+    if (operations.current.has(path)) {
+      showToast({ text: t("tabs.operationInProgress"), error: true });
+      return;
+    }
+    const before = groups;
+    const tab = session.tabs.find((entry) => entry.repository.path === path);
+    setGroups(followActivePath(removeRepoPath(groups, path), session.activePath));
+    if (tab) closeTab(path);
+    showToast({
+      text: t("dashboard.removed", { name: nameOf(path, session.tabs) }),
+      action: {
+        label: "commit.undo",
+        run: () => {
+          setGroups(before);
+          if (tab)
+            setSession((current) =>
+              current.tabs.some((entry) => entry.repository.path === path)
+                ? current
+                : { tabs: [...current.tabs, tab], activePath: current.activePath ?? path },
+            );
+        },
+      },
+    });
+  }
+
+  async function locateRepository(path: string) {
+    const name = nameOf(path, session.tabs);
+    try {
+      const parent = path.replace(/[\\/]+[^\\/]+[\\/]*$/, "");
+      const found = await repositoriesApi.open({ path: null, defaultPath: parent || null, language });
+      if (!found || found.path === path) return;
+      setGroups((current) => replaceRepoPath(current, path, found.path));
+      setSession((current) =>
+        current.tabs.some((tab) => tab.repository.path === path) ? replaceRepositoryTab(current, path, found) : current,
+      );
+      setRecent((current) =>
+        current.some((entry) => entry.path === path)
+          ? rememberRepository(
+              current.filter((entry) => entry.path !== path),
+              found,
+            )
+          : current,
+      );
+      try {
+        moveSavedProject(path, found.path);
+      } catch {
+        showToast({ text: t("dashboard.moveFailed", { name }), error: true });
+      }
+      setLocatedCount((count) => count + 1);
+      showToast({ text: t("dashboard.located", { name: found.name, path: found.path }) });
+    } catch (cause) {
+      showToast({ text: message(String(cause)), error: true });
+    }
+  }
+
   const openDropped = useRef(openRepository);
   openDropped.current = openRepository;
   useEffect(() => {
-    if (!desktop || !showOpen) return;
+    if (!desktop || home !== "start") return;
     let stop: (() => void) | undefined,
       active = true;
     void getCurrentWebview()
@@ -496,12 +598,29 @@ function App() {
       stop?.();
       setDropping(false);
     };
-  }, [desktop, showOpen, busy]);
+  }, [desktop, home, busy]);
 
   const viewGroup = t("menu.view");
   const { appUpdate, runUpdateDownload, updateCommand } = useUpdateActions({ viewGroup, desktop });
   const { diagnosticsCommands } = useDiagnosticsCommands({ desktop });
+  const sections = workspaceSections(
+    groups.groups,
+    restoring ? preferences.session.paths : session.tabs.map((tab) => tab.repository.path),
+    (path) => nameOf(path, session.tabs),
+  );
+  const reportFailure = (cause: unknown) =>
+    showToast({ text: message(String(cause).replace(/^Error: /, "")), error: true });
   const paletteCommands: Command[] = [
+    ...workspaceCommands({
+      t,
+      shown: onWorkspace,
+      repositories: sections.flatMap(({ repositories }) => repositories),
+      editors,
+      onShow: () => setHome("workspace"),
+      onRequest: requestWorkspace,
+      onEditor: (path, editor) => void openInExternalEditor(path, undefined, editor.command).catch(reportFailure),
+      onTerminal: (path) => void openInExternalTerminal(path).catch(reportFailure),
+    }),
     {
       id: "zoom-in",
       label: t("zoom.in"),
@@ -696,7 +815,10 @@ function App() {
       group: repositoryGroup,
       icon: "arrow-down-to-line",
       disabled: busy,
-      run: () => setOpenMode("clone"),
+      run: () => {
+        setOpenMode("clone");
+        setShowOpen(true);
+      },
     },
     {
       id: "start-init",
@@ -704,7 +826,10 @@ function App() {
       group: repositoryGroup,
       icon: "file-plus",
       disabled: busy,
-      run: () => setOpenMode("init"),
+      run: () => {
+        setOpenMode("init");
+        setShowOpen(true);
+      },
     },
     ...(repository
       ? [
@@ -719,7 +844,9 @@ function App() {
         ]
       : []),
     ...paletteCommands.filter((command) =>
-      /^(zoom-|theme$|switch:|group-new|group-edit|group:|environments$|app-update$|diagnostics-)/.test(command.id),
+      /^(workspace|zoom-|theme$|switch:|group-new|group-edit|group:|environments$|app-update$|diagnostics-)/.test(
+        command.id,
+      ),
     ),
     { id: "settings", label: t("settings.title"), icon: "settings-2", run: () => openSettings() },
   ];
@@ -760,7 +887,8 @@ function App() {
         openEnvironments={environmentRepositories.length ? () => setEnvironmentsOpen(true) : null}
         tabs={tabs}
         tabStatus={tabStatus}
-        showOpen={showOpen}
+        home={home}
+        onWorkspace={toggleWorkspace}
         busyPaths={busyPaths}
         closeTab={closeTab}
         fetchRepositories={fetchRepositories}
@@ -776,7 +904,7 @@ function App() {
         runUpdateDownload={runUpdateDownload}
         openSettings={openSettings}
       />
-      <main className={repository ? "has-repository" : undefined}>
+      <main className={repository || onWorkspace ? "has-repository" : undefined}>
         {restoreFailures.length > 0 && (
           <ToastSlot>
             <aside className="session-warning" role="alert">
@@ -802,7 +930,30 @@ function App() {
             </aside>
           </ToastSlot>
         )}
-        {showOpen && (
+        {workspaceVisited.current && (
+          <WorkspacePanel
+            active={onWorkspace}
+            sections={sections}
+            profilesRevision={`${environmentsOpen} ${locatedCount}`}
+            editors={editors}
+            request={workspaceRequest}
+            isBusy={(path) => operations.current.has(path)}
+            onRequestHandled={clearWorkspaceRequest}
+            onOperation={reportOperation}
+            onRefreshPath={refreshRepository}
+            onOpen={(path) => setPendingOpen({ path })}
+            onOpenPipeline={(path, pipelineId) => setPendingOpen({ path, pipelineId })}
+            onAdd={(targetId) => setGroupDialog({ group: null, adding: { targetId } })}
+            onOpenRepository={() => {
+              setOpenMode("open");
+              setShowOpen(true);
+            }}
+            onConnect={() => openSettings("gitlab")}
+            onLocate={(path) => void locateRepository(path)}
+            onRemove={removeFromWorkspace}
+          />
+        )}
+        {home === "start" && (
           <StartPanel
             dropping={dropping}
             busy={busy}
@@ -895,6 +1046,7 @@ function App() {
         {groupDialog && (
           <GroupDialog
             group={groupDialog.group}
+            adding={groupDialog.adding && { groups: groups.groups, targetId: groupDialog.adding.targetId }}
             tabs={session.tabs}
             onSave={saveGroup}
             onClose={() => setGroupDialog(null)}
@@ -910,7 +1062,7 @@ function App() {
             onClose={() => setEnvironmentsOpen(false)}
           />
         )}
-        {!session.tabs.length && !restoring && !recent.length && openMode === "open" && (
+        {home === "start" && !session.tabs.length && !restoring && !recent.length && openMode === "open" && (
           <aside className="empty-state">
             <BrandMark size={32} />
             <h2>{t("repository.noneOpen")}</h2>
@@ -928,7 +1080,7 @@ function App() {
           onClose={() => setPendingClose(null)}
         />
       )}
-      <CommandPalette active={(showOpen || !repository) && !restoring} commands={buildStartCommands} />
+      <CommandPalette active={onWorkspace || ((showOpen || !repository) && !restoring)} commands={buildStartCommands} />
       <Toasts />
     </div>
   );

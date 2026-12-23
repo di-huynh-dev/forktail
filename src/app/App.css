@@ -854,8 +854,13 @@ h1 {
 .repository-tab-item[data-active="true"] .repository-tab {
   max-width: 220px;
 }
-.open-repository {
+.open-repository,
+.workspace-home {
   flex-shrink: 0;
+}
+.workspace-home[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--accent);
 }
 /* A linked worktree's tab sits against its repository's tab, named by its branch. */
 /* An inactive tab's close button takes no room while hidden: it shows over the end of the name on hover or focus. */

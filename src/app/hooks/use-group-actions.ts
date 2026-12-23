@@ -2,17 +2,20 @@ import repositoriesApi from "@/pages/repositories/services/api";
 import { showToast } from "@/core/components/feedback/Toasts";
 import {
   deleteRepoGroup,
+  followActivePath,
   groupTargetPath,
   saveRepoGroup,
   type RepoGroup,
   type RepoGroups,
 } from "@/pages/repositories/utils/repo-groups";
 import { activateRepositoryTab, type RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
+import type { GroupDialogState } from "@/pages/repositories/types/repositories.types";
 import { type Dispatch, type RefObject, type SetStateAction, useEffect, useState } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 
 export function useGroupActions({
   busy,
+  onWorkspace,
   opening,
   groups,
   session,
@@ -27,6 +30,7 @@ export function useGroupActions({
   setGroupDialog,
 }: {
   busy: boolean;
+  onWorkspace: boolean;
   opening: RefObject<boolean>;
   groups: RepoGroups;
   session: RepositoryTabsState;
@@ -38,7 +42,7 @@ export function useGroupActions({
   setPath: Dispatch<SetStateAction<string>>;
   activate: (path: string) => void;
   openRepository: (browse: boolean, requestedPath?: string) => Promise<void>;
-  setGroupDialog: Dispatch<SetStateAction<{ group: RepoGroup | null } | null>>;
+  setGroupDialog: Dispatch<SetStateAction<GroupDialogState | null>>;
 }) {
   const { language, message, t } = useI18n();
   /** Shows a group's tab bar, opening its repositories that are not open yet; the others stay loaded. */
@@ -99,6 +103,10 @@ export function useGroupActions({
     const next = saveRepoGroup(groups, value);
     setGroupDialog(null);
     if (next === groups) return;
+    if (onWorkspace) {
+      setGroups(followActivePath({ ...next, activeId: groups.activeId }, session.activePath));
+      return;
+    }
     setGroups(next);
     // Like picking it in the switcher: its repositories open and its tab bar shows.
     setPendingGroup({ id: value.id ?? next.activeId });

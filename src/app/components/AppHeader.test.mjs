@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import test, { after, before } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createTestServer } from "../../test/vite-server.mjs";
+
+let server, AppHeader, I18nProvider;
+before(async () => {
+  server = await createTestServer();
+  ({ AppHeader } = await server.ssrLoadModule("/src/app/components/AppHeader.tsx"));
+  ({ I18nProvider } = await server.ssrLoadModule("/src/core/i18n/i18n.tsx"));
+});
+after(() => server.close());
+
+const repository = { name: "api", path: "/a/api", gitDir: "/a/api/.git", branch: "main", head: "a", bare: false };
+const nothing = () => {};
+const header = (home, open = true) =>
+  renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      { initialLanguage: "en" },
+      createElement(AppHeader, {
+        session: { tabs: open ? [{ repository, revision: 0 }] : [], activePath: open ? repository.path : null },
+        groups: { groups: [], activeId: null },
+        busy: false,
+        switchGroup: nothing,
+        activate: nothing,
+        setGroupDialog: nothing,
+        openEnvironments: null,
+        tabs: open ? [{ repository, revision: 0 }] : [],
+        tabStatus: {},
+        home,
+        onWorkspace: nothing,
+        busyPaths: new Set(),
+        closeTab: nothing,
+        fetchRepositories: nothing,
+        panelPreferences: { singleRowHeader: true, groupWorktreeTabs: true },
+        setPanelPreferences: nothing,
+        activeClone: null,
+        openMode: "open",
+        setOpenMode: nothing,
+        setShowOpen: nothing,
+        repository: open ? repository : null,
+        desktop: false,
+        appUpdate: { phase: "idle" },
+        runUpdateDownload: nothing,
+        openSettings: nothing,
+      }),
+    ),
+  );
+const workspaceButton = (html) => /<button[^>]*workspace-home[^>]*>/.exec(html)?.[0] ?? "";
+
+test("the Workspace button comes first and shows when its page is open", () => {
+  const html = header("workspace");
+  assert.match(workspaceButton(html), /aria-pressed="true"/);
+  assert.match(workspaceButton(html), /aria-label="Workspace"/);
+  assert.match(workspaceButton(html), /title="[^"]*H\)?"/);
+  assert.equal(html.indexOf("<button"), html.indexOf(workspaceButton(html)));
+  assert.match(workspaceButton(header(null)), /aria-pressed="false"/);
+  assert.match(workspaceButton(header("start", false)), /aria-pressed="false"/);
+});
+
+test("on the Workspace the plus still opens a repository and no tab looks chosen", () => {
+  const html = header("workspace");
+  assert.match(html, /aria-label="Open repository"/);
+  assert.doesNotMatch(html, /aria-selected="true"/);
+  assert.match(header("start"), /aria-label="Return to repository"/);
+  assert.match(header(null), /aria-selected="true"/);
+});

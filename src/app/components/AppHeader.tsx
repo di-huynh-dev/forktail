@@ -4,11 +4,14 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { formatVersion, restartToUpdate, type UpdateState } from "@/core/services/app-updater";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Repository, RepositoryTab, RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
-import type { RepoGroup, RepoGroups } from "@/pages/repositories/utils/repo-groups";
+import type { RepoGroups } from "@/pages/repositories/utils/repo-groups";
 import type { Dispatch, SetStateAction } from "react";
 import type { PanelPreferences } from "@/app/utils/panel-preferences";
 import type { ActiveCloneJob } from "@/pages/repositories/utils/clone-helpers";
 import type { SettingsSection } from "@/app/settings-sections";
+import type { Home } from "@/app/utils/home";
+import { modifierKey } from "@/core/utils/keyboard";
+import type { GroupDialogState } from "@/pages/repositories/types/repositories.types";
 
 export function AppHeader({
   session,
@@ -20,7 +23,8 @@ export function AppHeader({
   openEnvironments,
   tabs,
   tabStatus,
-  showOpen,
+  home,
+  onWorkspace,
   busyPaths,
   closeTab,
   fetchRepositories,
@@ -41,11 +45,12 @@ export function AppHeader({
   busy: boolean;
   switchGroup: (id: string | null) => Promise<void>;
   activate: (path: string) => void;
-  setGroupDialog: Dispatch<SetStateAction<{ group: RepoGroup | null } | null>>;
+  setGroupDialog: Dispatch<SetStateAction<GroupDialogState | null>>;
   openEnvironments: (() => void) | null;
   tabs: RepositoryTab[];
   tabStatus: Record<string, TabStatus>;
-  showOpen: boolean;
+  home: Home;
+  onWorkspace: () => void;
   busyPaths: Set<string>;
   closeTab: (path: string, confirmed?: boolean) => void;
   fetchRepositories: (paths: string[]) => Promise<void>;
@@ -62,8 +67,20 @@ export function AppHeader({
   openSettings: (section?: SettingsSection) => void;
 }) {
   const { t } = useI18n();
+  const showOpen = home !== null;
+  const returns = home === "start" && !!repository;
   return (
     <header className="app-header" data-tauri-drag-region>
+      <button
+        type="button"
+        className="icon-button workspace-home"
+        aria-pressed={home === "workspace"}
+        aria-label={t("dashboard.title")}
+        title={`${t("dashboard.openHint")} (${modifierKey}+Shift+H)`}
+        onClick={onWorkspace}
+      >
+        <Icon name="house" />
+      </button>
       {(session.tabs.length > 0 || groups.groups.length > 0) && (
         <GroupSwitcher
           state={groups}
@@ -99,7 +116,7 @@ export function AppHeader({
         <button
           type="button"
           className="clone-tab-pill"
-          data-active={showOpen && openMode === "clone"}
+          data-active={home === "start" && openMode === "clone"}
           aria-label={t("clone.tabTitle", { name: activeClone.name })}
           title={`${activeClone.name} · ${activeClone.url}`}
           onClick={() => {
@@ -116,10 +133,10 @@ export function AppHeader({
         className="icon-button open-repository"
         disabled={busy}
         onClick={() => setShowOpen((value) => !value || !repository)}
-        aria-label={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")}
-        title={showOpen && repository ? t("repository.returnTo") : t("repository.openTitle")}
+        aria-label={returns ? t("repository.returnTo") : t("repository.openTitle")}
+        title={returns ? t("repository.returnTo") : t("repository.openTitle")}
       >
-        <Icon name={showOpen && repository ? "x" : "plus"} />
+        <Icon name={returns ? "x" : "plus"} />
       </button>
       {panelPreferences.singleRowHeader ? (
         <div id="workspace-toolbar-slot" className="header-toolbar-slot" data-tauri-drag-region />

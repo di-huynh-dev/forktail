@@ -76,7 +76,7 @@ test("every other repository is left alone, with its reason", () => {
   ]);
   assert.deepEqual(plan.ready, []);
   assert.deepEqual(reasons(plan), {
-    missing: "unreadable",
+    missing: "missing",
     busy: "busy",
     offline: "fetchFailed",
     merging: "operation",
@@ -96,4 +96,20 @@ test("a repository that was not read, or whose upstream commit is unknown, never
   const plan = pullPlan([{ ...repository("unread"), status: null }, repository("unknown", { behind: 1 })]);
   assert.deepEqual(plan.ready, []);
   assert.deepEqual(reasons(plan), { unread: "unreadable", unknown: "unreadable" });
+});
+
+test("a folder that is gone or is no repository says so in plain words", () => {
+  const plan = pullPlan([
+    repository("gone", { problem: "missing", error: "Invalid or inaccessible path" }),
+    repository("notes", { problem: "notRepository", error: "not a git repository" }),
+    repository("locked", { problem: "unreadable", error: "permission denied" }),
+  ]);
+  assert.deepEqual(
+    plan.skipped.map(({ reason, detail }) => [reason, detail]),
+    [
+      ["missing", null],
+      ["notRepository", null],
+      ["unreadable", "permission denied"],
+    ],
+  );
 });

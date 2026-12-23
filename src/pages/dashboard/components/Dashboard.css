@@ -1,0 +1,186 @@
+.workspace-page:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.dashboard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+.dashboard:focus {
+  outline: none;
+}
+.dashboard :where(button:not(.icon-button, .primary)) {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.dashboard-header,
+.dashboard-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+}
+.dashboard-header {
+  min-height: 52px;
+  padding-top: 8px;
+}
+.dashboard-header h1 {
+  margin: 0;
+  font-size: 17px;
+}
+.dashboard .dashboard-header .dashboard-updated {
+  padding: 0 6px;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+.dashboard .dashboard-header .dashboard-updated:hover {
+  background: var(--hover);
+}
+.dashboard-commands {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.dashboard-commands button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dashboard-tools {
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+.dashboard-search {
+  display: flex;
+  flex: 0 1 220px;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 140px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--muted);
+}
+.dashboard-search:focus-within {
+  border-color: var(--accent-border);
+}
+.dashboard-search input {
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+}
+.dashboard-filters {
+  display: flex;
+  gap: 2px;
+}
+.dashboard .dashboard-filters button {
+  padding: 0 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+.dashboard .dashboard-filters button:hover {
+  background: var(--hover);
+}
+.dashboard .dashboard-filters button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--text);
+}
+.dashboard-filters span {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-tools select {
+  height: 28px;
+  max-width: 180px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+}
+.dashboard-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 20px 8px;
+  color: var(--muted);
+}
+.dashboard-notice > .icon {
+  flex: none;
+  color: var(--yellow);
+}
+.dashboard-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.dashboard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 12vh auto 0;
+  color: var(--muted);
+  line-height: 1.5;
+  text-align: center;
+}
+.dashboard-empty h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.dashboard-empty p {
+  margin: 0;
+}
+.dashboard-empty > div {
+  display: flex;
+  gap: 8px;
+}
+.dashboard-empty .primary {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+@media (max-width: 960px) {
+  .dashboard-header,
+  .dashboard-tools {
+    padding-inline: 12px;
+  }
+  .dashboard-notice {
+    padding-inline: 12px;
+  }
+  .dashboard-body {
+    padding-inline: 4px;
+  }
+  .dashboard .dashboard-filters button {
+    padding: 0 6px;
+  }
+}

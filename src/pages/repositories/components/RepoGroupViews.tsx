@@ -440,9 +440,11 @@ export function GroupPanel({
               ? null
               : !status.upstream
                 ? t("groups.noUpstreamLower")
-                : !status.ahead && !status.behind
-                  ? t("groups.upToDateLower")
-                  : null;
+                : status.upstreamGone
+                  ? t("groups.upstreamDeletedLower")
+                  : !status.ahead && !status.behind
+                    ? t("groups.upToDateLower")
+                    : null;
           return (
             <li key={path}>
               <button

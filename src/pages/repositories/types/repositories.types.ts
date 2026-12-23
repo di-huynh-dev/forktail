@@ -1,3 +1,5 @@
+import type { RepoGroup } from "../utils/repo-groups";
+
 export type Candidate = { path: string; name: string };
 export type DestinationCheck = {
   status: "available" | "exists" | "parentMissing" | "invalidName";
@@ -22,3 +24,5 @@ export type StartCloneParams = {
   depth?: number;
   recurseSubmodules: boolean;
 };
+
+export type GroupDialogState = { group: RepoGroup | null; adding?: { targetId: string | null } };
