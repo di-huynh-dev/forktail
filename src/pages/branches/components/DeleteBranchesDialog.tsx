@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import branchesApi from "../services/api";
 import { decodeMessage, useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -27,22 +28,12 @@ export default function DeleteBranchesDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   const [unmerged, setUnmerged] = useState<string[]>([]);
   const [force, setForce] = useState(false);
   const [error, setError] = useState("");
   const [losses, setLosses] = useState<BranchLoss[] | null>(null);
   const remote = branches.some((key) => key.startsWith("remote:"));
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
   // Say what would be lost before the click, not after git refuses it.
   useEffect(() => {
     let current = true;

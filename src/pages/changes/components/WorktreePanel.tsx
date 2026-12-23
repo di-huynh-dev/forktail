@@ -3,6 +3,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction, type CSSProperties } from "react";
+import { useToggledDialog } from "@/core/components/dialog/use-modal-dialog";
 import changesApi from "../services/api";
 import { selectFiles, reconcileSelection, type WorktreeChanges, type FileSelection } from "@/core/git/worktree";
 import { ignoresShortcuts, nextItemIndex } from "@/core/utils/keyboard";
@@ -86,11 +87,7 @@ export default function WorktreePanel({
   // The files to discard, or "all" for the whole working directory.
   const [discardTarget, setDiscardTarget] = useState<string[] | "all" | null>(null);
   const [ignoring, setIgnoring] = useState<string[] | null>(null);
-  const discardDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (discardTarget) discardDialog.current?.showModal();
-    else discardDialog.current?.close();
-  }, [discardTarget]);
+  const discardDialog = useToggledDialog(!!discardTarget);
   const [composerSize, setComposerSize] = useLayoutValue("composerSize");
   const [descriptionOpen] = useLayoutSection("commit:description", false);
   const [listSplit, setListSplit] = useLayoutValue("listSplit");

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import branchesApi from "../services/api";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
@@ -28,19 +29,9 @@ export default function UpstreamDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog(".search-select-trigger");
   const [upstream, setUpstream] = useState(branch.upstream ?? "");
   const [error, setError] = useState("");
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLButtonElement>(".search-select-trigger")?.focus();
-    return () => {
-      element.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
   const remotes = references.filter((reference) => reference.kind === "remote" && !reference.name.endsWith("/HEAD"));
   const options = [
     { value: "", label: t("upstream.none") },

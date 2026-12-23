@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useToggledDialog } from "@/core/components/dialog/use-modal-dialog";
 import branchesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
@@ -73,7 +74,7 @@ export default function useStashes({
   const [pending, setPending] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const pickAnchor = useRef<string | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useToggledDialog(!!prompt);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuControl = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -118,10 +119,6 @@ export default function useStashes({
     setPicked([]);
     pickAnchor.current = null;
   }, [repositoryPath]);
-  useEffect(() => {
-    if (prompt) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [prompt]);
   useEffect(() => {
     if (notice) {
       showToast({ text: notice });

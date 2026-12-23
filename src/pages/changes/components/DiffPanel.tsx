@@ -8,6 +8,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import { useToggledDialog } from "@/core/components/dialog/use-modal-dialog";
 import changesApi from "../services/api";
 import { Menu } from "@tauri-apps/api/menu";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
@@ -128,12 +129,8 @@ export default function DiffPanel({
   const [lineSelection, setLineSelection] = useState<LineSelection | null>(null);
   const [view, setView] = useState<"diff" | "code" | "preview" | "history" | "blame">(initialView);
   const [fileSnapshot, setFileSnapshot] = useState<{ identity: string; file: FileContent } | null>(null);
-  const discardDialog = useRef<HTMLDialogElement>(null);
+  const discardDialog = useToggledDialog(!!discard && active);
   const discardTrigger = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (discard && active) discardDialog.current?.showModal();
-    else discardDialog.current?.close();
-  }, [discard, active]);
   function closeDiscard() {
     setDiscard(null);
     requestAnimationFrame(() => {

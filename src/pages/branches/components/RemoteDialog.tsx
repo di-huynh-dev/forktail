@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import branchesApi from "../services/api";
 import gitApi from "@/core/services/git.api";
 import { useI18n } from "@/core/i18n/i18n";
@@ -48,8 +49,8 @@ export default function RemoteDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(remote?.name ?? initial?.name ?? (remotes.includes("origin") ? "" : "origin"));
+  const dialog = useModalDialog(remote || !name ? "input" : "input[name=url]");
   const [fetchUrl, setFetchUrl] = useState(remote?.fetchUrl ?? initial?.fetchUrl ?? "");
   const [separatePush, setSeparatePush] = useState(!!remote?.pushUrl);
   const [pushUrl, setPushUrl] = useState(remote?.pushUrl ?? "");
@@ -57,14 +58,7 @@ export default function RemoteDialog({
   const [pushLocal, setPushLocal] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLInputElement>(remote || !name ? "input" : "input[name=url]")?.select();
-    return () => {
-      element.close();
-      if (previous?.isConnected) previous.focus();
-    };
+    dialog.current?.querySelector<HTMLInputElement>(remote || !name ? "input" : "input[name=url]")?.select();
   }, []);
   const newName = name.trim(),
     url = fetchUrl.trim(),

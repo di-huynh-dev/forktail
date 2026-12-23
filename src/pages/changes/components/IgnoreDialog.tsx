@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { ignorePatterns, type IgnoreScope } from "@/core/git/worktree";
@@ -19,16 +20,7 @@ export default function IgnoreDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    const previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    return () => {
-      element.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
+  const dialog = useModalDialog();
   const options = scopes
     .map((scope) => [scope, ignorePatterns(paths, scope)] as const)
     .filter(([, patterns]) => patterns.length > 0);

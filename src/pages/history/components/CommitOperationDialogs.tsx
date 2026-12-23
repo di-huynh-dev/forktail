@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { fuzzyMatch } from "@/core/utils/fuzzy";
 import { branchColorIndex, remoteBranchName } from "@/core/git/graph";
 import { nextItemIndex } from "@/core/utils/keyboard";
@@ -49,20 +50,10 @@ export function MergeDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog("input");
   const [source, setSource] = useState(request.onto ?? request.sources?.[0]?.ref ?? "");
   const [filter, setFilter] = useState("");
   const listId = useId();
-  useEffect(() => {
-    const element = dialog.current!,
-      previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLElement>("input")?.focus();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
   const sources = (request.sources ?? []).flatMap((item) => {
     const match = fuzzyMatch(item.name, filter);
     return match ? [{ ...item, match }] : [];
@@ -237,17 +228,7 @@ export function MergeBlockedDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!,
-      previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLElement>("button.primary")?.focus();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
+  const dialog = useModalDialog("button.primary");
   const source = shortRef(blocked.request.onto ?? "");
   return (
     <dialog
@@ -325,7 +306,7 @@ export function CommitOperationDialog({
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog("input, .primary");
   const reverting = request.kind === "revert";
   const rebasing = request.kind === "rebase";
   const [commits, setCommits] = useState(request.commits);
@@ -355,16 +336,6 @@ export function CommitOperationDialog({
       ? t("revert.commit")
       : t("cherryPick.title");
   const [parent, setParent] = useState("");
-  useEffect(() => {
-    const element = dialog.current!,
-      previous = document.activeElement as HTMLElement | null;
-    element.showModal();
-    element.querySelector<HTMLElement>("input, .primary")?.focus();
-    return () => {
-      element.close();
-      previous?.focus();
-    };
-  }, []);
   return (
     <dialog
       ref={dialog}

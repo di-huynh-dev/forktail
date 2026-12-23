@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
+import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { decodeMessage, useI18n } from "@/core/i18n/i18n";
 import "@/core/components/dialog/RepositoryDialogs.css";
@@ -26,17 +27,9 @@ export default function CheckoutStashDialog({
 }) {
   const { t } = useI18n();
   const id = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useModalDialog();
   // Bringing the changes along is what switching branch usually means, so it is the default.
   const [reapply, setReapply] = useState(true);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.showModal();
-    return () => {
-      dialog.current?.close();
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
   const choices = [
     [true, t("branch.stash.reapply", { name: label }), t("branch.stash.reapplyHint")],
     [false, t("branch.stash.keep"), t("branch.stash.keepHint")],

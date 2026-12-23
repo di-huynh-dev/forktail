@@ -2,6 +2,7 @@ import CopyButton from "@/core/components/button/CopyButton";
 import AccountAvatar from "@/core/components/avatar/AccountAvatar";
 import { useI18n } from "@/core/i18n/i18n";
 import { useEffect, useId, useRef, useState } from "react";
+import { useToggledDialog } from "@/core/components/dialog/use-modal-dialog";
 import gitApi from "@/core/services/git.api";
 import historyApi from "../services/api";
 import { buildFileTree, type ChangedFile, type WorktreeChanges } from "@/core/git/worktree";
@@ -386,12 +387,8 @@ export default function CommitDetailsPanel({
   const [restoreFile, setRestoreFile] = useState<ChangedFile | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState("");
-  const restoreDialog = useRef<HTMLDialogElement>(null);
+  const restoreDialog = useToggledDialog(!!restoreFile);
   const restoreId = useId();
-  useEffect(() => {
-    if (restoreFile) restoreDialog.current?.showModal();
-    else restoreDialog.current?.close();
-  }, [restoreFile]);
   // Local changes are overwritten only when the dialog has warned about them.
   const localChanges =
     !!restoreFile &&
@@ -425,11 +422,7 @@ export default function CommitDetailsPanel({
   const [removeFile, setRemoveFile] = useState<ChangedFile | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState("");
-  const removeDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (removeFile) removeDialog.current?.showModal();
-    else removeDialog.current?.close();
-  }, [removeFile]);
+  const removeDialog = useToggledDialog(!!removeFile);
   async function removeFromStash() {
     if (!removeFile || operation.current) return;
     operation.current = true;
