@@ -1,7 +1,9 @@
-use crate::repository::{git, inspect_repository};
+use crate::repository::{git, git_with_input, inspect_repository};
 use crate::worktree::read_worktree;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::Path;
+use std::process::Output;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -80,7 +82,10 @@ fn read_wip_diffstat(path: &Path, has_head: bool) -> (usize, usize) {
 }
 
 fn output(path: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
-    let result = git(path, args)?;
+    succeeded(git(path, args)?)
+}
+
+fn succeeded(result: Output) -> Result<Vec<u8>, String> {
     if !result.status.success() {
         return Err(app_error!("history.error.readFailed", error = String::from_utf8_lossy(&result.stderr).trim()));
     }
@@ -256,7 +261,7 @@ pub fn read_history_revealing(
         upstream: None,
         committed_at: None,
     }));
-    let roots: Vec<_> = refs
+    let mut roots: Vec<_> = refs
         .iter()
         .filter(|reference| match reference.kind.as_str() {
             "local" | "remote" => {
@@ -275,7 +280,7 @@ pub fn read_history_revealing(
     let mut commits = Vec::new();
     if show_head || !roots.is_empty() || !stashes.is_empty() {
         let count = (if reveal.is_some() { MAX_COMMITS } else { limit } + 1).to_string();
-        let mut args = vec![
+        let args = [
             "log",
             "--date-order",
             "-z",
@@ -283,19 +288,25 @@ pub fn read_history_revealing(
             "--format=%H%x00%P%x00%s%x00%an%x00%ae%x00%at%x00%ct",
             "-n",
             &count,
+            "--stdin",
+            "--",
         ];
-        args.extend(roots);
         // Walk stash bases normally, but never walk their index/untracked parents.
         let bases: Vec<_> = stashes
             .iter()
             .map(|stash| format!("{}^1", stash.id))
             .collect();
-        args.extend(bases.iter().map(String::as_str));
+        roots.extend(bases.iter().map(String::as_str));
         if show_head {
-            args.push("HEAD");
+            roots.push("HEAD");
         }
-        args.push("--");
-        commits = parse_commits(&output(path, &args)?)?;
+        let mut seen = HashSet::new();
+        let revisions: String = roots
+            .iter()
+            .filter(|root| seen.insert(**root))
+            .map(|root| format!("{root}\n"))
+            .collect();
+        commits = parse_commits(&succeeded(git_with_input(path, &args, revisions)?)?)?;
         if !stashes.is_empty() {
             let mut args = vec![
                 "log",
@@ -346,7 +357,7 @@ pub fn read_history_revealing(
             .chain(&changes.unstaged)
             .chain(&changes.conflicts)
             .map(|file| file.path.as_str())
-            .collect::<std::collections::HashSet<_>>()
+            .collect::<HashSet<_>>()
             .len();
         let (added, removed) = if files > 0 {
             read_wip_diffstat(path, repository.head.is_some())
@@ -803,6 +814,25 @@ mod tests {
                 .count(),
             1001
         );
+    }
+
+    #[test]
+    fn repositories_with_tens_of_thousands_of_refs_open() {
+        let repo = Fixture::new();
+        repo.init();
+        let base = repo.commit("base");
+        let tip = repo.commit("tip");
+        let packed: String = (0..40_000)
+            .map(|index| {
+                let id = if index % 2 == 0 { &base } else { &tip };
+                format!("{id} refs/tags/v{index:05}\n")
+            })
+            .collect();
+        fs::write(repo.0.join(".git/packed-refs"), packed).unwrap();
+        let history = read_history(&repo.0, 20).unwrap();
+        let ids: Vec<_> = history.commits.iter().map(|commit| &commit.id).collect();
+        assert_eq!(ids, [&tip, &base]);
+        assert_eq!(history.refs.iter().filter(|reference| reference.kind == "tag").count(), 40_000);
     }
 
     #[test]
