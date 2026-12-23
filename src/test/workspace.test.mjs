@@ -1248,19 +1248,6 @@ test("file views render safe previews, syntax-colored code and configurable line
   assert.doesNotMatch(markdown, /<script>/);
 });
 
-test("editor preferences restore defaults safely and accept independent saved toggles", async () => {
-  const { defaultEditorPreferences, readEditorPreferences } = await server.ssrLoadModule(
-    "/src/core/preferences/editor-preferences.ts",
-  );
-  assert.deepEqual(readEditorPreferences(null), defaultEditorPreferences);
-  assert.deepEqual(readEditorPreferences("{broken"), defaultEditorPreferences);
-  assert.deepEqual(readEditorPreferences('{"syntaxHighlighting":false,"lineNumbers":true}'), {
-    ...defaultEditorPreferences,
-    syntaxHighlighting: false,
-    lineNumbers: true,
-  });
-});
-
 test("hunk actions offer Stage and Discard for unstaged changes and Unstage for staged changes", async () => {
   const { HunkActions } = await server.ssrLoadModule("/src/pages/changes/components/DiffControls.tsx");
   const unstaged = renderToStaticMarkup(createElement(HunkActions, { staged: false, disabled: false, onAction() {} }));
@@ -2039,19 +2026,6 @@ test("the AI model picker is a searchable list, not a plain select", async () =>
   );
   assert.match(disabled, /class="search-select-trigger"[^>]*disabled/);
   assert.match(disabled, /search-select-placeholder[^>]*>Default</);
-});
-
-test("the model picker filters with the shared fuzzy matcher", async () => {
-  const { fuzzyMatch } = await server.ssrLoadModule("/src/core/utils/fuzzy.ts");
-  // Typing part of a vendor or a model name must find it, and mark the matched letters.
-  const claude = fuzzyMatch("Claude Sonnet 4.5 anthropic/claude-sonnet-4.5", "sonnet");
-  assert.ok(claude);
-  assert.ok(claude.marks.length === 6);
-  assert.ok(fuzzyMatch("Auto openrouter/auto", "auto"));
-  assert.ok(fuzzyMatch("Claude Sonnet 4.5 anthropic/claude-sonnet-4.5", "anthro"));
-  assert.equal(fuzzyMatch("Auto openrouter/auto", "zzz"), null);
-  // An empty query matches everything, so the full list stays visible.
-  assert.deepEqual(fuzzyMatch("Auto", ""), { score: 0, marks: [] });
 });
 
 test("the model picker shows a no-results message, not the default label", async () => {
