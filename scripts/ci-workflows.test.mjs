@@ -40,3 +40,14 @@ test("CI finishes the commit it is testing on main and skips website-only pushes
   assert.match(ci, /pull_request:\n\n/);
   assert.match(ci, /save-if: \$\{\{ github\.ref == 'refs\/heads\/main' \}\}/);
 });
+
+test("publishing a release hands the website over to a run on main", () => {
+  const pages = read("pages");
+  const [, handover, rest] = pages.match(/\n {2}hand-over:\n([\s\S]*?)\n {2}validate:\n([\s\S]*)$/) ?? [];
+  assert.ok(handover, "hand-over job");
+  assert.match(handover, /if: github\.event_name == 'release'/);
+  assert.match(handover, /actions: write/);
+  assert.match(handover, /gh workflow run pages\.yml --repo "\$GITHUB_REPOSITORY" --ref main/);
+  assert.match(rest, /^ {4}if: github\.event_name != 'release'$/m);
+  assert.match(rest, /needs: validate/);
+});

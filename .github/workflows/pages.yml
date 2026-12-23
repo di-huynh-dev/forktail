@@ -18,8 +18,21 @@ permissions:
   contents: read
 
 jobs:
+  hand-over:
+    name: Publish from main
+    if: github.event_name == 'release'
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the website workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   validate:
     name: Validate website sync
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
 
     steps:
