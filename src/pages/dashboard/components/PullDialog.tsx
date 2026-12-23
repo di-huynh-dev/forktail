@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
@@ -24,7 +24,12 @@ export default function PullDialog({
   const { t, message } = useI18n();
   const titleId = useId();
   const dialog = useModalDialog();
+  const close = useRef<HTMLButtonElement>(null);
   const running = state.step === "pulling";
+  useEffect(() => {
+    if (state.step === "pulling") dialog.current?.focus();
+    if (state.step === "done") close.current?.focus();
+  }, [state.step, dialog]);
   const plan = state.step === "checking" ? null : state.plan;
   const count = plan?.ready.filter(({ path }) => chosen.has(path)).length ?? 0;
 
@@ -39,9 +44,13 @@ export default function PullDialog({
         ...(failed ? [t("dashboard.pull.failed", { count: failed })] : []),
       ].join(", ");
     }
-    const { ready, skipped } = state.plan;
+    const { ready, skipped, current } = state.plan;
+    const staying = skipped.length + current;
     return ready.length
-      ? t("dashboard.pull.summary", { ready: ready.length, skipped: skipped.length + state.plan.current })
+      ? [
+          t("dashboard.pull.canMove", { count: ready.length }),
+          ...(staying ? [t("dashboard.pull.staying", { count: staying })] : []),
+        ].join(", ")
       : t("dashboard.pull.nothing");
   };
   const name = (path: string, label: string) => (
@@ -75,6 +84,7 @@ export default function PullDialog({
     <dialog
       ref={dialog}
       className="git-dialog pull-dialog"
+      tabIndex={-1}
       aria-labelledby={titleId}
       aria-busy={state.step === "checking" || running}
       onCancel={(event) => {
@@ -147,7 +157,7 @@ export default function PullDialog({
         </p>
       )}
       <footer>
-        <button type="button" data-autofocus disabled={running} onClick={onClose}>
+        <button ref={close} type="button" data-autofocus disabled={running} onClick={onClose}>
           {state.step === "checking" || (state.step === "review" && plan!.ready.length > 0)
             ? t("common.cancel")
             : t("common.close")}

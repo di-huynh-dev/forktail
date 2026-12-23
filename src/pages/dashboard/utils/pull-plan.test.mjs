@@ -43,6 +43,7 @@ test("only a clean repository that is behind moves, with the commits it was show
       source: "origin/main",
       head: "a".repeat(40),
       upstream: "b".repeat(40),
+      shared: "/w/orders-api/.git",
       commits: 2,
       untracked: 0,
     },

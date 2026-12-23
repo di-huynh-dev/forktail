@@ -154,3 +154,21 @@ test("a problem with the network is one line with a way to try again", async () 
   assert.equal(html.match(/GitLab is unreachable/g).length, 1);
   assert.match(html, /role="alert"[^>]*>.*Retry/s);
 });
+
+test("pipelines that could not be read are never presented as passing", async () => {
+  const unread = [{ id: null, name: null, rows: [row("shop", {}, { unknown: ["pipelines"] }), row("api")] }];
+  const html = await render({ groups: unread }, { filter: "pipelines" });
+  assert.match(html, />Failed pipelines <span[^>]*>\?</);
+  assert.match(text(html), /1 repository could not be read, so something may be missing here\. Retry/);
+  assert.doesNotMatch(html, /No watched branch/);
+});
+
+test("with a search the page only speaks for what was searched", async () => {
+  const html = text(await render({}, { filter: "uncommitted", search: "api" }));
+  assert.match(html, /The only repository in this search or group does not match the filter/);
+  assert.doesNotMatch(html, /No repository has uncommitted changes/);
+});
+
+test("pulling says how many repositories it touches once some are hidden", async () => {
+  assert.match(text(await render({}, { filter: "uncommitted" })), /Pull 1 shown…/);
+});

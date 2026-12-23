@@ -3,9 +3,14 @@ import { usePolling } from "./use-polling";
 
 export function useActiveRefresh(refresh: () => Promise<void>, active: boolean, delay: number) {
   const last = useRef<{ refresh: () => Promise<void>; at: number } | null>(null);
+  const running = useRef<(() => Promise<void>) | null>(null);
   const run = useCallback(() => {
+    if (running.current === refresh) return;
+    running.current = refresh;
     last.current = { refresh, at: Date.now() };
-    void refresh();
+    void refresh().finally(() => {
+      if (running.current === refresh) running.current = null;
+    });
   }, [refresh]);
   useEffect(() => {
     if (!active) return;

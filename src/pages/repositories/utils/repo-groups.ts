@@ -104,6 +104,28 @@ export function removeRepoPath(state: RepoGroups, path: string): RepoGroups {
   return { groups, activeId: groups.some(({ id }) => id === state.activeId) ? state.activeId : null };
 }
 
+export function restoreRepoPath(state: RepoGroups, before: RepoGroups, path: string): RepoGroups {
+  return before.groups.reduce((current, group) => {
+    const index = group.paths.indexOf(path);
+    if (index < 0) return current;
+    const existing = current.groups.find(({ id }) => id === group.id);
+    if (!existing) {
+      const { id, name } = group;
+      return { ...current, groups: [...current.groups, { id, name, paths: [path] }] };
+    }
+    if (existing.paths.includes(path)) return current;
+    const next = group.paths.slice(index + 1).find((entry) => existing.paths.includes(entry));
+    const previous = [...group.paths.slice(0, index)].reverse().find((entry) => existing.paths.includes(entry));
+    const at = previous
+      ? existing.paths.indexOf(previous) + 1
+      : next
+        ? existing.paths.indexOf(next)
+        : existing.paths.length;
+    const paths = [...existing.paths.slice(0, at), path, ...existing.paths.slice(at)];
+    return { ...current, groups: current.groups.map((entry) => (entry === existing ? { ...entry, paths } : entry)) };
+  }, state);
+}
+
 export function replaceRepoPath(state: RepoGroups, from: string, to: string): RepoGroups {
   return {
     ...state,

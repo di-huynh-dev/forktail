@@ -49,9 +49,12 @@ export function usePullAll({
     const results = new Map<string, PullResult>();
     const progress = () => setState({ step: "pulling", plan, done: results.size, total: items.length });
     progress();
-    await runLimited(items, parallelPulls, async (item) => {
-      results.set(item.path, { ...item, error: await pull(item) });
-      progress();
+    const clones = [...new Set(items.map(({ shared }) => shared))];
+    await runLimited(clones, parallelPulls, async (clone) => {
+      for (const item of items.filter(({ shared }) => shared === clone)) {
+        results.set(item.path, { ...item, error: await pull(item) });
+        progress();
+      }
     });
     setState({ step: "done", plan, results: items.flatMap(({ path }) => results.get(path) ?? []) });
   }

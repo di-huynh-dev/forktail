@@ -82,6 +82,7 @@ export function pipelineSummary(newest: BranchPipeline[], now: number): Pipeline
 export function branchesToAsk(pipelines: BranchPipeline[], branches: string[], more: boolean, now: number): string[] {
   const oldest = Math.min(...pipelines.map(({ createdAt }) => createdAt));
   if (!more || now - oldest > recentFailure) return [];
+  if (pipelines.some(({ workflow }) => workflow !== null)) return branches;
   return branches.filter((branch) => !pipelines.some((item) => item.branch === branch));
 }
 

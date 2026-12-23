@@ -121,6 +121,23 @@ export function closeRepositoryTab(state: RepositoryTabsState, path: string): Re
   return { tabs, activePath };
 }
 
+export function moveRepositoryTab(
+  state: RepositoryTabsState,
+  from: string,
+  repository: Repository,
+): RepositoryTabsState {
+  const { path } = repository;
+  const open = state.tabs.some((tab) => tab.repository.path === path);
+  const moved = state.tabs.some((tab) => tab.repository.path === from);
+  if (!moved || from === path) return state;
+  return {
+    tabs: open
+      ? state.tabs.filter((tab) => tab.repository.path !== from)
+      : state.tabs.map((tab) => (tab.repository.path === from ? { repository, revision: 0 } : tab)),
+    activePath: state.activePath === from ? path : state.activePath,
+  };
+}
+
 export async function restoreRepositoryTabs(
   saved: SavedRepositorySession,
   open: (path: string) => Promise<Repository | null>,

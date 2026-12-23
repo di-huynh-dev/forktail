@@ -34,6 +34,7 @@ export function pullPlan(candidates: PullCandidate[]): PullPlan {
         source: status.upstream,
         head: status.head,
         upstream: status.upstreamHead,
+        shared: status.commonDir ?? path,
         commits: status.behind,
         untracked: status.untracked,
       } as PullItem);

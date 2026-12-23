@@ -134,6 +134,8 @@ test("a branch is asked for on its own only when the first page may have missed 
   assert.deepEqual(branchesToAsk(gitLabPipelines(list(30, day / 10)), branches, false, now), []);
   assert.deepEqual(branchesToAsk(gitLabPipelines(list(30, day)), branches, true, now), []);
   assert.deepEqual(branchesToAsk([], branches, false, now), []);
+  const runs = list(30, day / 10).map((item) => ({ ...gitLabPipelines([item])[0], workflow: "CI" }));
+  assert.deepEqual(branchesToAsk(runs, branches, true, now), branches);
 });
 
 const item = (id, branch, age) => ({

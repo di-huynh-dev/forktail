@@ -446,7 +446,8 @@ pub fn fast_forward(path: &Path, branch: &str, head: &str, upstream: &str) -> Re
     let root = Path::new(&repository.path);
     ensure_idle(root)?;
     let tracking = git(root, &["rev-parse", "--verify", "--quiet", "@{upstream}^{commit}"])?;
-    if repository.branch.as_deref() != Some(branch)
+    let current = git(root, &["symbolic-ref", "--quiet", "HEAD"])?;
+    if String::from_utf8_lossy(&current.stdout).trim() != format!("refs/heads/{branch}")
         || repository.head.as_deref() != Some(head)
         || !tracking.status.success()
         || String::from_utf8_lossy(&tracking.stdout).trim() != upstream
@@ -484,6 +485,16 @@ pub fn fast_forward(path: &Path, branch: &str, head: &str, upstream: &str) -> Re
     Err(app_error!("pull.error.fastForwardFailed", branch = branch, detail = detail))
 }
 
+pub(crate) fn overwrites_branches(root: &Path) -> bool {
+    git(root, &["config", "-z", "--get-regexp", r"^remote\..*\.fetch$"]).is_ok_and(|output| {
+        String::from_utf8_lossy(&output.stdout)
+            .split('\0')
+            .filter_map(|entry| entry.split_once('\n'))
+            .filter_map(|(_, refspec)| refspec.split_once(':'))
+            .any(|(_, target)| target.starts_with("refs/heads/") || target.starts_with("refs/*"))
+    })
+}
+
 /// Fetches one remote, or each remote in turn so that one unreachable remote does not keep the
 /// others from updating. `prune` also drops remote-tracking branches deleted on the remote.
 pub fn fetch_remotes(path: &Path, remote: Option<&str>, prune: bool) -> Result<PullResult, String> {
@@ -507,14 +518,18 @@ pub fn fetch_remotes(path: &Path, remote: Option<&str>, prune: bool) -> Result<P
         .iter()
         .filter(|r| remote.is_none_or(|n| n == r.as_str()))
         .collect();
+    let prune = prune && !overwrites_branches(root);
     let mut failures: Vec<(String, String)> = Vec::new();
     for name in &selected {
         if let Err(detail) = fetch_one(root, name, if prune { &["--prune"] } else { &[] }, None) {
             failures.push(((*name).clone(), detail));
         }
     }
+    let fetch_head = Path::new(&repository.git_dir).join("FETCH_HEAD");
     if !failures.is_empty() {
-        let _ = std::fs::write(Path::new(&repository.git_dir).join("FETCH_HEAD"), "");
+        let _ = std::fs::write(fetch_head, "");
+    } else if std::fs::metadata(&fetch_head).is_ok_and(|file| file.len() == 0) {
+        let _ = std::fs::write(fetch_head, "\n");
     }
     match failures.as_slice() {
         [] => Ok(PullResult {
@@ -1055,6 +1070,43 @@ mod tests {
         assert!(!f.local.join("three.txt").exists());
         assert_eq!(fs::read_to_string(f.local.join("keep.txt")).unwrap(), "untracked");
         assert_eq!(f.run(&["stash", "list"]), "");
+    }
+
+    #[test]
+    fn fast_forward_moves_a_branch_that_shares_its_name_with_a_tag() {
+        let f = Fixture::new();
+        f.run(&["tag", "main"]);
+        let next = f.commit_at(&f.source, "one.txt", "1", "One");
+        fetch_remotes(&f.local, None, false).unwrap();
+        let head = f.run(&["rev-parse", "refs/heads/main"]);
+        fast_forward(&f.local, "main", &head, &next).unwrap();
+        assert_eq!(f.run(&["rev-parse", "HEAD"]), next);
+    }
+
+    #[test]
+    fn a_fetch_never_prunes_the_branches_of_a_mirror() {
+        let f = Fixture::new();
+        let source = f.source.to_string_lossy().into_owned();
+        f.run_at(&f.root, &["clone", "--quiet", "--mirror", &source, "mirror.git"]);
+        let mirror = f.root.join("mirror.git");
+        f.run_at(&mirror, &["branch", "wip", "main"]);
+        f.run_at(&mirror, &["worktree", "add", "--quiet", "-b", "feat", "../linked"]);
+        let linked = f.root.join("linked");
+        fetch_remotes(&linked, None, true).unwrap();
+        let branches = f.run_at(&mirror, &["branch", "--format=%(refname:short)"]);
+        assert_eq!(branches.lines().collect::<Vec<_>>(), ["feat", "main", "wip"]);
+        assert!(overwrites_branches(&linked));
+        assert!(!overwrites_branches(&f.local));
+    }
+
+    #[test]
+    fn a_fetch_from_an_empty_remote_did_not_fail() {
+        let f = Fixture::new();
+        f.run_at(&f.root, &["init", "--quiet", "--bare", "empty.git"]);
+        let empty = f.root.join("empty.git").to_string_lossy().into_owned();
+        f.run(&["remote", "add", "zbackup", &empty]);
+        fetch_remotes(&f.local, None, false).unwrap();
+        assert!(!last_fetch(&f.local).unwrap().unwrap().failed);
     }
 
     #[test]

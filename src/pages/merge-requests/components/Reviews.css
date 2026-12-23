@@ -68,7 +68,8 @@
 }
 .merge-request-holds {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 .merge-request-holds > [data-tone="error"] {
   color: var(--red);
@@ -83,4 +84,7 @@
   .merge-request-author {
     display: none;
   }
+}
+.review-count:focus-visible {
+  outline-offset: -2px;
 }

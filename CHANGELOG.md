@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
 ### Added
 
 - Added the Workspace, a page that shows the state of all your projects at once: uncommitted changes, commits to push and pull, failed pipelines and GitLab merge requests to review. From it you can fetch every repository, pull the ones that can move forward safely, and open a project in VS Code, Cursor or a terminal. Forktail opens on it once there are two repositories; Settings › Interface can bring back the last repository instead.

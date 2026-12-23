@@ -7,9 +7,14 @@ export type DashboardSection = { id: string | null; name: string | null; reposit
 export type AttentionReason =
   "unreadable" | "conflict" | "operation" | "diverged" | "uncommitted" | "behind" | "pipeline" | "review";
 export type DashboardFilter = "all" | "attention" | "uncommitted" | "behind" | "pipelines" | "review";
-export type AttentionRow = { status: RepositoryStatus | null; failed: number | null; reviews: number | null };
 export type DashboardSources = { pipelines: boolean; review: boolean };
-export type FilterCount = { count: number; complete: boolean };
+export type AttentionRow = {
+  status: RepositoryStatus | null;
+  failed: number | null;
+  reviews: number | null;
+  unknown?: (keyof DashboardSources)[];
+};
+export type FilterCount = { count: number; complete: boolean; unknown: number };
 
 export type DashboardRow = DashboardRepository &
   AttentionRow & {
@@ -63,6 +68,7 @@ export type PullItem = {
   source: string;
   head: string;
   upstream: string;
+  shared: string;
   commits: number;
   untracked: number;
 };

@@ -67,6 +67,7 @@ export type RepositoryStatus = {
   root: string | null;
   commonDir: string | null;
   bare: boolean;
+  mirror: boolean;
   branch: string | null;
   head: string | null;
   upstream: string | null;

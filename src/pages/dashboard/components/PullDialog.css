@@ -110,3 +110,6 @@
   color: var(--muted);
   font-size: 12px;
 }
+.pull-dialog:focus {
+  outline: none;
+}

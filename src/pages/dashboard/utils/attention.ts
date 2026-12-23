@@ -45,9 +45,12 @@ const read: Record<DashboardFilter, (row: AttentionRow) => boolean> = {
   pipelines: ({ failed }) => failed !== null,
   review: ({ reviews }) => reviews !== null,
 };
+const isUnknown = ({ unknown = [] }: AttentionRow, filter: DashboardFilter) =>
+  filter === "attention" ? unknown.length > 0 : unknown.some((source) => source === filter);
 export const countRows = (rows: AttentionRow[], filter: DashboardFilter): FilterCount => ({
   count: rows.filter((row) => matchesFilter(row, filter)).length,
   complete: rows.every(read[filter]),
+  unknown: rows.filter((row) => !matchesFilter(row, filter) && isUnknown(row, filter)).length,
 });
 
 const urgency = (row: AttentionRow) => {

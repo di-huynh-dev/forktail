@@ -10,7 +10,7 @@ import type {
   DashboardView,
   RowActions,
 } from "../types/dashboard.types";
-import { everyGroup, filterCounts, shownGroups, shownPaths } from "../utils/shown";
+import { everyGroup, filterCounts, initialView, shownGroups, shownPaths } from "../utils/shown";
 import DashboardFilters from "./DashboardFilters";
 import DashboardTable from "./DashboardTable";
 import "./Dashboard.css";
@@ -80,6 +80,11 @@ export default function Dashboard({
   useEffect(() => {
     if (active && !document.querySelector("dialog[open]")) page.current?.focus({ preventScroll: true });
   }, [active]);
+  const inside = useRef(false);
+  useEffect(() => {
+    if (!active || !inside.current || document.activeElement !== document.body) return;
+    if (!document.querySelector("dialog[open]")) page.current?.focus({ preventScroll: true });
+  });
   const focusFirst = (event: KeyboardEvent) => {
     event.preventDefault();
     page.current?.querySelector<HTMLElement>("[data-dashboard-name]")?.focus();
@@ -120,14 +125,27 @@ export default function Dashboard({
         </div>
       );
     if (counts.all.count && !counts[filter].complete) return <Skeleton rows={3} label={t("common.loading")} />;
+    const { unknown } = counts[filter];
+    if (counts.all.count && unknown)
+      return (
+        <div className="dashboard-empty">
+          <p>{t("dashboard.unread", { count: unknown })}</p>
+          <button type="button" onClick={onRefresh}>
+            {t("common.retry")}
+          </button>
+        </div>
+      );
+    const narrowed = counts.all.count > 0 && counts.all.count < total;
     return (
       <div className="dashboard-empty">
         <p>
           {view.search.trim() && !counts.all.count
             ? t("dashboard.noMatch", { search: view.search.trim() })
-            : t(`dashboard.empty.${filter}`)}
+            : narrowed
+              ? t("dashboard.empty.narrowed", { count: counts.all.count })
+              : t(`dashboard.empty.${filter}`)}
         </p>
-        <button type="button" onClick={() => (counts.all.count ? onView({ filter: "all" }) : onView({ search: "" }))}>
+        <button type="button" onClick={() => (counts.all.count ? onView(initialView) : onView({ search: "" }))}>
           {counts.all.count ? t("dashboard.showAll") : t("dashboard.clearSearch")}
         </button>
       </div>
@@ -140,6 +158,12 @@ export default function Dashboard({
       className="dashboard"
       aria-labelledby={titleId}
       tabIndex={-1}
+      onFocus={() => {
+        inside.current = true;
+      }}
+      onBlur={(event) => {
+        if (event.target.isConnected && !event.target.matches(":disabled")) inside.current = false;
+      }}
       onKeyDown={(event) => {
         if (event.key === "ArrowDown" && event.target === event.currentTarget) focusFirst(event);
       }}
@@ -181,7 +205,9 @@ export default function Dashboard({
               onClick={() => onPull(paths)}
             >
               <Icon name="arrow-down-to-line" size={14} />
-              {t("dashboard.pull")}
+              {paths.length && paths.length < total
+                ? t("dashboard.pullShown", { count: paths.length })
+                : t("dashboard.pull")}
             </button>
           </div>
         )}

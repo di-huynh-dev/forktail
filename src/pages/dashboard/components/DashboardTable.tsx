@@ -78,7 +78,13 @@ export default function DashboardTable({
           <ChangesCell status={status} />
         </td>
         <td>
-          <SyncCell status={status} fetchFailed={!fetching && (!!fetchError || !!status?.lastFetch?.failed)} />
+          <SyncCell
+            name={name}
+            status={status}
+            fetchFailed={!fetching && (!!fetchError || !!status?.lastFetch?.failed)}
+            expanded={openErrors.includes(path)}
+            onToggle={fetchError ? () => toggleError(path) : null}
+          />
         </td>
         <td>{pipeline}</td>
         <td>{review}</td>

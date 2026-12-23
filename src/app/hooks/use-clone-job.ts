@@ -19,6 +19,7 @@ import { useI18n } from "@/core/i18n/i18n";
 
 export function useCloneJob({
   showOpen,
+  onWorkspace,
   openMode,
   session,
   desktop,
@@ -30,6 +31,7 @@ export function useCloneJob({
   setOpenMode,
 }: {
   showOpen: boolean;
+  onWorkspace: boolean;
   openMode: "open" | "clone" | "init";
   session: RepositoryTabsState;
   desktop: boolean;
@@ -56,6 +58,8 @@ export function useCloneJob({
   activeCloneRef.current = activeClone;
   const showOpenRef = useRef(showOpen);
   showOpenRef.current = showOpen;
+  const onWorkspaceRef = useRef(onWorkspace);
+  onWorkspaceRef.current = onWorkspace;
   const openModeRef = useRef(openMode);
   openModeRef.current = openMode;
   const tabsCountRef = useRef(0);
@@ -110,14 +114,19 @@ export function useCloneJob({
       });
       setActiveClone(null);
       setCloneDraft((current) => ({ ...current, url: "", name: "", branch: "" }));
-      const watchingClone = (showOpenRef.current && openModeRef.current === "clone") || tabsCountRef.current === 0;
+      const watchingClone =
+        (showOpenRef.current && openModeRef.current === "clone") ||
+        (tabsCountRef.current === 0 && !onWorkspaceRef.current);
       if (watchingClone) {
         acceptRepository(result);
       } else {
         setSession((current) =>
           current.tabs.some((tab) => tab.repository.path === result.path)
             ? current
-            : { ...current, tabs: [...current.tabs, { repository: result, revision: 0 }] },
+            : {
+                tabs: [...current.tabs, { repository: result, revision: 0 }],
+                activePath: current.activePath ?? result.path,
+              },
         );
         setRecent((current) => rememberRepository(current, result));
         showToast({

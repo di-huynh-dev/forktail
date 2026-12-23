@@ -1,5 +1,5 @@
 import type { useI18n } from "@/core/i18n/i18n";
-import type { RepositoryStatus } from "@/core/types/git.types";
+import type { LastFetch, RepositoryStatus } from "@/core/types/git.types";
 
 export type FetchTarget = { path: string; key: string; shared: string[] };
 export type FetchResult = { path: string; name: string; error: string | null };
@@ -7,6 +7,10 @@ export type FetchResult = { path: string; name: string; error: string | null };
 export const nothingToFetch = "fetch.error.noRemotes";
 export const hasNoRemotes = (error: string | null) => !!error?.includes(nothingToFetch);
 const namedFailures = 3;
+
+export type FetchError = { text: string; at: number };
+export const currentError = (error: FetchError | null | undefined, lastFetch: LastFetch | null | undefined) =>
+  !error || (lastFetch && !lastFetch.failed && lastFetch.at * 1000 > error.at) ? null : error.text;
 
 export function fetchTargets(
   paths: string[],
@@ -16,7 +20,7 @@ export function fetchTargets(
   const targets = new Map<string, FetchTarget>();
   for (const path of paths) {
     const status = statuses[path];
-    if (status?.problem || status?.bare || busy(path)) continue;
+    if (status?.problem || status?.bare || status?.mirror || busy(path)) continue;
     const key = status?.commonDir ?? path;
     if (targets.has(key)) continue;
     const shared = Object.values(statuses).filter(({ commonDir }) => commonDir && commonDir === key);

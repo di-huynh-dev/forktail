@@ -1,7 +1,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createTestServer } from "../../test/vite-server.mjs";
-import { fetchSummary, fetchTargets, nothingToFetch } from "./workspace-fetch.ts";
+import { currentError, fetchSummary, fetchTargets, nothingToFetch } from "./workspace-fetch.ts";
 
 const server = await createTestServer();
 after(() => server.close());
@@ -14,6 +14,7 @@ const statuses = Object.fromEntries(
     status("/w/shop-review", { commonDir: "/w/shop/.git" }),
     status("/w/api"),
     status("/w/mirror", { bare: true }),
+    status("/w/linked", { mirror: true, commonDir: "/w/mirror.git" }),
     status("/w/gone", { problem: "missing", commonDir: null }),
   ].map((entry) => [entry.path, entry]),
 );
@@ -33,6 +34,19 @@ test("a repository that cannot be read, is bare or busy is left out", () => {
     targets(["/w/shop", "/w/shop-review", "/w/api"], (path) => path === "/w/shop"),
     ["/w/shop-review", "/w/api"],
   );
+});
+
+test("a worktree whose fetch would overwrite its own branches is left out", () => {
+  assert.deepEqual(targets(["/w/linked", "/w/api"]), ["/w/api"]);
+});
+
+test("a failed fetch is forgotten once a newer one worked, wherever it was started", () => {
+  const error = { text: "no network", at: 5000 };
+  assert.equal(currentError(error, null), "no network");
+  assert.equal(currentError(error, { at: 4, failed: false }), "no network");
+  assert.equal(currentError(error, { at: 9, failed: true }), "no network");
+  assert.equal(currentError(error, { at: 9, failed: false }), null);
+  assert.equal(currentError(undefined, null), null);
 });
 
 test("a repository that was not read yet is fetched on its own", () => {

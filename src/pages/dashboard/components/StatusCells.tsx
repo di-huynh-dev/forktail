@@ -55,22 +55,56 @@ export function ChangesCell({ status }: { status: RepositoryStatus | null }) {
   );
 }
 
-export function SyncCell({ status, fetchFailed }: { status: RepositoryStatus | null; fetchFailed: boolean }) {
+export function SyncCell({
+  name,
+  status,
+  fetchFailed,
+  expanded,
+  onToggle,
+}: {
+  name: string;
+  status: RepositoryStatus | null;
+  fetchFailed: boolean;
+  expanded: boolean;
+  onToggle: (() => void) | null;
+}) {
   const { t } = useI18n();
   if (!status) return <Loading />;
   const { bare, head, upstream, upstreamGone, ahead, behind } = status;
   if (bare || !head) return <Nothing />;
-  const old = fetchFailed && upstream && (
-    <span className="dashboard-old" title={t("dashboard.fetchFailedHint")}>
-      <Icon name="triangle-alert" size={12} />
-      <span className="sr-only">{t("dashboard.fetchFailedHint")}</span>
-    </span>
-  );
-  if (!upstream) return <span className="dashboard-muted">{t("dashboard.notTracked")}</span>;
+  const old =
+    fetchFailed && onToggle ? (
+      <button
+        type="button"
+        className="dashboard-old"
+        aria-expanded={expanded}
+        aria-label={t("dashboard.showFetchError", { name })}
+        title={t("dashboard.fetchFailedHint")}
+        onClick={onToggle}
+      >
+        <Icon name="triangle-alert" size={12} />
+      </button>
+    ) : (
+      fetchFailed &&
+      upstream && (
+        <span className="dashboard-old" title={t("dashboard.fetchFailedHint")}>
+          <Icon name="triangle-alert" size={12} />
+          <span className="sr-only">{t("dashboard.fetchFailedHint")}</span>
+        </span>
+      )
+    );
+  if (!upstream)
+    return (
+      <span className="dashboard-sync">
+        <span className="dashboard-muted">{t("dashboard.notTracked")}</span>
+        {onToggle && old}
+      </span>
+    );
   if (upstreamGone)
     return (
-      <span className="dashboard-muted" title={t("dashboard.upstreamDeletedHint", { upstream })}>
-        {t("dashboard.upstreamDeleted")}
+      <span className="dashboard-sync" title={t("dashboard.upstreamDeletedHint", { upstream })}>
+        <span className="dashboard-muted">{t("dashboard.upstreamDeleted")}</span>
+        {onToggle && old}
       </span>
     );
   const count = (arrow: string, className: string, label: string) => (

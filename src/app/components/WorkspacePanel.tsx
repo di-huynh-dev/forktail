@@ -122,16 +122,22 @@ export function WorkspacePanel({
     openLink(safeGitLabUrl(request.web_url, project.target.instance));
 
   async function fetchShown(targets: string[]) {
-    if (progress) return;
-    setProgress({ done: 0, total: targets.length });
-    const { results } = await fetchPaths(targets, (done, total) => setProgress({ done, total }));
-    setProgress(null);
+    const several = targets.length > 1;
+    if (several && progress) {
+      showToast({ text: t("dashboard.fetchingCount", progress) });
+      return;
+    }
+    if (several) setProgress({ done: 0, total: targets.length });
+    const { results } = await fetchPaths(targets, (done, total) => {
+      if (several) setProgress({ done, total });
+    });
+    if (several) setProgress(null);
     const { error, title, text } = fetchSummary(results, t);
     const [only] = results;
     if (results.length === 1 && only.error && error)
       showToast({ error, title: t("groups.fetchFailedIn", { name: only.name }), text: message(only.error) });
     else if (results.length) showToast({ error, title, text });
-    else showToast({ text: t("tabs.operationInProgress"), error: true });
+    else showToast({ text: t(targets.some(isBusy) ? "dashboard.busy" : "dashboard.nothingToFetch") });
   }
 
   async function check(targets: string[], onProgress: (done: number, total: number) => void) {
@@ -147,7 +153,7 @@ export function WorkspacePanel({
   }
 
   async function pull({ path, branch, source, head, upstream }: PullItem) {
-    if (isBusy(path)) return "tabs.operationInProgress";
+    if (isBusy(path)) return "dashboard.busy";
     onOperation(path, true);
     const error = await gitApi.fastForward({ path, branch, source, head, upstream }).then(() => null, errorText);
     onOperation(path, false);
@@ -193,6 +199,10 @@ export function WorkspacePanel({
       status,
       failed: failed ?? (unread(project) ? null : 0),
       reviews: entries?.length ?? (unread(review) ? null : 0),
+      unknown: [
+        ...(project?.error && !project.newest ? (["pipelines"] as const) : []),
+        ...(review?.error && !entries ? (["review"] as const) : []),
+      ],
       fetching: fetching.has(path),
       fetchError: errors[path] ?? null,
       pipeline: (
@@ -235,31 +245,33 @@ export function WorkspacePanel({
   };
 
   return (
-    <div className="workspace-page" hidden={!active}>
-      <Dashboard
-        active={active}
-        groups={listed.map(({ id, name, repositories }) => ({ id, name, rows: repositories.map(rowOf) }))}
-        view={view}
-        updatedAt={updatedAt}
-        connected={{ pipelines: pipelines.connected, review: inbox.connected }}
-        notice={networkNotice([
-          ...Object.values(pipelines.projects).map((project) => project?.error),
-          ...Object.values(reviews).map((review) => review?.error),
-        ])}
-        progress={progress}
-        editors={editors}
-        actions={actions}
-        onView={changeView}
-        onRefresh={() => {
-          void readAll();
-          void pipelines.refresh();
-          void inbox.refresh();
-        }}
-        onAdd={() => onAdd(view.group)}
-        onOpenRepository={onOpenRepository}
-        onPull={setPulling}
-        onConnect={onConnect}
-      />
+    <>
+      <div className="workspace-page" hidden={!active}>
+        <Dashboard
+          active={active}
+          groups={listed.map(({ id, name, repositories }) => ({ id, name, rows: repositories.map(rowOf) }))}
+          view={view}
+          updatedAt={updatedAt}
+          connected={{ pipelines: pipelines.connected, review: inbox.connected }}
+          notice={networkNotice([
+            ...Object.values(pipelines.projects).map((project) => project?.error),
+            ...Object.values(reviews).map((review) => review?.error),
+          ])}
+          progress={progress}
+          editors={editors}
+          actions={actions}
+          onView={changeView}
+          onRefresh={() => {
+            void readAll();
+            void pipelines.refresh();
+            void inbox.refresh();
+          }}
+          onAdd={() => onAdd(view.group)}
+          onOpenRepository={onOpenRepository}
+          onPull={setPulling}
+          onConnect={onConnect}
+        />
+      </div>
       {pulling && (
         <PullProjects
           count={pulling.length}
@@ -272,6 +284,6 @@ export function WorkspacePanel({
           onClose={() => setPulling(null)}
         />
       )}
-    </div>
+    </>
   );
 }

@@ -65,8 +65,8 @@ test("one group can be shown alone, and a group that was deleted shows everythin
 
 test("the numbers beside the filters follow the group and the search, not the chosen filter", () => {
   const counts = filterCounts(groups, view({ filter: "behind", group: "acme" }));
-  assert.deepEqual(counts.all, { count: 2, complete: true });
-  assert.deepEqual(counts.behind, { count: 1, complete: true });
-  assert.deepEqual(counts.uncommitted, { count: 0, complete: true });
+  assert.deepEqual(counts.all, { count: 2, complete: true, unknown: 0 });
+  assert.deepEqual(counts.behind, { count: 1, complete: true, unknown: 0 });
+  assert.deepEqual(counts.uncommitted, { count: 0, complete: true, unknown: 0 });
   assert.equal(filterCounts(groups, view({ search: "notes" })).all.count, 1);
 });

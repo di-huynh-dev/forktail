@@ -12,6 +12,7 @@ const unreadable = (path: string, error: string): RepositoryStatus => ({
   root: null,
   commonDir: null,
   bare: false,
+  mirror: false,
   branch: null,
   head: null,
   upstream: null,

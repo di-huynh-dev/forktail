@@ -56,8 +56,8 @@ test("the sample workspace has six rows and five that need attention, the worst 
 test("a repository with several problems keeps all its reasons and counts once", () => {
   const busy = row("shop", { changes: 3, conflicts: 1, operation: "rebase", ahead: 1, behind: 4 }, { failed: 2 });
   assert.deepEqual(reasonsOf(busy), ["conflict", "operation", "diverged", "uncommitted", "behind", "pipeline"]);
-  assert.deepEqual(countRows([busy], "attention"), { count: 1, complete: true });
-  assert.deepEqual(countRows([busy], "pipelines"), { count: 1, complete: true });
+  assert.deepEqual(countRows([busy], "attention"), { count: 1, complete: true, unknown: 0 });
+  assert.deepEqual(countRows([busy], "pipelines"), { count: 1, complete: true, unknown: 0 });
 });
 
 test("a repository that is only ahead, or was not read yet, does not ask for attention", () => {
@@ -96,10 +96,21 @@ test("a number is only final once every row it depends on was read", () => {
     row("a", { changes: 1 }, { failed: 1, reviews: null }),
     row("b", null, { failed: null, reviews: null }),
   ];
-  assert.deepEqual(countRows(rows, "all"), { count: 2, complete: true });
-  assert.deepEqual(countRows(rows, "uncommitted"), { count: 1, complete: false });
-  assert.deepEqual(countRows(rows, "pipelines"), { count: 1, complete: false });
-  assert.deepEqual(countRows(rows, "review"), { count: 0, complete: false });
-  assert.deepEqual(countRows([rows[0]], "uncommitted"), { count: 1, complete: true });
-  assert.deepEqual(countRows([rows[0]], "attention"), { count: 1, complete: false });
+  assert.deepEqual(countRows(rows, "all"), { count: 2, complete: true, unknown: 0 });
+  assert.deepEqual(countRows(rows, "uncommitted"), { count: 1, complete: false, unknown: 0 });
+  assert.deepEqual(countRows(rows, "pipelines"), { count: 1, complete: false, unknown: 0 });
+  assert.deepEqual(countRows(rows, "review"), { count: 0, complete: false, unknown: 0 });
+  assert.deepEqual(countRows([rows[0]], "uncommitted"), { count: 1, complete: true, unknown: 0 });
+  assert.deepEqual(countRows([rows[0]], "attention"), { count: 1, complete: false, unknown: 0 });
+});
+
+test("a source that could not be read is unknown, not zero", () => {
+  const rows = [
+    row("a", {}, { unknown: ["pipelines"] }),
+    row("b", { changes: 1 }, { unknown: ["pipelines", "review"] }),
+  ];
+  assert.deepEqual(countRows(rows, "pipelines"), { count: 0, complete: true, unknown: 2 });
+  assert.deepEqual(countRows(rows, "review"), { count: 0, complete: true, unknown: 1 });
+  assert.deepEqual(countRows(rows, "attention"), { count: 1, complete: true, unknown: 1 });
+  assert.equal(countRows(rows, "uncommitted").unknown, 0);
 });

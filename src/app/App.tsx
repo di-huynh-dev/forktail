@@ -38,6 +38,7 @@ import {
   readRepoGroups,
   removeRepoPath,
   replaceRepoPath,
+  restoreRepoPath,
   visibleTabs,
   type RepoGroups,
 } from "@/pages/repositories/utils/repo-groups";
@@ -47,6 +48,7 @@ import {
   addRepositoryTab,
   closeRepositoryTab,
   loadRepositoryPreferences,
+  moveRepositoryTab,
   replaceRepositoryTab,
   rememberRepository,
   restoreRepositoryTabs,
@@ -142,6 +144,10 @@ function App() {
   );
   const showOpen = home !== null;
   const onWorkspace = home === "workspace";
+  const homeRef = useRef(home);
+  homeRef.current = home;
+  const activePathRef = useRef(session.activePath);
+  activePathRef.current = session.activePath;
   const workspaceVisited = useRef(onWorkspace);
   if (onWorkspace) workspaceVisited.current = true;
   const setShowOpen = useCallback(
@@ -163,7 +169,9 @@ function App() {
     if (count) terminalCounts.current.set(path, count);
     else terminalCounts.current.delete(path);
   }, []);
-  const [pendingClose, setPendingClose] = useState<{ path?: string; replaceWith?: string } | null>(null);
+  const [pendingClose, setPendingClose] = useState<{ path?: string; replaceWith?: string; remove?: boolean } | null>(
+    null,
+  );
   const operations = useRef(new Set<string>());
   const opening = useRef(false);
   const busy = openingBusy || restoring;
@@ -302,6 +310,7 @@ function App() {
     cancelActiveClone,
   } = useCloneJob({
     showOpen: home === "start",
+    onWorkspace,
     openMode,
     session,
     desktop,
@@ -403,6 +412,11 @@ function App() {
       void openRecentInTab(pendingClose.replaceWith, true);
       return;
     }
+    if (pendingClose.path && pendingClose.remove) {
+      setPendingClose(null);
+      removeFromWorkspace(pendingClose.path, true);
+      return;
+    }
     if (pendingClose.path) {
       closeTab(pendingClose.path, true);
       return;
@@ -464,7 +478,7 @@ function App() {
       });
       if (result) acceptRepository(result, browse ? undefined : requestedPath);
     } catch (cause) {
-      if (home === "start") setError(String(cause));
+      if (homeRef.current === "start") setError(String(cause));
       else showToast({ text: message(String(cause)), error: true });
     } finally {
       opening.current = false;
@@ -518,21 +532,25 @@ function App() {
       setPipelineJump({ id: ++pipelineJumpSeq.current, repositoryPath: path, pipelineId, job: null });
   }, [pendingOpen, busy]);
 
-  function removeFromWorkspace(path: string) {
-    if (operations.current.has(path)) {
-      showToast({ text: t("tabs.operationInProgress"), error: true });
+  function removeFromWorkspace(path: string, confirmed = false) {
+    if (busy || operations.current.has(path)) {
+      showToast({ text: t("dashboard.busy") });
+      return;
+    }
+    if (!confirmed && terminalCounts.current.has(path)) {
+      setPendingClose({ path, remove: true });
       return;
     }
     const before = groups;
     const tab = session.tabs.find((entry) => entry.repository.path === path);
     setGroups(followActivePath(removeRepoPath(groups, path), session.activePath));
-    if (tab) closeTab(path);
+    if (tab) closeTab(path, true);
     showToast({
       text: t("dashboard.removed", { name: nameOf(path, session.tabs) }),
       action: {
         label: "commit.undo",
         run: () => {
-          setGroups(before);
+          setGroups((current) => followActivePath(restoreRepoPath(current, before, path), activePathRef.current));
           if (tab)
             setSession((current) =>
               current.tabs.some((entry) => entry.repository.path === path)
@@ -551,9 +569,7 @@ function App() {
       const found = await repositoriesApi.open({ path: null, defaultPath: parent || null, language });
       if (!found || found.path === path) return;
       setGroups((current) => replaceRepoPath(current, path, found.path));
-      setSession((current) =>
-        current.tabs.some((tab) => tab.repository.path === path) ? replaceRepositoryTab(current, path, found) : current,
-      );
+      setSession((current) => moveRepositoryTab(current, path, found));
       setRecent((current) =>
         current.some((entry) => entry.path === path)
           ? rememberRepository(

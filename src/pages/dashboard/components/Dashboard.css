@@ -139,6 +139,7 @@
   min-height: 0;
   padding: 0 12px 20px;
   overflow: hidden auto;
+  scroll-padding-top: 36px;
   overscroll-behavior: contain;
 }
 .dashboard-empty {

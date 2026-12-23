@@ -1,5 +1,5 @@
 use crate::{
-    pull::{LastFetch, fetch_time},
+    pull::{LastFetch, fetch_time, overwrites_branches},
     repository::{common_dir, git, inspect_repository},
     sequencer::unfinished_operation,
 };
@@ -14,6 +14,7 @@ pub struct GroupRepositoryStatus {
     pub root: Option<String>,
     pub common_dir: Option<String>,
     pub bare: bool,
+    pub mirror: bool,
     pub branch: Option<String>,
     pub head: Option<String>,
     pub upstream: Option<String>,
@@ -51,7 +52,8 @@ fn parse_status(path: &str, text: &str) -> GroupRepositoryStatus {
         ..Default::default()
     };
     let mut compared = false;
-    for line in text.split('\0') {
+    let mut fields = text.split('\0');
+    while let Some(line) = fields.next() {
         if let Some(oid) = line.strip_prefix("# branch.oid ") {
             status.head = (oid != "(initial)").then(|| oid.to_owned());
         } else if let Some(head) = line.strip_prefix("# branch.head ") {
@@ -73,7 +75,10 @@ fn parse_status(path: &str, text: &str) -> GroupRepositoryStatus {
         } else if line.starts_with("? ") {
             status.untracked += 1;
             status.changes += 1;
-        } else if line.starts_with("1 ") || line.starts_with("2 ") {
+        } else if line.starts_with("1 ") {
+            status.changes += 1;
+        } else if line.starts_with("2 ") {
+            fields.next();
             status.changes += 1;
         }
     }
@@ -155,6 +160,7 @@ pub fn read_group_status(path: &str) -> GroupRepositoryStatus {
             .filter(|output| output.status.success())
             .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned());
     }
+    status.mirror = overwrites_branches(root);
     status.operation = unfinished_operation(git_dir).map(str::to_owned);
     status.last_fetch = fetch_time(git_dir);
     status.root = Some(repository.path.clone());
@@ -220,6 +226,15 @@ mod tests {
         let detached = parse_status("/r", "# branch.oid abc\0# branch.head (detached)\0");
         assert_eq!(detached.branch, None);
         assert_eq!(detached.upstream, None);
+    }
+
+    #[test]
+    fn the_old_name_of_a_renamed_file_is_not_another_change() {
+        for old in ["1 Intro.md", "u notes.md", "? open.md", "2 Plan.md"] {
+            let text = format!("# branch.oid abc\02 R. N... 100644 100644 100644 a a R100 new.md\0{old}\0? other.md\0");
+            let status = parse_status("/r", &text);
+            assert_eq!((status.changes, status.conflicts, status.untracked), (2, 0, 1), "{old}");
+        }
     }
 
     #[test]

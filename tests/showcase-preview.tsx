@@ -642,6 +642,7 @@ mockIPC(
         root: p,
         commonDir: `${p}/.git`,
         bare: false,
+        mirror: false,
         head: sha(18),
         upstreamHead: sha(17),
         upstreamGone: false,
