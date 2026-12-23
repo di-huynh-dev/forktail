@@ -116,6 +116,16 @@ pub struct MergeRequest {
     user_notes_count: u64,
     changes_count: Option<String>,
     diff_refs: Option<DiffRefs>,
+    detailed_merge_status: Option<String>,
+    #[serde(default)]
+    squash: bool,
+    force_remove_source_branch: Option<bool>,
+    user: Option<MergeRights>,
+}
+#[derive(Debug, Deserialize, Serialize)]
+pub struct MergeRights {
+    #[serde(default)]
+    can_merge: bool,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct DiffRefs {
@@ -497,6 +507,7 @@ fn check_response(
         401 => "unauthorized",
         403 => "forbidden",
         404 => "not_found",
+        405 => "not_mergeable",
         409 => "conflict",
         400 | 422 => "invalid_request",
         429 => "rate_limit",
@@ -633,6 +644,11 @@ fn direct_request(
             .post(url.as_str())
             .header("Authorization", &authorization)
             .send_empty(),
+        ("PUT", Some(body)) => agent
+            .put(url.as_str())
+            .header("Authorization", &authorization)
+            .header("Content-Type", "application/json")
+            .send(&serde_json::to_vec(body).map_err(|_| ApiError::new("invalid_request"))?[..]),
         _ => return Err(ApiError::new("invalid_request")),
     };
     // Transport errors may carry request details; only the code leaves this function.
@@ -714,10 +730,13 @@ fn send(
     };
     let result = response.and_then(|response| check_response(response, state, instance, body));
     if let Err(error) = &result {
-        if matches!(
-            error.code.as_str(),
-            "glab_missing" | "glab_auth" | "glab_timeout" | "unauthorized"
-        ) {
+        let refused_write = method != "GET" && error.code == "unauthorized";
+        if !refused_write
+            && matches!(
+                error.code.as_str(),
+                "glab_missing" | "glab_auth" | "glab_timeout" | "unauthorized"
+            )
+        {
             // A denied CLI keychain request must never be repeated by background polling.
             state
                 .auth_errors
@@ -1466,7 +1485,7 @@ mod tests {
         );
     }
     #[cfg(unix)]
-    fn mock_cli(responses: Vec<(u16, &str, String)>) -> (crate::test_support::Fixture, GitLab) {
+    pub(super) fn mock_cli(responses: Vec<(u16, &str, String)>) -> (crate::test_support::Fixture, GitLab) {
         use std::{fs, os::unix::fs::PermissionsExt};
         let fixture = crate::test_support::Fixture::new("glab");
         fixture.write("count", "0");

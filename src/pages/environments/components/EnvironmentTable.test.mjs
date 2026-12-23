@@ -176,3 +176,12 @@ test("the profile can be repaired on an unavailable row and save failures are vi
   assert.match(html, /Project profile for shop/);
   assert.match(html, /Could not save the profile/);
 });
+
+test("a project names the merge requests that wait for staging or production", async () => {
+  const html = await render({
+    rows: { [shop.path]: row() },
+    waiting: { [shop.path]: [{ iid: 11, title: "Release" }] },
+  });
+  assert.match(html, /<button[^>]*title="Release"[^>]*>MR !11 waiting</);
+  assert.doesNotMatch(await render({ rows: { [shop.path]: row() } }), /waiting</);
+});

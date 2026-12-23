@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { loadProjectProfiles } from "@/core/environments/project-profiles";
-import { safeGitLabUrl } from "@/core/gitlab/gitlab";
 import { useI18n } from "@/core/i18n/i18n";
 import { openInExternalEditor, openInExternalTerminal } from "@/core/services/external-tools";
 import gitApi from "@/core/services/git.api";
@@ -20,7 +19,7 @@ import type {
 import { initialView } from "@/pages/dashboard/utils/shown";
 import MergeRequestRows from "@/pages/merge-requests/components/MergeRequestRows";
 import ReviewCell from "@/pages/merge-requests/components/ReviewCell";
-import { useMergeRequestInbox } from "@/pages/merge-requests/hooks/use-merge-request-inbox";
+import type { MergeRequestInboxState } from "@/pages/merge-requests/hooks/use-merge-request-inbox";
 import type { InboxEntry } from "@/pages/merge-requests/types/merge-requests.types";
 import { reviewsOf } from "@/pages/merge-requests/utils/reviews";
 import PipelineOverviewCell from "@/pages/pipelines/components/PipelineOverviewCell";
@@ -41,12 +40,14 @@ export function WorkspacePanel({
   profilesRevision,
   editors,
   request,
+  inbox,
   isBusy,
   onRequestHandled,
   onOperation,
   onRefreshPath,
   onOpen,
   onOpenPipeline,
+  onOpenRequest,
   onAdd,
   onOpenRepository,
   onConnect,
@@ -58,12 +59,14 @@ export function WorkspacePanel({
   profilesRevision: unknown;
   editors: DashboardEditor[];
   request: WorkspaceRequest | null;
+  inbox: MergeRequestInboxState;
   isBusy: (path: string) => boolean;
   onRequestHandled: () => void;
   onOperation: (path: string, busy: boolean) => void;
   onRefreshPath: (path: string) => void;
   onOpen: (path: string) => void;
   onOpenPipeline: (path: string, pipelineId: number) => void;
+  onOpenRequest: (path: string, iid: number) => void;
   onAdd: (group: string | null) => void;
   onOpenRepository: () => void;
   onConnect: () => void;
@@ -98,7 +101,6 @@ export function WorkspacePanel({
     profiles,
     active,
   });
-  const inbox = useMergeRequestInbox({ repositories, open: active });
   const reviews = reviewsOf(inbox.projects, paths, profiles);
   const { fetching, errors, fetchPaths } = useWorkspaceFetch({
     statuses,
@@ -118,8 +120,7 @@ export function WorkspacePanel({
     if (project.provider === "gitlab") onOpenPipeline(path, pipeline.id);
     else openLink(safeGitHubUrl(pipeline.url, project.instance));
   };
-  const openRequest = ({ project, request }: InboxEntry) =>
-    openLink(safeGitLabUrl(request.web_url, project.target.instance));
+  const openRequest = ({ project, request }: InboxEntry) => onOpenRequest(project.path, request.iid);
 
   async function fetchShown(targets: string[]) {
     const several = targets.length > 1;

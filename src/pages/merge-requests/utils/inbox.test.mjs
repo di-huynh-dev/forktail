@@ -105,3 +105,9 @@ test("a repository shows only the requests that wait for its staging or producti
     ],
   });
 });
+
+test("every clone of a project shows its waiting requests", () => {
+  const release = request(2, { target_branch: "main" });
+  const found = waitingFor([project("shop", [release], { clones: ["/work/shop", "/work/copy"] })], {});
+  assert.deepEqual(Object.keys(found), ["/work/shop", "/work/copy"]);
+});

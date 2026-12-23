@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added a merge request page. The button in the window header counts the GitLab merge requests waiting for you across all your projects. Inside, you can read the description, commits, pipeline and discussions, look at all changes in one diff, comment on a line, reply, resolve, approve and merge without leaving Forktail.
+- Merging always asks first, and names the project, both branches, the number of commits, what is still open and whether the target branch deploys. If new commits arrive while you review, Forktail asks you to look at them before you approve or merge.
+- The Environments view shows the merge requests waiting for staging and production next to each project.
+
+### Changed
+
+- Merge requests in the Workspace open inside Forktail. "Open in GitLab" is still there on each one.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added

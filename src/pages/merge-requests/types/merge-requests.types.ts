@@ -20,6 +20,10 @@ export type MergeRequest = {
   merge_status: string | null;
   changes_count: string | null;
   diff_refs: DiffRefs | null;
+  detailed_merge_status?: string | null;
+  squash?: boolean;
+  force_remove_source_branch?: boolean | null;
+  user?: { can_merge: boolean } | null;
 };
 export type InboxRequest = MergeRequest & { unresolved: number | null; pipeline: Pipeline | null };
 export type InboxRepository = { path: string; name: string };
@@ -58,5 +62,22 @@ export type MergeRequestDetail = {
   commits: MergeRequestCommit[];
   discussions: Discussion[];
   pipelines: Pipeline[] | null;
-  approvals: { approved_by: { user: GitLabUser }[] } | null;
+  approvals: Approvals | null;
 };
+export type Approvals = {
+  approved_by: { user: GitLabUser }[];
+  user_can_approve?: boolean | null;
+  user_has_approved?: boolean | null;
+};
+export type NewPosition = DiffRefs & {
+  old_path: string;
+  new_path: string;
+  old_line: number | null;
+  new_line: number | null;
+};
+export type LineFocus = { path: string; key: string | null };
+export type DiscussionActions = {
+  onReply: (discussion: string, body: string) => Promise<string | null>;
+  onResolve: (discussion: string, resolved: boolean) => Promise<string | null>;
+};
+export type SelectedRequest = { path: string; iid: number };

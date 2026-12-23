@@ -14,7 +14,7 @@ after(() => server.close());
 
 const repository = { name: "api", path: "/a/api", gitDir: "/a/api/.git", branch: "main", head: "a", bare: false };
 const nothing = () => {};
-const header = (home, open = true) =>
+const header = (home, open = true, mergeRequests = null) =>
   renderToStaticMarkup(
     createElement(
       I18nProvider,
@@ -31,6 +31,7 @@ const header = (home, open = true) =>
         tabStatus: {},
         home,
         onWorkspace: nothing,
+        mergeRequests,
         busyPaths: new Set(),
         closeTab: nothing,
         fetchRepositories: nothing,
@@ -66,4 +67,12 @@ test("on the Workspace the plus still opens a repository and no tab looks chosen
   assert.doesNotMatch(html, /aria-selected="true"/);
   assert.match(header("start"), /aria-label="Return to repository"/);
   assert.match(header(null), /aria-selected="true"/);
+});
+
+test("the merge request button counts what waits and is left out without GitLab", () => {
+  const button = (waiting) => header(null, true, { waiting, onOpen: nothing });
+  assert.doesNotMatch(header(null), /merge-requests-button/);
+  assert.match(button(2), /aria-label="2 merge requests waiting for you"/);
+  assert.match(button(1), /aria-label="1 merge request waiting for you"/);
+  assert.match(button(0), /aria-label="Merge requests"/);
 });

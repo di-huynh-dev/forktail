@@ -8,6 +8,7 @@ import type {
   EnvironmentRepository,
   EnvironmentRow,
   EnvironmentStatus,
+  WaitingRequests,
 } from "../types/environments.types";
 import { profileOf, type ProjectProfile, type ProjectProfiles } from "@/core/environments/project-profiles";
 import ProjectProfileEditor from "./ProjectProfileEditor";
@@ -30,6 +31,8 @@ export default function EnvironmentTable({
   profiles,
   onSave,
   saveError,
+  waiting = {},
+  onOpenRequest,
 }: {
   repositories: EnvironmentRepository[];
   rows: Record<string, EnvironmentRow>;
@@ -41,6 +44,8 @@ export default function EnvironmentTable({
   saveError: string | null;
   onSave: (path: string, profile: ProjectProfile | null) => boolean;
   onRetry: (path: string) => void;
+  waiting?: WaitingRequests;
+  onOpenRequest?: (path: string, iid: number) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const { t, message, locale } = useI18n();
@@ -199,6 +204,17 @@ export default function EnvironmentTable({
                       </span>
                     )}
                   </span>
+                  {(waiting[repository.path] ?? []).map(({ iid, title }) => (
+                    <button
+                      key={iid}
+                      type="button"
+                      className="environment-request"
+                      title={title}
+                      onClick={() => onOpenRequest?.(repository.path, iid)}
+                    >
+                      {t("environments.requestWaiting", { iid })}
+                    </button>
+                  ))}
                 </th>
                 {cells(repository, row)}
               </tr>

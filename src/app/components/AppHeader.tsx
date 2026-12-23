@@ -25,6 +25,7 @@ export function AppHeader({
   tabStatus,
   home,
   onWorkspace,
+  mergeRequests,
   busyPaths,
   closeTab,
   fetchRepositories,
@@ -51,6 +52,7 @@ export function AppHeader({
   tabStatus: Record<string, TabStatus>;
   home: Home;
   onWorkspace: () => void;
+  mergeRequests: { waiting: number; onOpen: () => void } | null;
   busyPaths: Set<string>;
   closeTab: (path: string, confirmed?: boolean) => void;
   fetchRepositories: (paths: string[]) => Promise<void>;
@@ -81,6 +83,26 @@ export function AppHeader({
       >
         <Icon name="house" />
       </button>
+      {mergeRequests && (
+        <button
+          type="button"
+          className="icon-button merge-requests-button"
+          aria-label={
+            mergeRequests.waiting
+              ? t("mergeRequests.waitingCount", { count: mergeRequests.waiting })
+              : t("mergeRequests.title")
+          }
+          title={
+            mergeRequests.waiting
+              ? t("mergeRequests.waitingCount", { count: mergeRequests.waiting })
+              : t("mergeRequests.title")
+          }
+          onClick={mergeRequests.onOpen}
+        >
+          <Icon name="git-pull-request" />
+          {mergeRequests.waiting > 0 && <span aria-hidden="true">{mergeRequests.waiting}</span>}
+        </button>
+      )}
       {(session.tabs.length > 0 || groups.groups.length > 0) && (
         <GroupSwitcher
           state={groups}
