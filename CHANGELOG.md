@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-23
+
 ### Added
 
 - Create GitLab merge requests in Forktail. Start from a branch's context menu in the graph or the sidebar, from the message shown after a push, from the Merge requests page or from the command palette. Your checked-out branch and local files are never touched.
