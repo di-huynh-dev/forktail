@@ -245,33 +245,6 @@ html:not([data-source-build]) .source-only,
   color: var(--text);
 }
 
-.lang-switch {
-  display: inline-flex;
-  align-items: center;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-s);
-  padding: 2px;
-  font-size: 12px;
-}
-
-.lang-switch a,
-.lang-switch span {
-  padding: 2px 7px;
-  border-radius: 3px;
-  color: var(--muted);
-}
-
-.lang-switch [aria-current="page"] {
-  background: var(--raised);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.lang-switch a:hover {
-  color: var(--text);
-}
-
 /* Buttons */
 .btn {
   display: inline-flex;

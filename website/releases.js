@@ -25,10 +25,9 @@ export function expectedAssetNames(version) {
   };
 }
 
-export function formatBytes(bytes, locale = "en") {
+export function formatBytes(bytes) {
   if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes <= 0) return "";
-  const mb = (bytes / 1_000_000).toFixed(1);
-  return `${locale.startsWith("it") ? mb.replace(".", ",") : mb} MB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
 export function parseGitHubRelease(payload) {

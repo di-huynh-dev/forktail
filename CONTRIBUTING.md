@@ -12,7 +12,7 @@ Start with the [desktop setup](README.md#build-from-source). For changes to Git 
 | One feature: views, hooks, backend calls, types | `src/pages/<feature>/` |
 | Code used by two or more features | `src/core/` |
 | Bridge to the Tauri API | `src/libs/tauri/` |
-| Text and translations | `src/core/i18n/locales/en.json` and `src/core/i18n/locales/it.json` |
+| Text and translations | `src/core/i18n/locales/en.json` and `src/core/i18n/locales/vi.json` |
 | Git operations and native commands | `src-tauri/src/` |
 | Window configuration and permissions | `src-tauri/tauri.conf.json` and `src-tauri/capabilities/` |
 | Website and release tooling | `website/` and `scripts/` |

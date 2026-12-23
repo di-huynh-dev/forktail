@@ -2611,7 +2611,7 @@
   "settings.group.git": "Git",
   "settings.group.wholeApp": "Whole app",
   "settings.language.description": "Language of menus, messages and dialogs.",
-  "settings.language.keywords": "Italiano English Tiếng Việt tieng viet Vietnamese",
+  "settings.language.keywords": "English Tiếng Việt tieng viet Vietnamese",
   "settings.language.label": "Language",
   "settings.layout.commitPanelInMenu": "Commit panel as a menu entry",
   "settings.layout.commitPanelInMenuDescription": "Moves the commit and staging panel next to the side menu and opens and collapses it from its menu entry.",

@@ -31,10 +31,10 @@ const LLMS_ASSET_LABELS = [
 ];
 
 const LEGACY_REDIRECT_ROUTES = [
-  { fromRel: join("forktail", "index.html"), toPath: "/", lang: "en" },
-  { fromRel: join("forktail", "it", "index.html"), toPath: "/it/", lang: "it" },
-  { fromRel: join("forktail", "compare", "index.html"), toPath: "/compare/", lang: "en" },
-  { fromRel: join("forktail", "it", "compare", "index.html"), toPath: "/it/compare/", lang: "it" },
+  { fromRel: join("forktail", "index.html"), toPath: "/" },
+  { fromRel: join("forktail", "it", "index.html"), toPath: "/" },
+  { fromRel: join("forktail", "compare", "index.html"), toPath: "/compare/" },
+  { fromRel: join("forktail", "it", "compare", "index.html"), toPath: "/compare/" },
 ];
 
 export function sanitizeGitHubUrl(rawUrl, fallback = RELEASES_LATEST_URL) {
@@ -178,7 +178,7 @@ function updateJsonLdMetadata(html, release) {
   );
 }
 
-export function updateHtmlWithRelease(html, release, { locale, recentReleasesHtml } = {}) {
+export function updateHtmlWithRelease(html, release, { recentReleasesHtml } = {}) {
   let out = updateJsonLdMetadata(html, release).replace(" data-source-build", "");
   const safeTag = escapeHtml(release.tag);
   const safeReleaseUrl = escapeHtml(sanitizeGitHubUrl(release.releaseUrl));
@@ -194,7 +194,7 @@ export function updateHtmlWithRelease(html, release, { locale, recentReleasesHtm
     (_, pre, end) => `${pre}${safeTag}${end}`,
   );
 
-  const statusLabel = escapeHtml(locale === "it" ? `Ultima release: ${release.tag}` : `Latest release: ${release.tag}`);
+  const statusLabel = escapeHtml(`Latest release: ${release.tag}`);
   out = out.replace(
     /(<span\b[^>]*id="release-status-text"[^>]*>)[^<]*(<\/span>)/g,
     (_, pre, end) => `${pre}${statusLabel}${end}`,
@@ -214,18 +214,10 @@ export function updateHtmlWithRelease(html, release, { locale, recentReleasesHtm
   }
 
   for (const [key, asset] of Object.entries(release.assets)) {
-    const sizeStr = escapeHtml(asset.size ? formatBytes(asset.size, locale) : "");
+    const sizeStr = escapeHtml(asset.size ? formatBytes(asset.size) : "");
     const fileStr = escapeHtml(asset.name);
     const assetUrl = escapeHtml(sanitizeGitHubUrl(asset.url, release.releaseUrl));
-    const label = escapeHtml(
-      asset.available === false
-        ? locale === "it"
-          ? "Apri su GitHub Releases"
-          : "View on GitHub Releases"
-        : locale === "it"
-          ? "Scarica"
-          : "Download",
-    );
+    const label = asset.available === false ? "View on GitHub Releases" : "Download";
 
     out = replaceAssetCardBlock(out, key, (block) => {
       let updated = block;
@@ -282,7 +274,7 @@ export function updateLlmsTxtWithRelease(content, release) {
       const asset = release.assets[key];
       if (!asset) continue;
       const url = sanitizeGitHubUrl(asset.url, safeReleaseUrl);
-      const sizeSuffix = asset.size ? ` (${formatBytes(asset.size, "en")})` : "";
+      const sizeSuffix = asset.size ? ` (${formatBytes(asset.size)})` : "";
       lines.push(`- **${label}:** ${url}${sizeSuffix}`);
     }
     const startIdx = startPos + LLMS_DOWNLOADS_START.length;
@@ -292,21 +284,16 @@ export function updateLlmsTxtWithRelease(content, release) {
   return out;
 }
 
-export function renderLegacyRedirectHtml({ targetUrl, lang = "en" }) {
+export function renderLegacyRedirectHtml({ targetUrl }) {
   const safeTarget = escapeHtml(targetUrl);
   const jsonTarget = safeJsonString(targetUrl);
-  const isIt = lang === "it";
-  const title = isIt ? "Reindirizzamento a Forktail…" : "Redirecting to Forktail…";
-  const bodyText = isIt
-    ? `Questa pagina è stata spostata su <a href="${safeTarget}">${safeTarget}</a>.`
-    : `This page has moved to <a href="${safeTarget}">${safeTarget}</a>.`;
 
   return `<!doctype html>
-<html lang="${isIt ? "it" : "en"}">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${title}</title>
+    <title>Redirecting to Forktail…</title>
     <meta name="robots" content="noindex, follow" />
     <link rel="canonical" href="${safeTarget}" />
     <meta http-equiv="refresh" content="0; url=${safeTarget}" />
@@ -318,7 +305,7 @@ export function renderLegacyRedirectHtml({ targetUrl, lang = "en" }) {
     </script>
   </head>
   <body>
-    <p>${bodyText}</p>
+    <p>This page has moved to <a href="${safeTarget}">${safeTarget}</a>.</p>
   </body>
 </html>
 `;
@@ -369,38 +356,20 @@ export function syncWebsite({ rootDir, releasePayload = null, baseUrl = null, em
   const rewriteBase = (text) =>
     normalizedBase && normalizedBase !== DEFAULT_BASE_URL ? text.replaceAll(DEFAULT_BASE_URL, normalizedBase) : text;
 
-  const homePages = [
-    { relPath: join("website", "index.html"), locale: "en" },
-    { relPath: join("website", "it", "index.html"), locale: "it" },
-  ];
+  const homePath = join(root, "website", "index.html");
+  const recentReleasesHtml = renderRecentReleasesHtml(publishedChangelog, { limit: 4 });
+  const homeHtml = updateHtmlWithRelease(readFileSync(homePath, "utf8"), release, { recentReleasesHtml });
+  writeFileSync(homePath, rewriteBase(homeHtml), "utf8");
 
-  for (const page of homePages) {
-    const fullPath = join(root, page.relPath);
-    const html = readFileSync(fullPath, "utf8");
-    const recentHtml = renderRecentReleasesHtml(publishedChangelog, {
-      locale: page.locale,
-      limit: 4,
-    });
-    const next = rewriteBase(
-      updateHtmlWithRelease(html, release, {
-        locale: page.locale,
-        recentReleasesHtml: recentHtml,
-      }),
-    );
-    writeFileSync(fullPath, next, "utf8");
+  const comparePath = join(root, "website", "compare", "index.html");
+  if (existsSync(comparePath)) {
+    const compareHtml = updateHtmlWithRelease(readFileSync(comparePath, "utf8"), release);
+    writeFileSync(comparePath, rewriteBase(compareHtml), "utf8");
   }
 
-  const secondaryPages = [
-    { relPath: join("website", "compare", "index.html"), locale: "en" },
-    { relPath: join("website", "it", "compare", "index.html"), locale: "it" },
-  ];
-
-  for (const page of secondaryPages) {
-    const fullPath = join(root, page.relPath);
-    if (!existsSync(fullPath)) continue;
-    const html = readFileSync(fullPath, "utf8");
-    const next = rewriteBase(updateHtmlWithRelease(html, release, { locale: page.locale }));
-    writeFileSync(fullPath, next, "utf8");
+  for (const relPath of [join("it", "index.html"), join("it", "compare", "index.html")]) {
+    const redirectPath = join(root, "website", relPath);
+    if (existsSync(redirectPath)) writeFileSync(redirectPath, rewriteBase(readFileSync(redirectPath, "utf8")), "utf8");
   }
 
   const llmsPath = join(root, "website", "llms.txt");
@@ -432,7 +401,7 @@ export function syncWebsite({ rootDir, releasePayload = null, baseUrl = null, em
       const targetUrl = `${targetBase}${route.toPath}`;
       const destPath = join(root, "website", route.fromRel);
       mkdirSync(dirname(destPath), { recursive: true });
-      writeFileSync(destPath, renderLegacyRedirectHtml({ targetUrl, lang: route.lang }), "utf8");
+      writeFileSync(destPath, renderLegacyRedirectHtml({ targetUrl }), "utf8");
       legacyRedirectsEmitted += 1;
     }
   }

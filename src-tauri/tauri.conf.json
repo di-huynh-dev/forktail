@@ -45,7 +45,7 @@
       "signingIdentity": "-",
       "files": {
         "Resources/en.lproj/InfoPlist.strings": "macos/en.lproj/InfoPlist.strings",
-        "Resources/it.lproj/InfoPlist.strings": "macos/it.lproj/InfoPlist.strings"
+        "Resources/vi.lproj/InfoPlist.strings": "macos/vi.lproj/InfoPlist.strings"
       }
     }
   }

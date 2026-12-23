@@ -73,7 +73,7 @@ test("parseChangelog handles CRLF, skips Unreleased, ignores fenced headings, an
   assert.equal(releases[0].sections[0].items.length, 1);
   // Heading-only release (0.7.8) has 0 populated sections and is skipped by card renderer
   assert.equal(releases[2].sections.length, 0);
-  const cardsHtml = renderRecentReleasesHtml(releases, { locale: "en", limit: 4 });
+  const cardsHtml = renderRecentReleasesHtml(releases, { limit: 4 });
   assert.ok(!cardsHtml.includes(">v0.7.8<"));
 });
 
@@ -136,8 +136,8 @@ test("updateHtmlWithRelease resists $& / $1 / HTML metacharacters and rejects no
     "https://github.com/di-huynh-dev/forktail/releases/latest",
   );
 
-  const once = updateHtmlWithRelease(enHtml, tricky, { locale: "en", recentReleasesHtml: "" });
-  const twice = updateHtmlWithRelease(once, tricky, { locale: "en", recentReleasesHtml: "" });
+  const once = updateHtmlWithRelease(enHtml, tricky, { recentReleasesHtml: "" });
+  const twice = updateHtmlWithRelease(once, tricky, { recentReleasesHtml: "" });
   assert.equal(once, twice);
   assert.ok(!once.includes("<img src=x>"));
   assert.ok(!once.includes("javascript:alert(1)"));
@@ -146,9 +146,8 @@ test("updateHtmlWithRelease resists $& / $1 / HTML metacharacters and rejects no
   assert.ok(!once.includes('class="release-card"'));
 });
 
-test("updateHtmlWithRelease updates all 7 installers, localized labels/sizes, and is byte-identical across repeated syncs", () => {
+test("updateHtmlWithRelease updates all 7 installers, labels and sizes, and is byte-identical across repeated syncs", () => {
   const enHtml = readFileSync("website/index.html", "utf8");
-  const itHtml = readFileSync("website/it/index.html", "utf8");
   const payload = normalizeGitHubReleasePayload({
     tag_name: "v0.9.0",
     published_at: "2027-01-05T10:00:00Z",
@@ -158,11 +157,10 @@ test("updateHtmlWithRelease updates all 7 installers, localized labels/sizes, an
   assert.equal(payload.matched, 7);
 
   const releases = filterPublishedReleases(parseChangelog(SAMPLE_CHANGELOG), "0.9.0");
-  const enCards = renderRecentReleasesHtml(releases, { locale: "en", limit: 4 });
-  const itCards = renderRecentReleasesHtml(releases, { locale: "it", limit: 4 });
+  const enCards = renderRecentReleasesHtml(releases, { limit: 4 });
 
-  const en1 = updateHtmlWithRelease(enHtml, payload, { locale: "en", recentReleasesHtml: enCards });
-  const en2 = updateHtmlWithRelease(en1, payload, { locale: "en", recentReleasesHtml: enCards });
+  const en1 = updateHtmlWithRelease(enHtml, payload, { recentReleasesHtml: enCards });
+  const en2 = updateHtmlWithRelease(en1, payload, { recentReleasesHtml: enCards });
   assert.equal(en1, en2);
   // Everything outside the changelog history section should reference v0.9.0, with zero stale v0.7.7 strings
   assert.ok(!en1.split('id="changelog"')[0].includes("0.7.7"));
@@ -174,12 +172,6 @@ test("updateHtmlWithRelease updates all 7 installers, localized labels/sizes, an
   assert.ok(en1.includes("Forktail-0.9.0-1.x86_64.rpm"));
   assert.ok(en1.includes("Forktail_0.9.0_amd64.AppImage"));
   assert.ok(en1.includes(">84.5 MB<"));
-
-  const it1 = updateHtmlWithRelease(itHtml, payload, { locale: "it", recentReleasesHtml: itCards });
-  const it2 = updateHtmlWithRelease(it1, payload, { locale: "it", recentReleasesHtml: itCards });
-  assert.equal(it1, it2);
-  assert.ok(it1.includes(">84,5 MB<"));
-  assert.ok(it1.includes('<span lang="en">'));
 });
 
 test("updateHtmlWithRelease throws on missing or reversed recent-release markers", () => {
@@ -188,12 +180,9 @@ test("updateHtmlWithRelease throws on missing or reversed recent-release markers
     html_url: "https://github.com/di-huynh-dev/forktail/releases/tag/v0.9.0",
     assets: [],
   });
-  assert.throws(() =>
-    updateHtmlWithRelease("<div>no markers</div>", payload, { locale: "en", recentReleasesHtml: "" }),
-  );
+  assert.throws(() => updateHtmlWithRelease("<div>no markers</div>", payload, { recentReleasesHtml: "" }));
   assert.throws(() =>
     updateHtmlWithRelease("<!-- AUTO:RECENT_RELEASES:END --><!-- AUTO:RECENT_RELEASES:START -->", payload, {
-      locale: "en",
       recentReleasesHtml: "",
     }),
   );
@@ -243,13 +232,15 @@ test("syncWebsite handles 0, 1, and 7 assets, filters unpublished changelog entr
     assert.equal(r1.release.matched, 1);
     assert.equal(r1.release.missingKeys.length, 6);
     const enCustom = readFileSync(join(tmp, "website", "index.html"), "utf8");
-    const itCustom = readFileSync(join(tmp, "website", "it", "index.html"), "utf8");
+    const oldItalianHome = readFileSync(join(tmp, "website", "it", "index.html"), "utf8");
     const robots = readFileSync(join(tmp, "website", "robots.txt"), "utf8");
     const sitemap = readFileSync(join(tmp, "website", "sitemap.xml"), "utf8");
     assert.ok(enCustom.includes('href="https://forktail.app/"'));
-    assert.ok(itCustom.includes('href="https://forktail.app/it/"'));
+    assert.ok(oldItalianHome.includes('<link rel="canonical" href="https://forktail.app/" />'));
+    assert.ok(oldItalianHome.includes('content="0; url=../"'));
     assert.ok(robots.includes("https://forktail.app/sitemap.xml"));
-    assert.ok(sitemap.includes("https://forktail.app/it/"));
+    assert.ok(sitemap.includes("https://forktail.app/compare/"));
+    assert.ok(!sitemap.includes("/it/"));
     assert.ok(enCustom.includes("View on GitHub Releases"));
     assert.ok(enCustom.includes(">v0.8.0<"));
 
@@ -298,7 +289,7 @@ test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io wit
 
     const enFull = readFileSync(join(tmp, "website", "index.html"), "utf8");
     const compareEn = readFileSync(join(tmp, "website", "compare", "index.html"), "utf8");
-    const compareIt = readFileSync(join(tmp, "website", "it", "compare", "index.html"), "utf8");
+    const oldItalianCompare = readFileSync(join(tmp, "website", "it", "compare", "index.html"), "utf8");
     const llms = readFileSync(join(tmp, "website", "llms.txt"), "utf8");
     const robots = readFileSync(join(tmp, "website", "robots.txt"), "utf8");
     const sitemapRoot = readFileSync(join(tmp, "website", "sitemap.xml"), "utf8");
@@ -312,7 +303,8 @@ test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io wit
     assert.ok(enFull.includes('"dateModified": "2027-02-01"'));
     assert.ok(compareEn.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/compare/" />'));
     assert.ok(compareEn.includes(">v0.8.0<"));
-    assert.ok(compareIt.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/it/compare/" />'));
+    assert.ok(oldItalianCompare.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/compare/" />'));
+    assert.ok(oldItalianCompare.includes('content="0; url=../../compare/"'));
     assert.ok(llms.includes("v0.8.0 (2027-02-01)"));
     assert.ok(llms.includes("Forktail_0.8.0_aarch64.dmg"));
     assert.ok(llms.includes("https://di-huynh-dev.github.io/compare/"));
@@ -323,7 +315,7 @@ test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io wit
     assert.ok(legacyEn.includes('<meta name="robots" content="noindex, follow" />'));
     assert.ok(legacyEn.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/" />'));
     assert.ok(legacyEn.includes("window.location.search + window.location.hash"));
-    assert.ok(legacyIt.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/it/" />'));
+    assert.ok(legacyIt.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/" />'));
     assert.ok(legacyCompare.includes('<link rel="canonical" href="https://di-huynh-dev.github.io/compare/" />'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -331,12 +323,7 @@ test("syncWebsite deploys cleanly to org root https://di-huynh-dev.github.io wit
 });
 
 test("website HTML pages contain valid JSON-LD and no duplicate hero-showcase-panel IDs", () => {
-  for (const path of [
-    "website/index.html",
-    "website/it/index.html",
-    "website/compare/index.html",
-    "website/it/compare/index.html",
-  ]) {
+  for (const path of ["website/index.html", "website/compare/index.html"]) {
     const html = readFileSync(path, "utf8");
     const heroPanelMatches = html.match(/id="hero-showcase-panel"/g) ?? [];
     assert.ok(heroPanelMatches.length <= 1, `${path} has duplicate id="hero-showcase-panel"`);

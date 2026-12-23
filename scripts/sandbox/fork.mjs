@@ -61,7 +61,7 @@ function addForkBranches() {
   // sara's own main: checking out sara/main next to your main (which tracks origin) creates sara-main.
   createBranch(maintainer, "sara-main", "main");
   commit(maintainer, sara, 490, "docs: add the translation notes", {
-    "notes.md": "Translate the recipes into Italian.\n",
+    "notes.md": "Translate the recipes into Vietnamese.\n",
   });
   git(maintainer, ["push", "--quiet", remotes.sara, "sara-main:main"]);
 

@@ -1,5 +1,5 @@
 // Settings search: every word of the query must appear somewhere in the row's texts,
-// ignoring case and accents ("densita" finds "Densità").
+// ignoring case and accents ("chu" finds "Chữ").
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const words = (query: string) => fold(query).split(/\s+/).filter(Boolean);
 

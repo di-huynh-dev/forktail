@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- The Italian interface and the Italian pages of the website. Forktail speaks English and Vietnamese; if it was set to Italian, it now follows your system language, or English.
+
 ## [0.10.0] - 2026-12-23
 
 ### Added

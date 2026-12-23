@@ -237,12 +237,12 @@ export function buildReleaseBody(markdown, version) {
   return parts.join("\n");
 }
 
-function formatReleaseDate(isoDate, locale) {
+function formatReleaseDate(isoDate) {
   if (!isoDate) return "";
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) return isoDate;
   const date = new Date(Date.UTC(y, m - 1, d));
-  return new Intl.DateTimeFormat(locale === "it" ? "it-IT" : "en-US", {
+  return new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -250,34 +250,24 @@ function formatReleaseDate(isoDate, locale) {
   }).format(date);
 }
 
-const SECTION_LABELS_IT = {
-  Added: "Novità",
-  Changed: "Miglioramenti",
-  Fixed: "Correzioni",
-  Removed: "Rimozioni",
-  Security: "Sicurezza",
-};
-
 /**
  * Renders up to `limit` changelog releases that have bullet items as clean HTML cards.
  */
-export function renderRecentReleasesHtml(releases, { locale = "en", limit = 4 } = {}) {
+export function renderRecentReleasesHtml(releases, { limit = 4 } = {}) {
   const withItems = releases.filter((rel) => rel.sections.some((s) => s.items.length > 0));
   const subset = withItems.slice(0, limit);
-  const descSpanOpen = locale === "it" ? '<span lang="en">' : "<span>";
 
   const cards = subset.map((rel) => {
     const tagUrl = `https://github.com/di-huynh-dev/forktail/releases/tag/${encodeURIComponent(rel.tag)}`;
-    const dateLabel = formatReleaseDate(rel.date, locale);
+    const dateLabel = formatReleaseDate(rel.date);
     const itemsHtml = rel.sections
       .flatMap((section) => {
-        const badgeLabel = locale === "it" ? (SECTION_LABELS_IT[section.heading] ?? section.heading) : section.heading;
         const badgeKind = section.heading.toLowerCase().replace(/[^a-z0-9-]/g, "");
         return section.items
           .slice(0, 3)
           .map(
             (item) =>
-              `                <li><span class="release-kind release-kind-${escapeHtml(badgeKind)}">${escapeHtml(badgeLabel)}</span>${descSpanOpen}${renderInlineMarkdown(item)}</span></li>`,
+              `                <li><span class="release-kind release-kind-${escapeHtml(badgeKind)}">${escapeHtml(section.heading)}</span><span>${renderInlineMarkdown(item)}</span></li>`,
           );
       })
       .join("\n");

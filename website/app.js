@@ -7,90 +7,47 @@ import {
   resolveLatestRelease,
 } from "./releases.js";
 
-const lang = document.documentElement.lang?.toLowerCase().startsWith("it") ? "it" : "en";
-
-const COPY = {
-  en: {
-    downloadForMacArm: "Download for macOS (Apple Silicon)",
-    downloadForMacIntel: "Download for macOS (Intel)",
-    downloadForMacGeneric: "Download for macOS",
-    downloadForWindows: "Download for Windows (x64)",
-    downloadForLinux: "Download for Linux (x64)",
-    downloadLatest: "Download Forktail",
-    copy: "Copy",
-    copied: "Copied",
-    copyFailed: "Copy failed",
-    fallbackNote: (tag) => `Showing ${tag} (cached fallback)`,
-    liveNote: (tag) => `Latest release: ${tag}`,
-    assetMissing: "View on GitHub Releases",
-    downloadAction: "Download",
-    scenes: {
-      workspace: {
-        caption: "Spot failed builds, pending reviews and local changes across repositories.",
-        alt: "Nine repositories grouped by project in Forktail",
-      },
-      graph: {
-        caption: "Multi-lane commit graph with branch colors, WIP summary, and staged/unstaged changes.",
-        alt: "Forktail main workspace showing a multi-lane commit graph, local branches, tags, worktrees, and staged and unstaged changes",
-      },
-      staging: {
-        caption: "Split diff with line-level staging, unstaging, and discard selection.",
-        alt: "Forktail split diff view with individual changed lines selected for staging and discard",
-      },
-      workflows: {
-        caption: "Reusable multi-step branch promotion workflows with pre-flight dry-run preview.",
-        alt: "Forktail Workflows pre-flight preview showing commit counts, fast-forward checks, and SemVer tag suggestions",
-      },
-      conflict: {
-        caption: "Side-by-side A/B merge conflict resolver with live editable output.",
-        alt: "Forktail built-in side-by-side A/B merge conflict resolver with live editable output",
-      },
-      gitlab: {
-        caption: "GitHub Actions & GitLab CI pipelines with job graphs, live logs, and desktop alerts.",
-        alt: "Forktail pipelines view showing a stage flow graph, ANSI job log console, and notification bell",
-      },
+const t = {
+  downloadForMacArm: "Download for macOS (Apple Silicon)",
+  downloadForMacIntel: "Download for macOS (Intel)",
+  downloadForMacGeneric: "Download for macOS",
+  downloadForWindows: "Download for Windows (x64)",
+  downloadForLinux: "Download for Linux (x64)",
+  downloadLatest: "Download Forktail",
+  copy: "Copy",
+  copied: "Copied",
+  copyFailed: "Copy failed",
+  fallbackNote: (tag) => `Showing ${tag} (cached fallback)`,
+  liveNote: (tag) => `Latest release: ${tag}`,
+  assetMissing: "View on GitHub Releases",
+  downloadAction: "Download",
+  scenes: {
+    workspace: {
+      caption: "Spot failed builds, pending reviews and local changes across repositories.",
+      alt: "Nine repositories grouped by project in Forktail",
     },
-  },
-  it: {
-    downloadForMacArm: "Scarica per macOS (Apple Silicon)",
-    downloadForMacIntel: "Scarica per macOS (Intel)",
-    downloadForMacGeneric: "Scarica per macOS",
-    downloadForWindows: "Scarica per Windows (x64)",
-    downloadForLinux: "Scarica per Linux (x64)",
-    downloadLatest: "Scarica Forktail",
-    copy: "Copia",
-    copied: "Copiato",
-    copyFailed: "Copia non riuscita",
-    fallbackNote: (tag) => `Versione ${tag} (dati di fallback)`,
-    liveNote: (tag) => `Ultima release: ${tag}`,
-    assetMissing: "Apri su GitHub Releases",
-    downloadAction: "Scarica",
-    scenes: {
-      graph: {
-        caption: "Commit graph multi-lane con colori per branch, riepilogo WIP e modifiche locali.",
-        alt: "Schermata principale di Forktail con commit graph multi-lane, branch locali, tag, worktree e modifiche locali",
-      },
-      staging: {
-        caption: "Diff affiancato con stage, unstage e scarto a livello di singola riga.",
-        alt: "Diff affiancato di Forktail con singole righe selezionate per lo stage selettivo",
-      },
-      workflows: {
-        caption: "Workflow multi-step riutilizzabili con anteprima di esecuzione.",
-        alt: "Anteprima di esecuzione di Forktail Workflows con conteggio commit, controlli fast-forward e tag SemVer",
-      },
-      conflict: {
-        caption: "Risolutore di conflitti A/B affiancato con output modificabile in tempo reale.",
-        alt: "Risolutore di conflitti affiancato A/B di Forktail con output modificabile in tempo reale",
-      },
-      gitlab: {
-        caption: "Pipeline GitHub Actions e GitLab CI con grafi dei job, log live e notifiche desktop.",
-        alt: "Vista pipeline di Forktail con grafo degli stage, log ANSI e campanella notifiche",
-      },
+    graph: {
+      caption: "Multi-lane commit graph with branch colors, WIP summary, and staged/unstaged changes.",
+      alt: "Forktail main workspace showing a multi-lane commit graph, local branches, tags, worktrees, and staged and unstaged changes",
+    },
+    staging: {
+      caption: "Split diff with line-level staging, unstaging, and discard selection.",
+      alt: "Forktail split diff view with individual changed lines selected for staging and discard",
+    },
+    workflows: {
+      caption: "Reusable multi-step branch promotion workflows with pre-flight dry-run preview.",
+      alt: "Forktail Workflows pre-flight preview showing commit counts, fast-forward checks, and SemVer tag suggestions",
+    },
+    conflict: {
+      caption: "Side-by-side A/B merge conflict resolver with live editable output.",
+      alt: "Forktail built-in side-by-side A/B merge conflict resolver with live editable output",
+    },
+    gitlab: {
+      caption: "GitHub Actions & GitLab CI pipelines with job graphs, live logs, and desktop alerts.",
+      alt: "Forktail pipelines view showing a stage flow graph, ANSI job log console, and notification bell",
     },
   },
 };
-
-const t = COPY[lang];
 const assetBase = document.documentElement.dataset.assetBase || "./assets";
 
 function setScreenshotPicture(pictureEl, scene, theme, altText) {
@@ -289,7 +246,7 @@ function applyReleaseData(release, visitor) {
     const sizeEl = card.querySelector("[data-asset-size]");
     const linkEl = card.querySelector("[data-asset-link]");
     if (fileEl) fileEl.textContent = asset.name;
-    if (sizeEl) sizeEl.textContent = asset.size ? formatBytes(asset.size, lang) : "";
+    if (sizeEl) sizeEl.textContent = asset.size ? formatBytes(asset.size) : "";
     if (linkEl) {
       linkEl.href = asset.url || release.releaseUrl || RELEASES_LATEST_URL;
       linkEl.textContent = asset.available === false ? t.assetMissing : t.downloadAction;
@@ -305,7 +262,7 @@ function applyReleaseData(release, visitor) {
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (mobile) {
     primaryBtn.href = "#download";
-    primaryBtn.textContent = lang === "en" ? "See desktop downloads" : t.downloadLatest;
+    primaryBtn.textContent = "See desktop downloads";
     return;
   }
 
@@ -314,7 +271,7 @@ function applyReleaseData(release, visitor) {
       const a = release.assets?.macosArm64;
       primaryBtn.textContent = t.downloadForMacArm;
       primaryBtn.href = a?.url || "#download-macos";
-      if (heroMetaSize && a?.size) heroMetaSize.textContent = `Apple Silicon · ${formatBytes(a.size, lang)}`;
+      if (heroMetaSize && a?.size) heroMetaSize.textContent = `Apple Silicon · ${formatBytes(a.size)}`;
       if (archChoice) archChoice.hidden = true;
     } else {
       primaryBtn.textContent = t.downloadForMacGeneric;
@@ -329,14 +286,14 @@ function applyReleaseData(release, visitor) {
         archChoice.hidden = false;
       }
       if (heroMetaSize && release.assets?.macosArm64?.size) {
-        heroMetaSize.textContent = `macOS · ${formatBytes(release.assets.macosArm64.size, lang)}`;
+        heroMetaSize.textContent = `macOS · ${formatBytes(release.assets.macosArm64.size)}`;
       }
     }
   } else if (visitor.os === "windows") {
     const a = release.assets?.windowsExe;
     primaryBtn.textContent = t.downloadForWindows;
     primaryBtn.href = a?.url || "#download-windows";
-    if (heroMetaSize && a?.size) heroMetaSize.textContent = `Windows x64 · ${formatBytes(a.size, lang)}`;
+    if (heroMetaSize && a?.size) heroMetaSize.textContent = `Windows x64 · ${formatBytes(a.size)}`;
     if (archChoice) archChoice.hidden = true;
   } else if (visitor.os === "linux") {
     primaryBtn.textContent = t.downloadForLinux;

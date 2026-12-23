@@ -202,10 +202,10 @@ test("the list of merge requests follows its repository", async () => {
   assert.ok(html.indexOf("the requests") < html.indexOf("review of panel"));
 });
 
-test("the table speaks Italian too", async () => {
-  const html = text(await render([row("shop", { problem: "missing" }), row("panel", { behind: 1 })], {}, "it"));
-  assert.match(html, /Cartella non trovata/);
-  assert.match(html, /Nessuna modifica/);
+test("the table speaks Vietnamese too", async () => {
+  const html = text(await render([row("shop", { problem: "missing" }), row("panel", { behind: 1 })], {}, "vi"));
+  assert.match(html, /Không tìm thấy thư mục/);
+  assert.match(html, /Không có thay đổi/);
 });
 
 test("the next step is on the row itself, says why and names its repository", async () => {

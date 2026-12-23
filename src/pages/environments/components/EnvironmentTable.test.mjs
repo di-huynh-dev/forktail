@@ -157,9 +157,9 @@ test("the table is translated and never shows a raw key", async () => {
       repositories: [shop, panel],
       rows: { [shop.path]: row({ status: status({ pendingStaging: 2 }) }), [panel.path]: row({ error: "x" }) },
     },
-    "it",
+    "vi",
   );
-  assert.match(html, /shop: 2 commit in dev ma non in staging/);
+  assert.match(html, /shop: 2 commit có trong dev nhưng chưa có trong staging/);
   assert.doesNotMatch(html, /environments\./);
 });
 
