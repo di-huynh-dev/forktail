@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
 ### Added
 
 - Added a merge request page. The button in the window header counts the GitLab merge requests waiting for you across all your projects. Inside, you can read the description, commits, pipeline and discussions, look at all changes in one diff, comment on a line, reply, resolve, approve and merge without leaving Forktail.
