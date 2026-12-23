@@ -146,6 +146,7 @@
 
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./flight.css" />
+    <link rel="stylesheet" href="./lab.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -157,10 +158,11 @@
         </a>
 
         <nav id="navigation" class="header-nav" aria-label="Primary">
+          <a href="#playground">Playground</a>
           <a href="#features">Features</a>
           <a href="#workflows">Workflows</a>
-          <a href="./compare/">Compare</a>
-          <a href="#changelog" class="release-only">Releases</a>
+          <a href="#compare">Compare</a>
+          <a href="#environments">Environments</a>
           <a href="#faq">FAQ</a>
         </nav>
         <div class="header-actions">
@@ -174,7 +176,7 @@
 
     <main id="main">
       <!-- Hero -->
-      <section class="hero">
+      <section id="workspace" class="hero">
         <svg class="paths" viewBox="0 0 1440 480" preserveAspectRatio="none" aria-hidden="true">
           <g id="lanes" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M-5 105H95Q122 105 140 123L343 326Q363 346 395 346H490"/>
@@ -313,6 +315,40 @@
       </section>
 
       <!-- Feature Walkthrough -->
+<section class="section section-border lab" id="playground">
+  <div class="container">
+    <div class="section-header">
+      <span class="step-label">Interactive Git playground</span>
+      <h2>What happens when you merge?</h2>
+      <p>Try a merge, undo it, then squash the same commits. This browser simulation never touches your repositories.</p>
+    </div>
+    <div class="bench">
+      <div class="bar"><strong>⑂ &nbsp; checkout-ui</strong><div><button id="undo">↶ Undo</button> <button id="reset">Reset</button></div></div>
+      <div class="plot" tabindex="0" aria-label="Scrollable commit history"><svg id="history-plot" height="204" role="img"></svg></div>
+      <div class="tools">
+        <button id="commit">+ Commit</button><button id="branch">New branch</button>
+        <button id="merge">Merge</button><button id="squash">Squash merge</button><button id="rebase">Rebase</button>
+      </div>
+      <div class="report" role="status"><code id="command"></code><p id="explain"></p></div>
+    </div>
+    <p class="footnote">Two lanes, one feature at a time. Merging targets main and removes the temporary branch. The demo assumes conflict-free changes.</p>
+  </div>
+</section>
+<section class="section section-border lab" id="environments">
+  <div class="container">
+    <div class="section-header">
+      <span class="step-label">Environments · Sample workspace</span>
+      <h2>See what’s waiting to ship.</h2>
+      <p>Pick a repository and a branch pair to inspect the changes between them.</p>
+    </div>
+    <div class="bench">
+      <div id="repos" class="tools" role="group" aria-label="Sample repositories"></div>
+      <div id="route" class="bar" role="group" aria-label="Branch comparisons"></div>
+      <div class="report" aria-live="polite"><strong id="delta"></strong><div id="changes"></div></div>
+    </div>
+    <p class="footnote">Sample versions come from Git branches. Check your deployment system to confirm what’s running on a server.</p>
+  </div>
+</section>
       <section id="features" class="section">
         <div class="container">
           <div class="section-header">
@@ -425,7 +461,7 @@
             </article>
 
             <!-- 4. GitHub Actions & GitLab pipelines -->
-            <article class="feature-row reverse">
+            <article id="pipelines" class="feature-row reverse">
               <div class="feature-text" data-step="4">
                 <span class="step-label">04 / Pipelines</span>
                 <h3>Find the job that broke the build.</h3>
@@ -522,6 +558,20 @@
       </section>
 
       <!-- Download Section -->
+<section class="section section-border lab" id="compare">
+  <div class="container">
+    <div class="section-header">
+      <span class="step-label">Compare desktop clients</span>
+      <h2>Which Git client fits your day?</h2>
+      <p>Choose a tool you know and compare how you’d handle the same task in Forktail.</p>
+    </div>
+    <div class="bench">
+      <div id="clients" class="tools" role="group" aria-label="Compare Forktail with"></div>
+      <div id="contrast" aria-live="polite"></div>
+    </div>
+    <a class="full-link" href="./compare/">Full feature comparison ↗</a>
+  </div>
+</section>
       <section id="download" class="section section-border">
         <div class="container source-only"><h2>Build from source</h2>
           <p><code>npm ci &amp;&amp; npm run tauri dev</code></p>
@@ -884,5 +934,6 @@
     <script defer src="./assets/vendor/gsap.min.js"></script>
     <script defer src="./assets/vendor/ScrollTrigger.min.js"></script>
     <script defer src="./flight.js"></script>
+  <script defer src="./lab.js"></script>
   </body>
 </html>

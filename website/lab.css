@@ -1,0 +1,225 @@
+.lab {
+  --tone: #55e6c7;
+  scroll-margin-top: 68px;
+}
+#environments {
+  --tone: #bbabff;
+}
+#compare {
+  --tone: #93cdff;
+}
+#pipelines,
+#hero-showcase-panel {
+  scroll-margin-top: 85px;
+}
+.lab .bench {
+  background: linear-gradient(120deg, #10252e, #0a1921);
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 62px #0002;
+  overflow: hidden;
+}
+.lab .bar,
+.lab .tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 18px clamp(14px, 3vw, 36px);
+  border-bottom: 1px solid var(--border);
+}
+.lab .bar {
+  justify-content: space-between;
+  font: 14px var(--mono);
+}
+.lab button {
+  padding: 11px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text);
+  background: #142d38;
+  border: 1px solid #30505c;
+}
+.lab button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.lab button:enabled:hover {
+  border-color: var(--tone);
+}
+.lab button[aria-pressed="true"],
+#merge:enabled {
+  background: var(--tone);
+  color: #04191d;
+}
+.lab .plot {
+  overflow: auto;
+  display: flex;
+  background:
+    radial-gradient(#284451 1px, transparent 1px) center/20px 20px,
+    #07161d;
+}
+#history-plot {
+  flex: none;
+  max-width: none;
+  margin: auto;
+  font: 13px var(--mono);
+  text-anchor: middle;
+}
+.lab .report,
+#contrast {
+  padding: clamp(18px, 3vw, 36px);
+  overflow-wrap: anywhere;
+}
+.lab .report p,
+.lab .footnote,
+#contrast p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+.lab .footnote {
+  font-size: 14px;
+}
+.lab code {
+  color: var(--tone);
+  font: 14px var(--mono);
+  background: none;
+  padding: 0;
+}
+#route {
+  padding-block: 38px;
+  gap: 14px;
+  flex-wrap: nowrap;
+  background: radial-gradient(ellipse at center, #43327a33, transparent);
+}
+#route div {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+}
+#route strong {
+  font-size: 18px;
+}
+#route button {
+  font: 13px var(--mono);
+  position: relative;
+}
+#route button:before,
+#route button:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: clamp(10px, 6vw, 94px);
+  border-top: 1px dashed #836db6;
+}
+#route button:before {
+  right: 100%;
+}
+#route button:after {
+  left: 100%;
+}
+#changes details {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+#changes summary {
+  cursor: pointer;
+  color: #dae6ed;
+}
+#changes code {
+  display: block;
+  padding: 7px 12px;
+}
+#changes code:first-of-type {
+  margin-top: 10px;
+}
+#changes .added {
+  background: #123832;
+  color: #95f4c9;
+}
+#changes .removed {
+  background: #392531;
+  color: #ffb7bb;
+}
+#contrast h3 {
+  font-size: clamp(22px, 3vw, 32px);
+  letter-spacing: -0.03em;
+  margin: 0 0 22px;
+}
+#contrast > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+#contrast article {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: clamp(18px, 3vw, 34px);
+}
+#contrast article:last-child {
+  background: linear-gradient(135deg, #11413d, #0e242c);
+  border-color: #296556;
+  color: var(--accent);
+}
+#contrast strong {
+  font-size: 21px;
+}
+#contrast p {
+  margin-bottom: 22px;
+}
+.lab a {
+  color: var(--tone);
+  margin-top: auto;
+}
+.lab .full-link {
+  display: inline-block;
+  margin-top: 22px;
+}
+.lab a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  #contrast > div {
+    grid-template-columns: 1fr;
+  }
+  .lab button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .lab .tools {
+    gap: 7px;
+  }
+  #route {
+    flex-direction: column;
+    padding: 20px;
+    gap: 10px;
+  }
+  #route div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  #route button {
+    min-width: 144px;
+  }
+  #route button:before,
+  #route button:after {
+    display: none;
+  }
+  #route strong {
+    font-size: 15px;
+  }
+  #route code {
+    font-size: 12px;
+  }
+  #route button {
+    font-size: 12px;
+    padding: 10px 4px;
+  }
+}

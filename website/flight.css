@@ -384,7 +384,7 @@ body:has(dialog[open]) {
   max-height: none;
   cursor: zoom-out;
 }
-@media (max-width: 940px) {
+@media (max-width: 1040px) {
   .menu-toggle {
     display: block;
   }
