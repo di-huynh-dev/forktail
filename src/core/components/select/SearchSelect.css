@@ -103,7 +103,7 @@
 }
 .search-select-name mark {
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .search-select-option small {

@@ -65,7 +65,7 @@
   box-shadow: inset 0 -2px var(--accent);
 }
 .tool-views button[aria-selected="true"] > .icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .terminal-toolbar-spacer {
   flex: 1;
@@ -132,12 +132,12 @@
   font-weight: 400;
 }
 .terminal-tab[data-state="error"] > button[role="tab"] > small {
-  color: var(--danger);
+  color: var(--red-text);
 }
 .terminal-tab .close-terminal-tab {
   flex-shrink: 0;
-  min-width: 20px;
-  min-height: 20px;
+  min-width: 24px;
+  min-height: 24px;
   margin-right: 3px;
   padding: 2px;
   border-radius: var(--radius-s);

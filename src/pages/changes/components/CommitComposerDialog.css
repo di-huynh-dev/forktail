@@ -174,7 +174,7 @@
   font-size: 12px;
 }
 .composer-status .icon {
-  color: var(--purple);
+  color: var(--purple-text);
 }
 .composer-editor .error {
   padding: 8px 10px;
@@ -233,7 +233,7 @@
   pointer-events: none;
 }
 .composer-summary span.is-long {
-  color: var(--orange);
+  color: var(--orange-text);
 }
 .git-dialog .composer-editor textarea {
   min-height: 52px;
@@ -307,11 +307,11 @@
   font: 11px var(--mono);
 }
 .composer-file-lines b {
-  color: var(--green);
+  color: var(--green-text);
   font-weight: 400;
 }
 .composer-file-lines i {
-  color: var(--red);
+  color: var(--red-text);
   font-style: normal;
 }
 .composer-move {

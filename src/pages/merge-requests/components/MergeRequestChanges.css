@@ -1,6 +1,6 @@
 .merge-request-count {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 11px;
 }
 .merge-request-elsewhere {
@@ -74,7 +74,7 @@
 .merge-request-viewed {
   display: inline-flex;
   flex: none;
-  color: var(--green);
+  color: var(--green-text);
 }
 .file-browser nav button:has(.merge-request-viewed) .file-browser-name {
   opacity: 0.6;

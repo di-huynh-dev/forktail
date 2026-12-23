@@ -15,6 +15,14 @@
   --orange: #ff9f55;
   --cyan: #5ac8d8;
   --on-accent: #101d24;
+  --accent-text: var(--accent);
+  --purple-text: var(--purple);
+  --blue-text: var(--blue);
+  --red-text: var(--red);
+  --green-text: var(--green);
+  --yellow-text: var(--yellow);
+  --cyan-text: var(--cyan);
+  --orange-text: var(--orange);
   --backdrop: color-mix(in srgb, var(--bg) 65%, transparent);
   --chrome: color-mix(in srgb, var(--bg) 70%, var(--panel));
   --selected: color-mix(in srgb, var(--accent) 18%, var(--bg));
@@ -39,7 +47,7 @@
   border-color: var(--accent);
   color: var(--on-accent);
 }
-.primary:hover:enabled,
+.primary:hover:enabled:not([aria-disabled="true"]),
 .create-commit:hover:enabled {
   background: var(--accent-hover);
 }

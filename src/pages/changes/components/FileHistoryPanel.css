@@ -78,7 +78,7 @@
   overflow-wrap: anywhere;
 }
 .file-history-revisions code {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 11px;
 }
 .file-history-revisions p {
@@ -121,7 +121,7 @@
   text-align: left;
 }
 .blame-attribution code {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .blame-attribution span {
   overflow: hidden;

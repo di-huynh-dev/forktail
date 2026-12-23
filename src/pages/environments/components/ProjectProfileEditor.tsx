@@ -1,3 +1,4 @@
+import { DisclosureSummary } from "@/core/components/icon/WorkspaceControls";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import environmentsApi, { type RemoteBranches } from "../services/api";
@@ -138,7 +139,7 @@ export default function ProjectProfileEditor({
             })}
           </fieldset>
           <details className="profile-details">
-            <summary>{t("environments.releaseSettings")}</summary>
+            <DisclosureSummary>{t("environments.releaseSettings")}</DisclosureSummary>
             <fieldset className="profile-fields" disabled={busy || detecting}>
               <label>
                 {t("environments.stagingMode")}

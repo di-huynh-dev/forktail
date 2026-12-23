@@ -218,18 +218,29 @@ export function StashList({
             <button
               disabled={busy || loading}
               onClick={() => onAction(stash, "apply")}
+              aria-label={t("stash.apply")}
               title={t("stash.applyDescription")}
             >
               <Icon name="archive-restore" size={14} />
-              {t("stash.apply")}
+              {t("stash.applyShort")}
             </button>
-            <button disabled={busy || loading} onClick={() => onAction(stash, "pop")} title={t("stash.popDescription")}>
+            <button
+              disabled={busy || loading}
+              onClick={() => onAction(stash, "pop")}
+              aria-label={t("stash.pop")}
+              title={t("stash.popDescription")}
+            >
               <Icon name="archive-restore" size={14} />
-              {t("stash.pop")}
+              {t("stash.popShort")}
             </button>
-            <button className="stash-delete" disabled={busy || loading} onClick={() => onAction(stash, "drop")}>
+            <button
+              className="stash-delete"
+              disabled={busy || loading}
+              onClick={() => onAction(stash, "drop")}
+              aria-label={t("stash.delete")}
+            >
               <Icon name="x" size={14} />
-              {t("stash.delete")}
+              {t("common.delete")}
             </button>
             {reminder && stale.some(({ id }) => id === stash.id) && (
               <button onClick={() => reminder.onIgnore(stash)}>

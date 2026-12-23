@@ -116,9 +116,54 @@ test("initialization reuses the destination form with a branch and no remote URL
 test("unavailable actions expose a disabled button and a focusable WIP trigger", async () => {
   const { WipButton } = await server.ssrLoadModule("/src/core/components/icon/WorkspaceControls.tsx");
   const html = renderToStaticMarkup(createElement(WipButton, { label: "Fetch", icon: "refresh-cw" }));
-  assert.match(html, /tabindex="0" title="WIP" aria-label="Fetch"/);
+  assert.match(html, /tabindex="0" title="Not available yet" aria-label="Fetch"/);
   assert.match(html, /<button[^>]*disabled=""/);
   assert.match(html, /#refresh-cw/);
+});
+
+test("a form that can't be sent yet keeps its button reachable and says why", async () => {
+  const { GroupDialog } = await server.ssrLoadModule("/src/pages/repositories/components/RepoGroupDialog.tsx");
+  const submit = (group) =>
+    renderToStaticMarkup(createElement(GroupDialog, { group, tabs: [], onSave() {}, onClose() {} })).match(
+      /<button type="submit"[^>]*>/,
+    )[0];
+  const empty = submit(null);
+  assert.match(empty, /aria-disabled="true"/);
+  assert.match(empty, /title="Fill in the required fields first"/);
+  assert.doesNotMatch(empty, / disabled=""/);
+  assert.match(submit({ id: "g", name: "shop", paths: [] }), /title="Select at least one repository"/);
+  assert.match(submit({ id: "g", name: "shop", paths: ["/example/a"] }), /aria-disabled="false"/);
+});
+
+test("the repository menu runs fetch", async () => {
+  const { RepositoryMenu } = await server.ssrLoadModule("/src/app/components/RepositoryMenu.tsx");
+  const menu = (mutating) =>
+    renderToStaticMarkup(
+      createElement(RepositoryMenu, {
+        repositoryMenu: { current: null },
+        mutating,
+        bare: false,
+        setBranchRequest() {},
+        selectedCommit: null,
+        onOpen() {},
+        onFetch() {},
+        mergeDisabled: false,
+        openMerge() {},
+        toggleTerminal() {},
+        terminalOpen: false,
+        toolView: "terminal",
+        showToolView() {},
+        openExternally() {},
+        repositoryPath: "/example/project",
+        repositoryName: "project",
+        gitDir: "/example/project/.git",
+      }),
+    );
+  const fetchButton = (html) =>
+    html.match(/<button[^>]*>(?:(?!<\/button>).)*#refresh-cw(?:(?!<\/button>).)*<\/button>/)[0];
+  assert.doesNotMatch(fetchButton(menu(false)), /disabled/);
+  assert.match(fetchButton(menu(true)), /disabled=""/);
+  assert.doesNotMatch(menu(false), /Not available yet/);
 });
 
 test("workspace keeps history visible and opens no diff before selecting a file", async () => {
@@ -898,7 +943,7 @@ test("graph columns fit the panel: Commit takes spare room, then SHA hides and A
 });
 
 test("theme choices expose every palette and apply all colors including light mode and graph lanes", async () => {
-  const { themes, themeLanes, resolveTheme, savedTheme, applyTheme } =
+  const { themes, themeLanes, resolveTheme, savedTheme, applyTheme, readableTone, textSurfaces } =
     await server.ssrLoadModule("/src/core/theme/themes.ts");
   const { ThemeChoices, themePaletteCommand } = await server.ssrLoadModule("/src/app/ThemeChoices.tsx");
   assert.equal(themes.length, 12);
@@ -949,8 +994,13 @@ test("theme choices expose every palette and apply all colors including light mo
         "orange",
       ]) {
         assert.match(theme[key], /^#[a-f0-9]{6}$/i);
-        assert.equal(values.get(`--${key}`), theme[key]);
+        if (key !== "muted") assert.equal(values.get(`--${key}`), theme[key]);
       }
+      assert.equal(
+        values.get("--muted"),
+        readableTone(theme.muted, textSurfaces(theme, theme.muted), theme.mode),
+        `${theme.id}: secondary text is not kept readable`,
+      );
       assert.equal(values.get("--on-accent"), theme.mode === "light" ? "#ffffff" : theme.bg);
       const lanes = themeLanes(theme);
       assert.equal(lanes.length, 7);
@@ -1525,8 +1575,8 @@ test("conflict resolver exposes current and incoming line choices and a whole-fi
       onChange() {},
     }),
   );
-  assert.match(html, /Current version \(A\)/);
-  assert.match(html, /Incoming version \(B\)/);
+  assert.match(html, /<strong>Current<\/strong>/);
+  assert.match(html, /<strong>Incoming<\/strong>/);
   assert.match(html, />incoming<\/span>/);
   assert.match(html, /Conflict 1/);
   assert.match(html, /Resolved/);

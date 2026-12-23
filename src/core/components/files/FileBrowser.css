@@ -98,7 +98,7 @@
   margin: 0;
 }
 .file-browser-bar .dialog-segments button {
-  padding: 3px 10px;
+  padding: 2px 10px;
 }
 .file-browser-scroll {
   flex: 1;
@@ -108,7 +108,7 @@
 }
 .file-browser nav .file-browser-more {
   justify-content: center;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .readable-diff .diff-code {
   position: relative;

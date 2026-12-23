@@ -161,7 +161,7 @@
   place-items: center;
   width: 16px;
   margin-left: 6px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .palette-label {
   overflow: hidden;
@@ -170,7 +170,7 @@
 }
 .palette-label mark {
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .palette-label small {
@@ -221,7 +221,7 @@
 }
 .palette-danger .palette-label,
 .palette-danger .palette-glyph {
-  color: var(--red);
+  color: var(--red-text);
 }
 .palette-empty {
   margin: 0;

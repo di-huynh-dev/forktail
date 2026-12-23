@@ -1,3 +1,4 @@
+import { DisclosureSummary } from "@/core/components/icon/WorkspaceControls";
 import { useState } from "react";
 import Markdown from "@/core/components/markdown/Markdown";
 import { pipelineStatusKey } from "@/core/gitlab/gitlab";
@@ -88,7 +89,7 @@ export default function MergeRequestOverview({
       </section>
       {commits.length > 0 && (
         <details className="merge-request-commits">
-          <summary>{t("mergeRequests.commits", { count: commits.length })}</summary>
+          <DisclosureSummary>{t("mergeRequests.commits", { count: commits.length })}</DisclosureSummary>
           <ul>
             {commits.map((commit) => (
               <li key={commit.id}>

@@ -1314,6 +1314,7 @@ function RepositoryWorkspaceContent({
           setBranchRequest={setBranchRequest}
           selectedCommit={selectedCommit}
           onOpen={onOpen}
+          onFetch={() => void fetchRemotes(null)}
           mergeDisabled={mergeDisabled}
           openMerge={openMerge}
           toggleTerminal={toggleTerminal}

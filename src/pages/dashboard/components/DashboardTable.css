@@ -108,10 +108,10 @@
   color: var(--muted);
 }
 .dashboard-warning {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .dashboard-error {
-  color: var(--red);
+  color: var(--red-text);
 }
 .dashboard-branch > .icon {
   flex: none;
@@ -119,21 +119,21 @@
 }
 .dashboard-branch > span:not(.dashboard-muted) {
   overflow: hidden;
-  color: var(--lane);
+  color: var(--text);
   font: 11px var(--mono);
   text-overflow: ellipsis;
 }
 .dashboard-ahead {
-  color: var(--green);
+  color: var(--green-text);
   font-family: var(--mono);
 }
 .dashboard-behind {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
 }
 .dashboard-old {
   display: inline-flex;
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .dashboard button.dashboard-old {
   height: 20px;
@@ -163,13 +163,13 @@
   padding: 0 6px;
   border-color: transparent;
   background: none;
-  color: var(--red);
+  color: var(--red-text);
 }
 .dashboard .dashboard-failed:hover {
   background: var(--hover);
 }
 .dashboard-problem > strong {
-  color: var(--yellow);
+  color: var(--yellow-text);
   font-weight: 400;
 }
 .dashboard-problem > span {
@@ -189,7 +189,7 @@
   white-space: normal;
 }
 .dashboard-fetch-error > span {
-  color: var(--red);
+  color: var(--red-text);
   overflow-wrap: anywhere;
   user-select: text;
   -webkit-user-select: text;
@@ -280,14 +280,16 @@
   flex: none;
   align-items: center;
   gap: 3px;
-  height: 20px;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
   padding: 0 4px;
   color: var(--muted);
   font-size: 11px;
   font-weight: 400;
 }
 .dashboard .dashboard-name .dashboard-why[data-tone="warning"] {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .dashboard .dashboard-name .dashboard-why:hover {
   background: var(--hover);
@@ -310,10 +312,10 @@
   color: var(--muted);
 }
 .dashboard-health li[data-tone="warning"] > .icon {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .dashboard-health li[data-tone="error"] > .icon {
-  color: var(--red);
+  color: var(--red-text);
 }
 .dashboard-health li > span {
   overflow-wrap: anywhere;

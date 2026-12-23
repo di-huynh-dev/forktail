@@ -59,6 +59,7 @@ export default function PipelineOverviewCell({
               onClick={() => onOpen(failures[0])}
             >
               <StatusGlyph status="failed" size={12} />
+              {t(pipelineStatusKey("failed"))}
               <span>{branch}</span>
             </button>
           );

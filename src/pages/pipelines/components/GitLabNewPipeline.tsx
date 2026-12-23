@@ -70,7 +70,7 @@ export function NewPipeline({
     picked.current = true;
     setSelected(key);
   };
-  const valid = validVariables(variables);
+  const valid = !!reference && validVariables(variables);
   const webForm = projectUrl
     ? newPipelinePageUrl(
         projectUrl,
@@ -92,7 +92,7 @@ export function NewPipeline({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (reference && valid && !busy) onRun(reference, variables);
+          if (valid && !busy) onRun(reference, variables);
         }}
       >
         <header className="dialog-header">
@@ -262,7 +262,13 @@ export function NewPipeline({
           <button type="button" disabled={busy} onClick={onClose}>
             {t("common.cancel")}
           </button>
-          <button className="primary" type="submit" disabled={busy || !reference || !valid}>
+          <button
+            className="primary"
+            type="submit"
+            disabled={busy}
+            aria-disabled={!valid}
+            title={valid ? undefined : t("common.fillRequired")}
+          >
             {t(busy ? "pipelines.starting" : "pipelines.run")}
           </button>
         </footer>

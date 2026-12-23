@@ -37,23 +37,23 @@
 }
 .diff-code.added {
   background: var(--green-bg);
-  color: var(--green);
+  color: var(--green-text);
 }
 .diff-code.removed {
   background: var(--red-bg);
-  color: var(--red);
+  color: var(--red-text);
 }
 .diff-code.added .diff-sign {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .diff-code.removed .diff-sign {
-  color: var(--red);
+  color: var(--red-text);
 }
 .diff-code.gap {
   background: repeating-linear-gradient(135deg, var(--panel), var(--panel) 3px, var(--raised) 3px, var(--raised) 6px);
 }
 .diff-code.note {
-  color: var(--yellow);
+  color: var(--yellow-text);
   font-style: italic;
 }
 /* Split halves share the width the panel computes from the widest line, so they are equal and line up with the side labels. */
@@ -137,13 +137,13 @@
 .diff-code .hljs-selector-tag,
 .diff-code .hljs-literal,
 .diff-code .hljs-doctag {
-  color: var(--purple);
+  color: var(--purple-text);
 }
 .diff-code .hljs-string,
 .diff-code .hljs-regexp,
 .diff-code .hljs-template-tag,
 .diff-code .hljs-template-variable {
-  color: var(--green);
+  color: var(--green-text);
 }
 .diff-code .hljs-comment,
 .diff-code .hljs-quote,
@@ -154,30 +154,30 @@
 .diff-code .hljs-number,
 .diff-code .hljs-symbol,
 .diff-code .hljs-bullet {
-  color: var(--orange);
+  color: var(--orange-text);
 }
 .diff-code .hljs-title,
 .diff-code .hljs-section,
 .diff-code .hljs-selector-class {
-  color: var(--blue);
+  color: var(--blue-text);
 }
 .diff-code .hljs-type,
 .diff-code .hljs-built_in,
 .diff-code .hljs-title.class_ {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .diff-code .hljs-attr,
 .diff-code .hljs-attribute,
 .diff-code .hljs-property {
-  color: var(--cyan);
+  color: var(--cyan-text);
 }
 .diff-code .hljs-name,
 .diff-code .hljs-tag,
 .diff-code .hljs-selector-id {
-  color: var(--red);
+  color: var(--red-text);
 }
 .diff-code .hljs-meta {
-  color: var(--blue);
+  color: var(--blue-text);
 }
 .diff-code .hljs-subst,
 .diff-code .hljs-params {

@@ -87,7 +87,7 @@
   padding-left: 2px;
 }
 .pull-menu-row.is-default {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--selected);
 }
 .pull-default-dot {

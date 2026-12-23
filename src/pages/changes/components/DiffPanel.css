@@ -68,14 +68,8 @@
   color: var(--text);
   font-weight: 600;
 }
-.diff-toolbar .wip-control button {
-  padding: 0;
-  background: transparent;
-  font-weight: 400;
-  color: var(--muted);
-}
 .diff-active-tab {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
 }
 .diff-empty {
@@ -145,7 +139,7 @@
   flex-shrink: 0;
 }
 .conflict-notice {
-  color: var(--orange);
+  color: var(--orange-text);
   background: var(--yellow-bg);
 }
 .diff-side-labels {
@@ -167,11 +161,11 @@
   margin-right: 12px;
 }
 .diff-counts b {
-  color: var(--green);
+  color: var(--green-text);
   font-weight: 400;
 }
 .diff-counts i {
-  color: var(--red);
+  color: var(--red-text);
   font-style: normal;
 }
 .diff-scroll {
@@ -235,9 +229,6 @@
   .diff-toolbar {
     gap: 8px;
   }
-  .diff-toolbar > .wip-control:not(.icon-only) {
-    display: none;
-  }
 }
 
 .diff-toolbar .diff-maximize {
@@ -248,7 +239,7 @@
   color: var(--muted);
 }
 .diff-toolbar .diff-maximize:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .diff-navigation {
   display: flex;
@@ -302,7 +293,7 @@
 }
 .diff-options button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .diff-options button:disabled {
@@ -348,9 +339,6 @@
   }
 }
 @container (max-width: 500px) {
-  .diff-toolbar > .wip-control {
-    display: none;
-  }
   .diff-toolbar {
     padding: 0 8px;
     gap: 6px;
@@ -386,12 +374,12 @@
   background: transparent;
 }
 .hunk-actions .stage-hunk {
-  color: var(--green);
+  color: var(--green-text);
   border-color: var(--green);
   background: var(--green-bg);
 }
 .discard-hunk {
-  color: var(--red);
+  color: var(--red-text);
   border-color: var(--red);
 }
 .hunk-actions .discard-hunk:hover:enabled,

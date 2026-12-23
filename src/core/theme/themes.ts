@@ -280,11 +280,48 @@ export function applyTheme(preference: ThemePreference) {
     if (!["id", "name", "mode", "lanes"].includes(key))
       document.documentElement.style.setProperty(`--${key}`, String(value));
   }
+  for (const tone of textTones)
+    document.documentElement.style.setProperty(
+      tone === "muted" ? "--muted" : `--${tone}-text`,
+      readableTone(theme[tone], textSurfaces(theme, theme[tone]), theme.mode),
+    );
   document.documentElement.style.setProperty("--on-accent", theme.mode === "light" ? "#ffffff" : theme.bg);
   themeLanes(theme).forEach((color, index) => {
     document.documentElement.style.setProperty(`--lane-${index}`, color);
     document.documentElement.style.setProperty(`--on-lane-${index}`, onLaneInk(color, theme.bg, theme.text));
   });
+}
+export const textTones = ["muted", "accent", "purple", "blue", "red", "green", "yellow", "cyan", "orange"] as const;
+export function mixColors(color: string, other: string, share: number) {
+  return `#${[1, 3, 5]
+    .map((start) => [color, other].map((hex) => parseInt(hex.slice(start, start + 2), 16)))
+    .map(([a, b]) =>
+      Math.round(a * share + b * (1 - share))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+export function textSurfaces(theme: Theme, color: string) {
+  const tint = (tone: string, share: number) => mixColors(tone, theme.bg, share);
+  return [
+    theme.bg,
+    theme.panel,
+    theme.raised,
+    mixColors(theme.text, theme.raised, 0.09),
+    tint(theme.accent, 0.18),
+    tint(color, 0.13),
+    tint(theme.red, 0.13),
+    tint(theme.green, 0.13),
+  ];
+}
+export function readableTone(color: string, surfaces: readonly string[], mode: Theme["mode"]) {
+  const pole = mode === "light" ? "#000000" : "#ffffff";
+  for (let share = 100; share > 0; share -= 5) {
+    const tone = mixColors(color, pole, share / 100);
+    if (surfaces.every((surface) => contrastRatio(tone, surface) >= 4.5)) return tone;
+  }
+  return pole;
 }
 /** Text color for a label filled with a lane color: the theme's background or text when either reaches WCAG AA (4.5:1), else black or white. */
 export function onLaneInk(lane: string, bg: string, text: string) {

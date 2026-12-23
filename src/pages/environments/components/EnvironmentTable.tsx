@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { Icon } from "@/core/components/icon/WorkspaceControls";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { useI18n } from "@/core/i18n/i18n";
 import { formatRelativeTime } from "@/core/utils/relative-time";
@@ -110,30 +111,37 @@ export default function EnvironmentTable({
     if (value === null)
       return (
         <td className="environment-none" title={missing(status, comparison)}>
-          <span aria-hidden="true">–</span>
+          <span className="environment-value" aria-hidden="true">
+            –
+          </span>
           <span className="sr-only">{missing(status, comparison)}</span>
         </td>
       );
     if (!value)
       return (
         <td className="environment-none" title={t("environments.upToDate")}>
-          0{promotion(repository, status, comparison)}
+          <span className="environment-cell">
+            <span className="environment-value">0</span>
+            {promotion(repository, status, comparison)}
+          </span>
         </td>
       );
     const expanded = detail?.path === repository.path && detail.comparison === comparison;
     return (
       <td>
-        <button
-          type="button"
-          className={`environment-count${comparison === "missingInDevelopment" ? " is-warning" : ""}`}
-          aria-expanded={expanded}
-          aria-label={`${repository.name}: ${describe(status, comparison)}`}
-          title={describe(status, comparison)}
-          onClick={() => onToggle(repository.path, comparison)}
-        >
-          {value}
-        </button>
-        {promotion(repository, status, comparison)}
+        <span className="environment-cell">
+          <button
+            type="button"
+            className={`environment-count${comparison === "missingInDevelopment" ? " is-warning" : ""}`}
+            aria-expanded={expanded}
+            aria-label={`${repository.name}: ${describe(status, comparison)}`}
+            title={describe(status, comparison)}
+            onClick={() => onToggle(repository.path, comparison)}
+          >
+            {value}
+          </button>
+          {promotion(repository, status, comparison)}
+        </span>
       </td>
     );
   };
@@ -230,12 +238,14 @@ export default function EnvironmentTable({
                     <span className="environment-name">{repository.name}</span>
                     <button
                       type="button"
+                      className="icon-button"
                       aria-expanded={editing === repository.path}
                       aria-label={t("environments.editProfile", { name: repository.name })}
+                      title={t("environments.editProfile", { name: repository.name })}
                       disabled={fetching}
                       onClick={() => setEditing(editing === repository.path ? null : repository.path)}
                     >
-                      {t("environments.profile")}
+                      <Icon name="settings-2" size={14} />
                     </button>
                   </div>
                   <span className="environment-branches">

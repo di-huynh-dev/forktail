@@ -71,7 +71,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .worktree-row .worktree-changes::before {
   content: "";
@@ -81,7 +81,7 @@
   background: currentColor;
 }
 .worktree-row .worktree-warning {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .worktree-row.is-stale .worktree-name,
 .worktree-row.is-stale .worktree-name code,
@@ -180,7 +180,7 @@
   color: var(--muted);
 }
 .worktree-danger-glyph {
-  color: var(--red);
+  color: var(--red-text);
 }
 .worktree-dialog .reset-mode code {
   font: 11px var(--mono);
@@ -201,7 +201,7 @@
   min-height: 26px;
 }
 .worktree-stale-list li > .icon {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .worktree-stale-list li.is-locked {
   opacity: 0.55;

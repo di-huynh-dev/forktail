@@ -1,6 +1,6 @@
 import { type CSSProperties } from "react";
 import { useI18n } from "@/core/i18n/i18n";
-import { Icon } from "@/core/components/icon/WorkspaceControls";
+import { DisclosureSummary, Icon } from "@/core/components/icon/WorkspaceControls";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import ResizeHandle from "@/core/components/layout/ResizeHandle";
 import { projectUrl } from "@/core/links/web-url";
@@ -304,7 +304,7 @@ export default function GitLabPipelines({
 
   const mappingDetails = allRawRemotes.length > 0 && allConnections.length > 0 && (
     <details className="pipeline-mapping">
-      <summary>{t("pipelines.mapRemoteTitle")}</summary>
+      <DisclosureSummary>{t("pipelines.mapRemoteTitle")}</DisclosureSummary>
       {mappingForm}
     </details>
   );

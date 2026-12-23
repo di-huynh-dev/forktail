@@ -184,15 +184,12 @@ export default function CloneForm({
       : destCheck?.status === "parentMissing"
         ? " is-warning"
         : "";
-  const canSubmit =
-    desktop &&
-    !busy &&
-    !initializing &&
-    !browsing &&
-    !destBlocked &&
+  const filled =
     Boolean(draft.parent.trim()) &&
     Boolean(draft.name.trim()) &&
     Boolean(mode === "init" ? draft.initBranch.trim() : draft.url.trim());
+  const available = desktop && !busy && !initializing && !browsing && !destBlocked;
+  const canSubmit = available && filled;
   const visibleError = mode === "clone" ? error || initError : initError;
   const normalizedParent = draft.parent.trim().replace(/[\\/]+$/, "");
 
@@ -321,7 +318,13 @@ export default function CloneForm({
                 <button type="button" onClick={onBack}>
                   {t("common.cancel")}
                 </button>
-                <button className="primary" type="submit" disabled={!canSubmit}>
+                <button
+                  className="primary"
+                  type="submit"
+                  disabled={!available}
+                  aria-disabled={!filled}
+                  title={filled ? undefined : t("common.fillRequired")}
+                >
                   <Icon name={mode === "init" ? "file-plus" : "arrow-down-to-line"} size={14} />
                   {mode === "init"
                     ? initializing

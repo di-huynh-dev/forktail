@@ -40,7 +40,7 @@
   white-space: nowrap;
 }
 .file-find-count[data-empty="true"] {
-  color: var(--red);
+  color: var(--red-text);
 }
 .file-find .icon-button {
   padding: 4px;

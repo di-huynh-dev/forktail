@@ -100,7 +100,7 @@ export function AppHeader({
           }
           onClick={mergeRequests.onOpen}
         >
-          <Icon name="git-pull-request" />
+          <Icon name="inbox" />
           {mergeRequests.waiting > 0 && <span aria-hidden="true">{mergeRequests.waiting}</span>}
         </button>
       )}

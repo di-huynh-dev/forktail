@@ -97,7 +97,7 @@
   color: var(--danger);
 }
 .activity-entry.activity-success summary > .icon:nth-child(2) {
-  color: var(--green);
+  color: var(--green-text);
 }
 .activity-entry code,
 .activity-entry time,

@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps, type SyntheticEvent } from "react";
+import { useId, useState, type ComponentProps, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import icons from "@/assets/icons.svg";
 import { useI18n } from "@/core/i18n/i18n";
@@ -54,6 +54,15 @@ export function WipButton({
           document.body,
         )}
     </span>
+  );
+}
+
+export function DisclosureSummary({ children }: { children: ReactNode }) {
+  return (
+    <summary className="disclosure-summary">
+      <Icon name="chevron-right" size={12} />
+      {children}
+    </summary>
   );
 }
 

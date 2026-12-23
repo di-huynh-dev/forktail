@@ -296,7 +296,12 @@ function CredentialEditor({
           <button type="button" onClick={onCancel}>
             {t("common.cancel")}
           </button>
-          <button type="submit" className="primary" disabled={!username || !password}>
+          <button
+            type="submit"
+            className="primary"
+            aria-disabled={!username || !password}
+            title={username && password ? undefined : t("common.fillRequired")}
+          >
             {busy ? t("common.pleaseWait") : t("credentialSettings.save")}
           </button>
         </div>

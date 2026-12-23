@@ -6,13 +6,9 @@
 .environment-table th,
 .environment-table td {
   padding: 6px 8px;
-  text-align: right;
+  text-align: left;
   vertical-align: middle;
   white-space: nowrap;
-}
-.environment-table th:first-child,
-.environment-table td[colspan] {
-  text-align: left;
 }
 .environment-table thead th {
   position: sticky;
@@ -51,13 +47,24 @@
   padding: 1px 8px;
   font-family: inherit;
 }
+.environment-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.environment-value {
+  display: inline-block;
+  min-width: 40px;
+  text-align: center;
+}
 .environment-count {
-  min-width: 36px;
+  min-width: 40px;
+  min-height: 24px;
   padding: 3px 8px;
   font: 600 12px var(--mono);
 }
 .environment-count.is-warning {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .environment-count[aria-expanded="true"] {
   border-color: var(--accent-border);
@@ -69,14 +76,13 @@
   color: var(--muted);
 }
 .environment-table .environment-none {
-  padding-right: 17px;
   font-family: var(--mono);
 }
 .environment-error {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--red);
+  color: var(--red-text);
   line-height: 1.4;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -153,14 +159,19 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
-.profile-name button,
 .profile-actions button {
   padding: 3px 8px;
   font-size: 11px;
 }
-.profile-name button {
-  color: var(--accent);
+.profile-name .icon-button {
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
+}
+.profile-name .icon-button:hover:enabled,
+.profile-name .icon-button[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--raised);
 }
 .project-profile {
   background: var(--bg);
@@ -194,7 +205,7 @@
   margin-right: auto;
 }
 .environment-table .profile-warning {
-  color: var(--yellow);
+  color: var(--yellow-text);
   white-space: normal;
   max-width: 360px;
 }
@@ -226,10 +237,6 @@
   border-top: 1px solid var(--border);
   padding-top: 8px;
 }
-.profile-details summary {
-  cursor: pointer;
-  color: var(--text);
-}
 .profile-details .profile-fields {
   margin: 10px 0;
 }
@@ -240,11 +247,11 @@
 }
 .environment-table .environment-request {
   display: block;
-  height: 20px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 400;
 }
@@ -252,9 +259,8 @@
   text-decoration: underline;
 }
 .environment-table .environment-promote {
-  height: auto;
-  margin-left: 6px;
-  padding: 3px 8px;
-  color: var(--accent);
+  height: 24px;
+  padding: 0 8px;
+  color: var(--accent-text);
   font: 400 11px var(--sans);
 }

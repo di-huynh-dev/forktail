@@ -132,7 +132,7 @@
 }
 .dashboard-notice > .icon {
   flex: none;
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .dashboard-body {
   flex: 1;

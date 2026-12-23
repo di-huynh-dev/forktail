@@ -110,8 +110,8 @@
 .git-dialog.merge-request-dialog > footer {
   margin-top: 12px;
 }
-:is(.merge-request-dialog, .merge-request-page) button[aria-disabled="true"],
-.merge-request-merge button[aria-disabled="true"] {
+:is(.merge-request-dialog, .merge-request-page) button:not(.primary)[aria-disabled="true"],
+.merge-request-merge button:not(.primary)[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
 }
@@ -219,15 +219,15 @@
   font-size: 11px;
 }
 .merge-request-facts [data-tone="success"] {
-  color: var(--green);
+  color: var(--green-text);
 }
 .merge-request-facts [data-tone="warning"],
 .merge-request-state[data-tone="warning"] {
-  color: var(--yellow);
+  color: var(--yellow-text);
 }
 .merge-request-facts [data-tone="error"],
 :is(.git-dialog, .merge-request-page) p.merge-request-error {
-  color: var(--red);
+  color: var(--red-text);
 }
 :is(.git-dialog, .merge-request-page) p.merge-request-error {
   margin: 0;
@@ -310,11 +310,12 @@
 }
 .merge-request-place {
   min-width: 0;
-  padding: 2px 4px;
+  height: 24px;
+  padding: 0 4px;
   overflow: hidden;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font: 11px var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -379,7 +380,7 @@
   padding: 8px 10px 8px 26px;
   border-radius: var(--radius-s);
   background: var(--yellow-bg);
-  color: var(--yellow);
+  color: var(--yellow-text);
   font-size: 11px;
   line-height: 1.6;
 }

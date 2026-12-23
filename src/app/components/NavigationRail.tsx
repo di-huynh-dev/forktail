@@ -108,6 +108,7 @@ export function NavigationRail({
           case "repository":
             return (
               <button
+                key="repository"
                 {...railProps("repository")}
                 data-view
                 className="icon-button sidebar-toggle"
@@ -124,6 +125,7 @@ export function NavigationRail({
           case "group":
             return (
               <button
+                key="group"
                 {...railProps("group")}
                 data-view
                 className="icon-button group-view-toggle"
@@ -148,6 +150,7 @@ export function NavigationRail({
           case "commit":
             return commitPanelInMenu ? (
               <button
+                key="commit"
                 {...railProps("commit")}
                 data-view
                 className="icon-button commit-panel-toggle"
@@ -167,11 +170,12 @@ export function NavigationRail({
           case "pull-requests":
             return (
               <button
+                key="pull-requests"
                 {...railProps("pull-requests")}
                 type="button"
                 className="icon-button"
-                aria-label={t("repository.pullRequests")}
-                title={t("repository.pullRequests")}
+                aria-label={t("mergeRequests.title")}
+                title={t("mergeRequests.title")}
                 disabled={bare}
                 onClick={() => setGitlabDialog("merge-requests")}
               >
@@ -181,6 +185,7 @@ export function NavigationRail({
           case "pipelines":
             return (
               <button
+                key="pipelines"
                 {...railProps("pipelines")}
                 type="button"
                 className="icon-button"
@@ -201,6 +206,7 @@ export function NavigationRail({
           case "workflows":
             return (
               <button
+                key="workflows"
                 {...railProps("workflows")}
                 type="button"
                 className="icon-button"
@@ -219,6 +225,7 @@ export function NavigationRail({
           case "terminal":
             return (
               <button
+                key="terminal"
                 {...railProps("terminal")}
                 data-view
                 ref={terminalTrigger}

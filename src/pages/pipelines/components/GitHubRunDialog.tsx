@@ -97,6 +97,8 @@ export function RunWorkflowDialog({
     (input) => input.required && !(inputValues[input.name] ?? "").trim(),
   );
 
+  const incomplete = !activeWorkflow || !reference || missingRequired;
+
   return (
     <dialog
       ref={dialog}
@@ -110,7 +112,7 @@ export function RunWorkflowDialog({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!activeWorkflow || !reference || missingRequired || busy) return;
+          if (!activeWorkflow || incomplete || busy) return;
           const payload: Record<string, string> = {};
           for (const input of activeWorkflow.inputs) {
             const value = inputValues[input.name] ?? "";
@@ -302,7 +304,13 @@ export function RunWorkflowDialog({
           <button type="button" disabled={busy} onClick={onClose}>
             {t("common.cancel")}
           </button>
-          <button className="primary" type="submit" disabled={busy || !activeWorkflow || !reference || missingRequired}>
+          <button
+            className="primary"
+            type="submit"
+            disabled={busy}
+            aria-disabled={incomplete}
+            title={incomplete ? t("common.fillRequired") : undefined}
+          >
             {t(busy ? "pipelines.starting" : "github.runWorkflow")}
           </button>
         </footer>

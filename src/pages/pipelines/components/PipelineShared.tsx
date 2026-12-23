@@ -188,7 +188,7 @@ export function ProviderBadge({ provider }: { provider: PipelineProvider }) {
       data-provider={provider}
       title={provider === "github" ? "GitHub Actions" : "GitLab CI"}
     >
-      {provider === "github" ? "GH" : "GL"}
+      {provider === "github" ? "GitHub" : "GitLab"}
     </span>
   );
 }

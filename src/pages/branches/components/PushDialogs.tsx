@@ -1,6 +1,6 @@
 import { useI18n } from "@/core/i18n/i18n";
 import { useId, type KeyboardEvent, type SyntheticEvent } from "react";
-import { Icon } from "@/core/components/icon/WorkspaceControls";
+import { DisclosureSummary, Icon } from "@/core/components/icon/WorkspaceControls";
 import type { PushInfo, Rejection, RemoteCommit } from "../types/branches.types";
 import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 
@@ -88,7 +88,7 @@ export function PushRejectedDialog({
             })}
           </p>
           <details className="push-git-output">
-            <summary>{t("push.rejected.gitOutput")}</summary>
+            <DisclosureSummary>{t("push.rejected.gitOutput")}</DisclosureSummary>
             <pre>{message(request.detail)}</pre>
           </details>
           <footer>

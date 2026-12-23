@@ -15,7 +15,7 @@
   height: 100vh;
 }
 .error-boundary > .icon {
-  color: var(--red, var(--accent));
+  color: var(--red, var(--accent-text));
 }
 .error-boundary > strong {
   color: var(--text);
@@ -30,9 +30,6 @@
 .error-boundary details {
   max-width: 480px;
   font-size: 11px;
-}
-.error-boundary summary {
-  cursor: pointer;
 }
 .error-boundary code {
   display: block;
