@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A merge stopped by local changes offers Stash and merge instead of only showing an error.
+
 ### Removed
 
 - The Italian interface and the Italian pages of the website. Forktail speaks English and Vietnamese; if it was set to Italian, it now follows your system language, or English.

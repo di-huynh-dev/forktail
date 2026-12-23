@@ -18,8 +18,7 @@ import {
   type MergeSource,
   type Request,
 } from "./CommitOperationDialogs";
-
-const dirtyMergeError = "Salva o metti in stash le modifiche locali prima del merge.";
+import { mergeBlockedByLocalChanges, operationFailureDetail } from "../utils/operation-errors";
 
 export default function useCommitOperation({
   repositoryPath,
@@ -142,7 +141,7 @@ export default function useCommitOperation({
     } catch (cause) {
       // A dirty working directory is the common, fixable case: show the dedicated dialog instead of a bare error line.
       // Keep the source picked in the Merge dialog: it reaches run() as `onto`, not in the request.
-      if (starting && kind === "merge" && req && String(cause) === dirtyMergeError) {
+      if (starting && kind === "merge" && req && mergeBlockedByLocalChanges(cause)) {
         setRequest(null);
         setBlocked({ request: { ...req, onto: onto ?? req.onto }, mode: action as MergeMode });
       } else if (!direct && request) setError(String(cause));
@@ -163,7 +162,7 @@ export default function useCommitOperation({
           : kind === "revert"
             ? t("revert.notCompleted")
             : t("cherryPick.notCompleted");
-    showToast({ error: true, title, text: cause.replace(/^[^:\n]+ non completato:\s*/, "") });
+    showToast({ error: true, title, text: operationFailureDetail(cause) });
   }
   /** Local changes would stop the rebase: stash them first, like Stash and merge. */
   async function stashAndRebase(commits: Commit[], actions: RebaseAction[] | null) {
