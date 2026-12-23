@@ -33,6 +33,7 @@ export default function PushButton({
   refreshRevision,
   onRefresh,
   onConflicts,
+  onPushed,
   setupOpen,
   onSetupChange,
   operation,
@@ -45,6 +46,7 @@ export default function PushButton({
   refreshRevision: number;
   onRefresh: () => void;
   onConflicts?: () => void;
+  onPushed?: (push: { text: string; remote: string; branch: string; changed: boolean }) => void;
   setupOpen: boolean;
   onSetupChange: (open: boolean) => void;
   operation: { current: boolean };
@@ -139,12 +141,17 @@ export default function PushButton({
       setError("");
     }
   }, [error, t]);
+  const announce = (completed: string, changed: boolean, remoteName: string, branch: string) => {
+    const text = changed ? completed : t("push.nothingNew", { remote: remoteName, target: branch });
+    if (onPushed) onPushed({ text, remote: remoteName, branch, changed });
+    else setMessage(text);
+  };
   async function send(source: PushInfo, selectedRemote: string, target: string, upstream: boolean) {
     setPending(true);
     setError("");
     setMessage("");
     try {
-      await branchesApi.push({
+      const changed = await branchesApi.push({
         path: repositoryPath,
         branch: source.branch,
         remote: selectedRemote,
@@ -152,7 +159,12 @@ export default function PushButton({
         setUpstream: upstream,
         skipHooks: gitPreferences().skipHooks,
       });
-      setMessage(t("push.completed", { branch: source.branch, remote: selectedRemote, target }));
+      announce(
+        t("push.completed", { branch: source.branch, remote: selectedRemote, target }),
+        changed,
+        selectedRemote,
+        target,
+      );
       closeSetup();
     } catch (cause) {
       const text = String(cause);
@@ -222,7 +234,7 @@ export default function PushButton({
     onBusyChange(true);
     setPending(true);
     try {
-      await branchesApi.forcePush({
+      const changed = await branchesApi.forcePush({
         path: repositoryPath,
         branch: request.source.branch,
         remote: request.remote,
@@ -232,8 +244,11 @@ export default function PushButton({
         confirmed: true,
         skipHooks: gitPreferences().skipHooks,
       });
-      setMessage(
+      announce(
         t("push.force.completed", { branch: request.source.branch, remote: request.remote, target: request.target }),
+        changed,
+        request.remote,
+        request.target,
       );
       closeSetup();
     } catch (cause) {

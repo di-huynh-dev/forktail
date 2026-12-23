@@ -55,10 +55,10 @@ const branchesApi = {
     targetBranch: string;
   }): Promise<PullInfo> => invoke("repository_configure_pull_upstream", args),
   pushInfo: (args: { path: string }): Promise<PushInfo> => invoke("repository_push_info", args),
-  push: (args: PushArgs): Promise<void> => invoke("repository_push", args),
+  push: (args: PushArgs): Promise<boolean> => invoke("repository_push", args),
   pushRejection: (args: { path: string; remote: string; targetBranch: string; refresh: boolean }): Promise<Rejection> =>
     invoke("repository_push_rejection", args),
-  forcePush: (args: PushArgs & { expected: string; confirmed: boolean }): Promise<void> =>
+  forcePush: (args: PushArgs & { expected: string; confirmed: boolean }): Promise<boolean> =>
     invoke("repository_force_push", args),
   remotes: (args: { path: string }): Promise<RemoteInfo[]> => invoke("repository_remotes", args),
   addRemote: (args: { path: string; name: string; fetchUrl: string; pushUrl: string | null }): Promise<void> =>

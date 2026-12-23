@@ -1,0 +1,112 @@
+.file-browser {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  height: 100%;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.file-browser > nav {
+  overflow: auto;
+  border-right: 1px solid var(--divider);
+}
+.file-browser nav ul {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.file-browser nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+.file-browser nav button:hover {
+  background: var(--hover);
+}
+.file-browser nav button[aria-current="true"] {
+  background: var(--selected);
+}
+.file-browser nav button:focus-visible {
+  outline-offset: -2px;
+}
+.file-browser nav svg {
+  flex: none;
+}
+.file-browser-name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.file-browser-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-browser-name small {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+.file-browser > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.file-browser-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--divider);
+}
+.file-browser-bar > strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 11px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-dialog .file-browser-bar label {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  white-space: nowrap;
+}
+.git-dialog .file-browser-bar input {
+  width: auto;
+  margin: 0;
+}
+.file-browser-bar .dialog-segments button {
+  padding: 3px 10px;
+}
+.file-browser-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg);
+}
+.file-browser nav .file-browser-more {
+  justify-content: center;
+  color: var(--accent);
+}
+.readable-diff .diff-code {
+  position: relative;
+  user-select: text;
+}

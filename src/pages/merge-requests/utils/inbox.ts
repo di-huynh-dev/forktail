@@ -34,14 +34,22 @@ export function mergeProjects(known: InboxProject[], found: InboxProject[]): Inb
   return [...distinct.values()];
 }
 
-export type WaitingRequest = { iid: number; title: string; stage: "staging" | "production" };
+export type WaitingRequest = {
+  iid: number;
+  title: string;
+  stage: "staging" | "production";
+  source: string;
+  target: string;
+};
 
 export function waitingFor(projects: InboxProject[], profiles: ProjectProfiles): Record<string, WaitingRequest[]> {
   return Object.fromEntries(
     projects.flatMap(({ path, clones, requests }) => {
-      const waiting = (requests ?? []).flatMap(({ iid, title, target_branch }) => {
+      const waiting = (requests ?? []).flatMap(({ iid, title, source_branch, target_branch }) => {
         const stage = stageOf(profileOf(profiles, path), target_branch);
-        return stage === "staging" || stage === "production" ? [{ iid, title, stage }] : [];
+        return stage === "staging" || stage === "production"
+          ? [{ iid, title, stage, source: source_branch, target: target_branch }]
+          : [];
       });
       return waiting.length ? (clones ?? [path]).map((clone) => [clone, waiting]) : [];
     }),

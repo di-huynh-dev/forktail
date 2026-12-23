@@ -38,16 +38,26 @@ const row = (name, values = {}, extra = {}) => ({
   reviews: 0,
   fetching: false,
   fetchError: null,
+  health: [],
   pipeline: createElement("i", null, `pipeline of ${name}`),
   review: createElement("i", null, `review of ${name}`),
   details: null,
   ...extra,
 });
 const actions = Object.fromEntries(
-  ["onOpen", "onEditor", "onTerminal", "onFetch", "onCopyPath", "onLocate", "onRemove", "onRetry"].map((name) => [
-    name,
-    () => {},
-  ]),
+  [
+    "onOpen",
+    "onEditor",
+    "onTerminal",
+    "onFetch",
+    "onPull",
+    "onShow",
+    "onCopyCommand",
+    "onCopyPath",
+    "onLocate",
+    "onRemove",
+    "onRetry",
+  ].map((name) => [name, () => {}]),
 );
 const editors = [
   { id: "code", name: "VS Code", command: "code", found: true },

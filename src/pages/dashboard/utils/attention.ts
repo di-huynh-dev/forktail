@@ -4,6 +4,7 @@ const order: AttentionReason[] = [
   "unreadable",
   "conflict",
   "operation",
+  "fetch",
   "diverged",
   "uncommitted",
   "behind",
@@ -11,11 +12,12 @@ const order: AttentionReason[] = [
   "review",
 ];
 
-export function reasonsOf({ status, failed, reviews }: AttentionRow): AttentionReason[] {
+export function reasonsOf({ status, failed, reviews, fetchFailed }: AttentionRow): AttentionReason[] {
   const found: Record<AttentionReason, boolean> = {
     unreadable: !!status?.problem,
     conflict: !!status?.conflicts,
     operation: !!status?.operation,
+    fetch: !!fetchFailed,
     diverged: !!status?.ahead && !!status.behind,
     uncommitted: !!status?.changes,
     behind: !!status?.behind,

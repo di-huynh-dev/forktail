@@ -6,9 +6,13 @@ import { toWindowPoint } from "@/core/utils/zoom";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { branchDragHandlers } from "@/pages/history/utils/branch-drag";
 import gitApi from "@/core/services/git.api";
+import { openLink } from "@/core/links/open-link";
 import { remoteWebUrl } from "@/pages/branches/utils/remote-web";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import branchesApi from "@/pages/branches/services/api";
+import { branchCopyItems } from "@/app/utils/branch-copy-items";
+import { checkoutCommand } from "@/pages/branches/utils/checkout-command";
+import { pinRef } from "@/pages/branches/utils/pinned-branches";
+import type { BranchSort } from "@/pages/branches/utils/branch-age";
 import type { Dispatch, MouseEvent, RefObject, SetStateAction } from "react";
 import { useI18n } from "@/core/i18n/i18n";
 import type { GitRef, History } from "@/core/types/git.types";
@@ -37,12 +41,18 @@ export function useBranchMenus({
   setGitlabDialog,
   refTree,
   setRefTree,
+  branchSort,
+  setBranchSort,
+  pinned,
+  togglePinned,
   remoteOf,
   checkoutReference,
   worktrees,
   setUpstreamBranch,
   setBranchRequest,
   setDeleteBranches,
+  onCompare,
+  onCreateRequest,
 }: {
   pickedBranches: BranchKey[];
   mutating: boolean;
@@ -64,12 +74,18 @@ export function useBranchMenus({
   setGitlabDialog: Dispatch<SetStateAction<"fork" | "merge-requests" | null>>;
   refTree: boolean;
   setRefTree: Dispatch<SetStateAction<boolean>>;
+  branchSort: BranchSort;
+  setBranchSort: Dispatch<SetStateAction<BranchSort>>;
+  pinned: string[];
+  togglePinned: (ref: string) => void;
   remoteOf: (name: string) => string;
   checkoutReference: (reference: GitRef) => Promise<void>;
   worktrees: ReturnType<typeof useWorktrees>;
   setUpstreamBranch: Dispatch<SetStateAction<string | null>>;
   setBranchRequest: Dispatch<SetStateAction<BranchRequest | null>>;
   setDeleteBranches: Dispatch<SetStateAction<BranchKey[] | null>>;
+  onCompare: (kind: "local" | "remote", name: string) => void;
+  onCreateRequest?: (kind: "local" | "remote", name: string) => void;
 }) {
   const { t, message } = useI18n();
   // Cmd/Ctrl-click selects multiple branches; the menu and Delete act on the selection when the row is part of it.
@@ -117,9 +133,14 @@ export function useBranchMenus({
     try {
       const remotes = await gitApi.gitlabRemotes({ path: repositoryPath, instances: [] });
       const location = remotes.find((item) => item.name === remote);
-      const url = location && remoteWebUrl(location, branch);
-      if (!url) return showToast({ text: t("remote.error.noWebPage", { remote }), error: true });
-      await openUrl(url);
+      const url = location ? remoteWebUrl(location, branch) : null;
+      const info = remoteList.find((item) => item.name === remote);
+      openLink({
+        provider: "web",
+        url,
+        instance: url ? new URL(url).origin : "",
+        fix: info && { label: t("remote.edit", { remote }), run: () => setRemoteDialog({ remote: info }) },
+      });
     } catch (cause) {
       showToast({ text: String(cause), error: true });
     }
@@ -203,6 +224,12 @@ export function useBranchMenus({
           checked: refTree,
           action: () => setRefTree((value) => !value),
         },
+        {
+          id: "branch-sort",
+          text: t("sidebar.sortByLastCommit"),
+          checked: branchSort === "recent",
+          action: () => setBranchSort((value) => (value === "recent" ? "name" : "recent")),
+        },
       ],
     })
       .then((menu) => menu.popup(new LogicalPosition(...toWindowPoint(event.clientX, event.clientY))))
@@ -238,6 +265,9 @@ export function useBranchMenus({
             },
           ]
         : []),
+      ...(reference && !symbolic
+        ? [{ id: "compare-branch", text: t("compare.menu"), action: () => onCompare(kind, name) }]
+        : []),
       { item: "Separator" as const },
       ...(remote
         ? [
@@ -264,6 +294,16 @@ export function useBranchMenus({
                 ]),
           ]
         : []),
+      ...(symbolic || !onCreateRequest
+        ? []
+        : [
+            {
+              id: "create-merge-request",
+              text: t("mergeRequests.compose.menu"),
+              enabled: remoteList.length > 0,
+              action: () => onCreateRequest(kind, name),
+            },
+          ]),
       ...(symbolic
         ? []
         : [
@@ -296,6 +336,26 @@ export function useBranchMenus({
             },
           ]
         : []),
+      { item: "Separator" as const },
+      ...(symbolic
+        ? []
+        : [
+            {
+              id: "pin-branch",
+              text: t(pinned.includes(pinRef(kind, name)) ? "sidebar.unpinBranch" : "sidebar.pinBranch"),
+              action: () => togglePinned(pinRef(kind, name)),
+            },
+          ]),
+      ...branchCopyItems({
+        name,
+        command: checkoutCommand({ kind, name, remote, refs: history?.refs ?? [] }),
+        t,
+        copy: (text, done) =>
+          void navigator.clipboard.writeText(text).then(
+            () => showToast({ text: done }),
+            () => showToast({ text: t("copy.failed"), error: true }),
+          ),
+      }),
       { item: "Separator" as const },
       {
         id: "delete-branch",

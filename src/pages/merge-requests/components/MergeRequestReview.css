@@ -27,6 +27,9 @@
   opacity: 0.5;
   cursor: default;
 }
+.git-dialog footer .merge-request-new {
+  margin-right: auto;
+}
 .merge-request-header > div:not(.dialog-segments) {
   flex: 1;
   min-width: 0;

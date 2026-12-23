@@ -2,9 +2,11 @@
 mod app_error;
 mod activity;
 mod ai_secrets;
+mod branch_compare;
 mod branches;
 mod clone;
 mod commit;
+mod commit_check;
 mod commit_composer;
 mod commit_explanation;
 mod commit_message;
@@ -27,6 +29,7 @@ mod history;
 mod hunks;
 mod ignore;
 mod init;
+mod local_branch;
 #[cfg(target_os = "macos")]
 mod menu;
 mod merge_request_diff;
@@ -861,6 +864,25 @@ async fn repository_commit_diff(
 }
 
 #[tauri::command]
+async fn repository_local_branch(
+    path: String,
+    remote: String,
+    branch: Option<String>,
+    remote_sha: Option<String>,
+) -> Result<Option<local_branch::LocalBranch>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        local_branch::read_local_branch(
+            std::path::Path::new(&path),
+            &remote,
+            branch.as_deref(),
+            remote_sha.as_deref(),
+        )
+    })
+    .await
+    .map_err(|error| app_error!("push.error.prepareFailed", error = error))?
+}
+
+#[tauri::command]
 async fn repository_merge_request_files(
     path: String,
     remote: String,
@@ -888,6 +910,45 @@ async fn repository_merge_request_diff(
     })
     .await
     .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
+}
+
+#[tauri::command]
+async fn repository_compare(
+    path: String,
+    base: String,
+    compare: String,
+) -> Result<branch_compare::BranchComparison, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        branch_compare::compare(std::path::Path::new(&path), &base, &compare)
+    })
+    .await
+    .map_err(|error| app_error!("compare.error.failed", detail = error))?
+}
+
+#[tauri::command]
+async fn repository_compare_files(
+    path: String,
+    from: String,
+    to: String,
+) -> Result<Vec<worktree::ChangedFile>, String> {
+    tauri::async_runtime::spawn_blocking(move || branch_compare::files(std::path::Path::new(&path), &from, &to))
+        .await
+        .map_err(|error| app_error!("compare.error.failed", detail = error))?
+}
+
+#[tauri::command]
+async fn repository_compare_diff(
+    path: String,
+    from: String,
+    to: String,
+    file_path: String,
+    ignore_whitespace: bool,
+) -> Result<diff::FileDiff, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        merge_request_diff::read_file_diff(std::path::Path::new(&path), &from, &to, &file_path, ignore_whitespace)
+    })
+    .await
+    .map_err(|error| app_error!("compare.error.failed", detail = error))?
 }
 
 #[tauri::command]
@@ -1163,7 +1224,7 @@ async fn repository_push(
     target_branch: String,
     set_upstream: bool,
     skip_hooks: Option<bool>,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         push::push_branch(
             std::path::Path::new(&path),
@@ -1202,7 +1263,7 @@ async fn repository_force_push(
     expected: String,
     confirmed: bool,
     skip_hooks: Option<bool>,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         push::force_push_branch(
             std::path::Path::new(&path),
@@ -1220,6 +1281,19 @@ async fn repository_force_push(
 }
 
 #[tauri::command]
+async fn repository_commit_check(
+    path: String,
+    amend_head: Option<String>,
+    stage_all: bool,
+) -> Result<commit_check::CommitCheck, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        commit_check::check(std::path::Path::new(&path), amend_head.as_deref(), stage_all)
+    })
+    .await
+    .map_err(|error| app_error!("commitCheck.error.failed", detail = error))?
+}
+
+#[tauri::command]
 async fn repository_commit(
     journal: tauri::State<'_, undo::Journal>,
     path: String,
@@ -1227,6 +1301,7 @@ async fn repository_commit(
     description: String,
     amend_head: Option<String>,
     skip_hooks: Option<bool>,
+    snapshot: Option<String>,
 ) -> Result<commit::CommitResult, String> {
     let journal = journal.inner().clone();
     let skip_hooks = skip_hooks.unwrap_or(false);
@@ -1237,8 +1312,12 @@ async fn repository_commit(
             path,
             undo::Action::new(kind, summary.as_str(), undo::Move::Soft),
             || match &amend_head {
-                Some(head) => commit::amend_commit(path, &summary, &description, head, skip_hooks),
-                None => commit::create_commit(path, &summary, &description, skip_hooks),
+                Some(head) => {
+                    commit::amend_commit(path, &summary, &description, head, skip_hooks, snapshot.as_deref())
+                },
+                None => {
+                    commit::create_commit(path, &summary, &description, skip_hooks, snapshot.as_deref())
+                },
             },
             |_| undo::Outcome::Done,
         )
@@ -2137,6 +2216,11 @@ pub fn run() {
             gitlab::merge_requests::gitlab_merge_request_resolve,
             gitlab::merge_requests::gitlab_merge_request_approve,
             gitlab::merge_requests::gitlab_merge_request_merge,
+            gitlab::new_merge_request::gitlab_branches,
+            gitlab::new_merge_request::gitlab_open_requests_of_branch,
+            gitlab::new_merge_request::gitlab_pushed_branch,
+            gitlab::new_merge_request::gitlab_merge_request_prepare,
+            gitlab::new_merge_request::gitlab_merge_request_create,
             gitlab::gitlab_project_remote,
             gitlab::gitlab_fork,
             gitlab::gitlab_pipelines,
@@ -2201,8 +2285,13 @@ pub fn run() {
             repository_search_commits,
             repository_commit_details,
             repository_commit_diff,
+            repository_local_branch,
             repository_merge_request_files,
             repository_merge_request_diff,
+            repository_compare,
+            repository_compare_files,
+            repository_compare_diff,
+            repository_commit_check,
             repository_changes,
             repository_diff,
             repository_file_content,

@@ -1,6 +1,14 @@
+import { trustedUrl } from "@/core/links/web-url";
+
 export type GitLabUser = { name: string; username: string };
 export type GitLabConnection = GitLabUser & { instance: string };
-export type GitLabRemote = { name: string; host: string; project: string; instance: string | null };
+export type GitLabRemote = {
+  name: string;
+  host: string;
+  project: string;
+  instance: string | null;
+  origin?: string | null;
+};
 export type GitLabTarget = { path: string; remote: string; instance: string };
 export type GitLabProject = { id: number; name: string; path_with_namespace: string; web_url: string };
 export type Pipeline = {
@@ -208,9 +216,17 @@ export function selectGitLabRemote(
     (supported.length === 1 ? supported[0] : undefined)
   );
 }
-export function gitLabTargetOf(path: string, remotes: GitLabRemote[], preferences: GitLabPreferences) {
+export function gitLabTargetOf(
+  path: string,
+  remotes: GitLabRemote[],
+  preferences: GitLabPreferences,
+  remoteName: string | null = null,
+) {
   const saved = preferences.repositories[path];
-  const remote = selectGitLabRemote(remotes, saved?.remote, saved?.bindings ?? {});
+  const remote =
+    remoteName === null
+      ? selectGitLabRemote(remotes, saved?.remote, saved?.bindings ?? {})
+      : remotes.find(({ name }) => name === remoteName);
   const instance = remote ? (saved?.bindings[remote.name] ?? remote.instance) : null;
   const connection = preferences.connections.find((item) => item.instance === instance) ?? null;
   const target: GitLabTarget | null = remote && instance && connection ? { path, remote: remote.name, instance } : null;
@@ -227,21 +243,7 @@ export function uncertainWrite(error: unknown) {
     gitLabError(error).code,
   );
 }
-export function safeGitLabUrl(raw: string, instance: string): string | null {
-  try {
-    const url = new URL(raw),
-      base = new URL(instance);
-    return url.protocol === "https:" &&
-      url.origin === base.origin &&
-      !url.username &&
-      !url.password &&
-      url.pathname.startsWith(base.pathname)
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
+export const safeGitLabUrl = trustedUrl;
 // GitLab's own "Run pipeline" form, prefilled. It runs with the web source; variable values never go in the URL.
 export function newPipelinePageUrl(
   projectUrl: string,

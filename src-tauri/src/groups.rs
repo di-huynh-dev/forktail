@@ -2,6 +2,7 @@ use crate::{
     pull::{LastFetch, fetch_time, overwrites_branches},
     repository::{common_dir, git, inspect_repository},
     sequencer::unfinished_operation,
+    stash::{StashTime, stash_times},
 };
 use serde::Serialize;
 use std::path::Path;
@@ -27,6 +28,8 @@ pub struct GroupRepositoryStatus {
     pub conflicts: u32,
     pub operation: Option<String>,
     pub last_fetch: Option<LastFetch>,
+    pub shallow: bool,
+    pub stashes: Vec<StashTime>,
     pub problem: Option<Problem>,
     pub error: Option<String>,
 }
@@ -164,6 +167,8 @@ pub fn read_group_status(path: &str) -> GroupRepositoryStatus {
     status.operation = unfinished_operation(git_dir).map(str::to_owned);
     status.last_fetch = fetch_time(git_dir);
     status.root = Some(repository.path.clone());
+    status.shallow = Path::new(&common).join("shallow").exists();
+    status.stashes = stash_times(root, Path::new(&common));
     status.common_dir = Some(common);
     status
 }
@@ -372,6 +377,21 @@ mod tests {
         let status = read_group_status(&locked.join("project").to_string_lossy());
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(status.problem, Some(Problem::Unreadable));
+    }
+
+    #[test]
+    fn a_shallow_clone_and_its_stashes_are_reported_for_every_worktree() {
+        let f = Fixture::new("health");
+        f.write("a.txt", "one");
+        f.commit("base");
+        assert!(!read_group_status(&f.0.to_string_lossy()).shallow);
+        f.write("a.txt", "two");
+        f.run(&["stash", "push", "-qm", "work"]);
+        fs::write(f.0.join(".git/shallow"), f.run(&["rev-parse", "HEAD"])).unwrap();
+        let status = read_group_status(&f.0.to_string_lossy());
+        assert!(status.shallow);
+        assert_eq!(status.stashes.len(), 1);
+        assert!(status.stashes[0].created_at.is_some());
     }
 
     #[test]

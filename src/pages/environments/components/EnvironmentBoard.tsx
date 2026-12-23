@@ -3,7 +3,7 @@ import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import { useEnvironmentBoard } from "../hooks/use-environment-board";
-import type { EnvironmentRepository, WaitingRequests } from "../types/environments.types";
+import type { EnvironmentRepository, Promotion, WaitingRequests } from "../types/environments.types";
 import EnvironmentTable from "./EnvironmentTable";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./EnvironmentBoard.css";
@@ -17,6 +17,7 @@ export default function EnvironmentBoard({
   onClose,
   waiting,
   onOpenRequest,
+  onPromote,
 }: {
   groupName: string | null;
   repositories: EnvironmentRepository[];
@@ -26,6 +27,7 @@ export default function EnvironmentBoard({
   onClose: () => void;
   waiting: WaitingRequests;
   onOpenRequest: (path: string, iid: number) => void;
+  onPromote?: (path: string, promotion: Promotion) => void;
 }) {
   const { t } = useI18n();
   const titleId = useId();
@@ -65,6 +67,7 @@ export default function EnvironmentBoard({
           rows={board.rows}
           waiting={waiting}
           onOpenRequest={onOpenRequest}
+          onPromote={onPromote}
           profiles={board.saved}
           saveError={board.saveError}
           onSave={board.saveProfile}

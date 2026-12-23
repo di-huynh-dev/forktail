@@ -1,3 +1,5 @@
+import { trustedUrl } from "@/core/links/web-url";
+
 function normalizeGitHubInstance(raw: string): string {
   const url = new URL(raw.trim());
   if (
@@ -16,7 +18,13 @@ function normalizeGitHubInstance(raw: string): string {
 
 export type GitHubUser = { name: string; username: string };
 export type GitHubConnection = GitHubUser & { instance: string };
-export type GitHubRemote = { name: string; host: string; project: string; instance: string | null };
+export type GitHubRemote = {
+  name: string;
+  host: string;
+  project: string;
+  instance: string | null;
+  origin?: string | null;
+};
 export type GitHubTarget = { path: string; remote: string; instance: string };
 export type GitHubProject = {
   id: number;
@@ -167,21 +175,7 @@ export function uncertainGitHubWrite(error: unknown): boolean {
   );
 }
 
-export function safeGitHubUrl(raw: string, instance: string): string | null {
-  try {
-    const url = new URL(raw);
-    const base = new URL(instance);
-    return url.protocol === "https:" &&
-      url.origin === base.origin &&
-      !url.username &&
-      !url.password &&
-      url.pathname.startsWith(base.pathname)
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
+export const safeGitHubUrl = trustedUrl;
 
 export function readGitHubPreferences(raw: string | null): GitHubPreferences {
   const empty: GitHubPreferences = { connections: [], repositories: {} };

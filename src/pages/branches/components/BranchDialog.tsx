@@ -59,6 +59,7 @@ export default function BranchDialog({
   onCheckout,
   onBranchInWorktree,
   onLocalChanges,
+  onRenamed,
 }: {
   request: BranchRequest;
   references: GitRef[];
@@ -72,6 +73,7 @@ export default function BranchDialog({
   onCheckout: () => void;
   onBranchInWorktree?: (name: string, worktree: BranchWorktree) => void;
   onLocalChanges?: (blocked: BlockedCheckout) => void;
+  onRenamed?: (from: string, to: string) => void;
 }) {
   const { t, message } = useI18n();
   const titleId = useId();
@@ -216,7 +218,8 @@ export default function BranchDialog({
               newName: name,
               confirmed: danger,
             });
-            if (action !== "rename" && action !== "tag") onCheckout();
+            if (action === "rename") onRenamed?.(reference, name);
+            else if (action !== "tag") onCheckout();
             onClose();
           } catch (cause) {
             if ((action === "checkout" || action === "create") && onLocalChanges && blockedByLocalChanges(cause)) {

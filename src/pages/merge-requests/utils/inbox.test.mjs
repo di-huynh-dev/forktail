@@ -100,8 +100,8 @@ test("a repository shows only the requests that wait for its staging or producti
   ];
   assert.deepEqual(waitingFor(projects, {}), {
     "/work/shop": [
-      { iid: 2, title: "Request 2", stage: "staging" },
-      { iid: 3, title: "Request 3", stage: "production" },
+      { iid: 2, title: "Request 2", stage: "staging", source: "feature/x", target: "staging" },
+      { iid: 3, title: "Request 3", stage: "production", source: "feature/x", target: "main" },
     ],
   });
 });

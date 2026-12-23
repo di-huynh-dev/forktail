@@ -2,6 +2,7 @@ import { invoke } from "@/libs/tauri/tauri-core";
 import type { AiRequest } from "@/core/preferences/git-preferences";
 import type { FileSelection, WorktreeChanges } from "@/core/git/worktree";
 import type {
+  CommitCheck,
   ComposedCommit,
   ComposePlan,
   ComposeResult,
@@ -23,12 +24,15 @@ const changesApi = {
   ignore: (args: { path: string; patterns: string[]; untrack: boolean }): Promise<WorktreeChanges> =>
     invoke("repository_ignore", args),
   untrack: (args: { path: string; paths: string[] }): Promise<WorktreeChanges> => invoke("repository_untrack", args),
+  commitCheck: (args: { path: string; amendHead: string | null; stageAll: boolean }): Promise<CommitCheck> =>
+    invoke("repository_commit_check", args),
   commit: (args: {
     path: string;
     summary: string;
     description: string;
     amendHead: string | null;
     skipHooks: boolean;
+    snapshot: string | null;
   }): Promise<{ id: string; summary: string }> => invoke("repository_commit", args),
   generateCommitMessage: (args: {
     path: string;

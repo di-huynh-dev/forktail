@@ -1,111 +1,7 @@
-.merge-request-changes {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  height: 100%;
-  border: 1px solid var(--divider);
-  border-radius: var(--radius-s);
-  overflow: hidden;
-}
-.merge-request-changes > nav {
-  overflow: auto;
-  border-right: 1px solid var(--divider);
-}
-.merge-request-changes nav ul {
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-}
-.merge-request-changes nav button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 28px;
-  padding: 2px 6px;
-  border: 0;
-  background: none;
-  font-size: 12px;
-  font-weight: 400;
-  text-align: left;
-}
-.merge-request-changes nav button:hover {
-  background: var(--hover);
-}
-.merge-request-changes nav button[aria-current="true"] {
-  background: var(--selected);
-}
-.merge-request-changes nav button:focus-visible {
-  outline-offset: -2px;
-}
-.merge-request-changes nav svg {
-  flex: none;
-}
-.merge-request-file {
-  display: flex;
-  flex: 1;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  white-space: nowrap;
-}
-.merge-request-file > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.merge-request-file small {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-}
 .merge-request-count {
   flex: none;
   color: var(--accent);
   font-size: 11px;
-}
-.merge-request-changes > section {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-.merge-request-file-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--divider);
-}
-.merge-request-file-bar > strong {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font: 11px var(--mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.git-dialog .merge-request-file-bar label {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  white-space: nowrap;
-}
-.git-dialog .merge-request-file-bar input {
-  width: auto;
-  margin: 0;
-}
-.merge-request-file-bar .dialog-segments button {
-  padding: 3px 10px;
-}
-.merge-request-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  background: var(--bg);
 }
 .merge-request-elsewhere {
   padding: 10px;
@@ -116,11 +12,7 @@
   color: var(--muted);
   font-size: 11px;
 }
-.merge-request-diff .diff-code {
-  position: relative;
-  user-select: text;
-}
-.merge-request-diff .merge-request-comment {
+.readable-diff .merge-request-comment {
   position: absolute;
   top: 3px;
   left: 1px;
@@ -136,11 +28,11 @@
   opacity: 0;
   text-indent: 0;
 }
-.merge-request-diff tr:hover > .diff-code > .merge-request-comment,
-.merge-request-diff .merge-request-comment:focus-visible {
+.readable-diff tr:hover > .diff-code > .merge-request-comment,
+.readable-diff .merge-request-comment:focus-visible {
   opacity: 1;
 }
-.merge-request-diff td.merge-request-notes {
+.readable-diff td.merge-request-notes {
   height: auto;
   padding: 8px 12px;
   background: var(--chrome);

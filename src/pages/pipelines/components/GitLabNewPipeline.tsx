@@ -1,9 +1,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import gitApi from "@/core/services/git.api";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import { showToast } from "@/core/components/feedback/Toasts";
+import { openLink } from "@/core/links/open-link";
 import { fuzzyMatch } from "@/core/utils/fuzzy";
 import { branchColorIndex } from "@/core/git/graph";
 import { nextItemIndex } from "@/core/utils/keyboard";
@@ -123,10 +122,7 @@ export function NewPipeline({
                   type="button"
                   disabled={!webForm || !reference}
                   onClick={() => {
-                    if (webForm)
-                      void openUrl(webForm).catch(() =>
-                        showToast({ error: true, text: t("pipelines.error.openFailed") }),
-                      );
+                    if (webForm) openLink({ provider: "gitlab", url: webForm, instance, project: projectUrl });
                   }}
                 >
                   {t("pipelines.runFromWebsite")}

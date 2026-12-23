@@ -21,15 +21,17 @@ export default function MergeRequestDialog({
   onOpenUrl,
   onSettings,
   onMerged,
+  onCreate,
   onClose,
 }: {
   inbox: MergeRequestInboxState;
   profiles: ProjectProfiles;
   preferences: EditorPreferences;
   initial: SelectedRequest | null;
-  onOpenUrl: (project: InboxProject, url: string) => void;
+  onOpenUrl: (project: InboxProject, iid: number, url: string | null) => void;
   onSettings: () => void;
   onMerged: (project: InboxProject, request: MergeRequest) => void;
+  onCreate?: () => void;
   onClose: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -68,13 +70,15 @@ export default function MergeRequestDialog({
           titleId={titleId}
           project={project}
           iid={selected.iid}
+          reviewedSha={selected.sha}
+          url={selected.url}
           profile={profileOf(profiles, project.path)}
           preferences={preferences}
           onBack={() => {
             returning.current = `${project.path} ${selected.iid}`;
             setSelected(null);
           }}
-          onOpenUrl={(url) => onOpenUrl(project, url)}
+          onOpenUrl={(url) => onOpenUrl(project, selected.iid, url)}
           onMerged={(request) => onMerged(project, request)}
           onClose={onClose}
         />
@@ -111,6 +115,12 @@ export default function MergeRequestDialog({
             )}
           </div>
           <footer>
+            {onCreate && inbox.connected && (
+              <button type="button" className="merge-request-new" onClick={onCreate}>
+                <Icon name="plus" size={14} />
+                {t("mergeRequests.compose.new")}
+              </button>
+            )}
             <button type="button" aria-disabled={inbox.loading} onClick={() => !inbox.loading && void inbox.refresh()}>
               <Icon name="refresh-cw" size={14} />
               {t("common.refresh")}

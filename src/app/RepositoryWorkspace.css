@@ -575,6 +575,7 @@
 .tag-sort-toggle:hover {
   color: var(--accent);
 }
+.tag-sort-toggle + .section-action.section-action,
 .tag-sort-toggle + .graph-visibility-toggle {
   margin-left: 0;
 }
@@ -610,6 +611,8 @@
 .reference-section > summary:has(:focus-visible) > .section-action {
   opacity: 1;
 }
+.reference-row .branch-age,
+.branch-unavailable small,
 .remote-empty small {
   margin-left: auto;
   color: var(--muted);
@@ -871,18 +874,41 @@
 }
 /* Copy and rename appear on row hover or keyboard focus; hidden they take no room, so names get the full width. */
 .reference-row > .copy-button,
+.reference-row > .pin-branch,
 .reference-row > .rename-branch {
-  display: none;
+  position: absolute;
+  right: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 /* The eye keeps the last slot so the hover actions appear before it instead of pushing it. */
 .reference-row > .graph-visibility-toggle {
   order: 1;
 }
+.reference-row .branch-age {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.reference-row:hover .branch-age,
+.reference-row:has(:focus-visible) .branch-age {
+  display: none;
+}
+.branch-unavailable > .sidebar-row {
+  color: var(--muted);
+}
+.branch-unavailable small {
+  flex-shrink: 0;
+}
 .reference-row:hover > .copy-button,
+.reference-row:hover > .pin-branch,
+.reference-row:has(:focus-visible) > .pin-branch,
 .reference-row:hover > .rename-branch,
 .reference-row:has(:focus-visible) > .copy-button,
 .reference-row:has(:focus-visible) > .rename-branch {
-  display: inline-flex;
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
 }
 .ref-folder > summary {
   display: flex;

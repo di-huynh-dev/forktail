@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+### Added
+
+- Create GitLab merge requests in Forktail. Start from a branch's context menu in the graph or the sidebar, from the message shown after a push, from the Merge requests page or from the command palette. Your checked-out branch and local files are never touched.
+- Before anything is sent you see the commits, the changed files and the diff as GitLab has them, with warnings for environment files, migrations, lock files, CI configuration, version changes, protected branches and commits that only the target has.
+- Promote in the Environments view opens a merge request from dev to staging or from staging to production. A merge request into production asks for confirmation and names the project and the branch. Creating a merge request never merges or deploys anything.
+- If a merge request for the same two branches is already open, Forktail shows that one instead of creating a second. If a branch changed after you looked at it, nothing is created and what you wrote is kept.
+- After a push, Forktail looks up the merge requests of that branch and offers the next step: create one, view the open one or choose between several. Settings › Git can turn this off.
+- When a link to GitLab or GitHub can't be opened, a dialog says why and offers what helps: copy the link, try again, open the project or go to the settings.
+- Pin the branches you use most from their context menu or with the star next to them. They stay in a Pinned group at the top of the sidebar.
+- Branches show when their last commit was made, and can be sorted by it.
+- Copy checkout command, in a branch's context menu, copies the `git switch` command for that branch.
+- The keyboard shortcuts window has a search field and shows the shortcuts of the panel you were in first.
+- Compare two branches from a branch's context menu or the command palette. See what one branch changed since it split from the other, or every difference between their last commits, with the files, the diffs and the commits only one side has. It explains commits that stay listed after a squash merge.
+- The Workspace says why a repository needs attention and offers the next step, such as Fetch, Pull, Set upstream or Compare.
+- Old stashes are pointed out in the sidebar and in the Workspace after 14 days. You can review them, be reminded in 7 days or silence one stash. Settings › Git changes the number of days or turns it off. Stashes are never applied or deleted by themselves.
+- A checklist next to the commit button lists environment files, private keys, pipeline files, migrations, lockfiles and large files in what you are about to commit. Environment files and private keys ask for a confirmation, and if the content changes after you looked at it nothing is committed until you look again.
+
+### Changed
+
+- A push that had nothing new to send says so.
+
+### Fixed
+
+- The copy and rename buttons of a branch in the sidebar can be reached with the keyboard.
+- One commit with a damaged date no longer keeps the whole graph from opening.
+
 ## [0.9.0] - 2026-12-23
 
 ### Added

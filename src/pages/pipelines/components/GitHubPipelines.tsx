@@ -16,6 +16,7 @@ export default function GitHubPipelines({
   repositoryPath,
   remoteName,
   remoteProject,
+  projectUrl,
   instance,
   branch,
   refs,
@@ -27,6 +28,7 @@ export default function GitHubPipelines({
   repositoryPath: string;
   remoteName: string;
   remoteProject: string;
+  projectUrl: string | null;
   instance: string;
   branch: string | null;
   refs: GitRef[];
@@ -262,6 +264,7 @@ export default function GitHubPipelines({
           setCancelRun={setCancelRun}
           actRun={actRun}
           instance={instance}
+          projectUrl={projectUrl}
           allJobStatuses={allJobStatuses}
           runDuration={runDuration}
           detail={detail}

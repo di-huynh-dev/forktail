@@ -19,6 +19,8 @@ export default function MergeRequestReview({
   titleId,
   project,
   iid,
+  reviewedSha,
+  url,
   profile,
   preferences,
   onBack,
@@ -29,10 +31,12 @@ export default function MergeRequestReview({
   titleId: string;
   project: InboxProject;
   iid: number;
+  reviewedSha?: string;
+  url?: string;
   profile: ProjectProfile | null;
   preferences: EditorPreferences;
   onBack: () => void;
-  onOpenUrl: (url: string) => void;
+  onOpenUrl: (url: string | null) => void;
   onMerged: (request: MergeRequest) => void;
   onClose: () => void;
 }) {
@@ -43,6 +47,7 @@ export default function MergeRequestReview({
   const [view, setView] = useState<"overview" | "changes">("overview");
   const [focus, setFocus] = useState<LineFocus | null>(null);
   const [version, setVersion] = useState<MergeRequest | null>(null);
+  const [seen, setSeen] = useState(reviewedSha ?? null);
   const [merging, setMerging] = useState(false);
   const [approving, setApproving] = useState(false);
   const back = useRef<HTMLButtonElement>(null);
@@ -51,7 +56,8 @@ export default function MergeRequestReview({
   useEffect(() => {
     if (request) setVersion((current) => (current?.sha && current.diff_refs ? current : request));
   }, [request]);
-  const outdated = !!request && !!version && request.sha !== version.sha;
+  const changed = !!seen && !!request?.sha && request.sha !== seen;
+  const outdated = changed || (!!request && !!version && request.sha !== version.sha);
   const reviewed = version ?? request;
   const block = request && mergeBlock(request, outdated);
   const approvals = detail?.approvals;
@@ -118,8 +124,14 @@ export default function MergeRequestReview({
       )}
       {outdated && (
         <div className="merge-request-failed" role="status">
-          <span>{t("mergeRequests.newVersion")}</span>
-          <button type="button" onClick={() => setVersion(request)}>
+          <span>{t(changed ? "mergeRequests.compose.changed" : "mergeRequests.newVersion")}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setSeen(null);
+              setVersion(request);
+            }}
+          >
             {t("mergeRequests.showNewVersion")}
           </button>
         </div>
@@ -160,12 +172,10 @@ export default function MergeRequestReview({
         <p className="merge-request-block" id={`${titleId}-block`} role="status">
           {block && t(block)}
         </p>
-        {request && (
-          <button type="button" onClick={() => onOpenUrl(request.web_url)}>
-            <Icon name="square-arrow-out-up-right" size={14} />
-            {t("pipelines.openInGitlab")}
-          </button>
-        )}
+        <button type="button" onClick={() => onOpenUrl(request?.web_url || url || null)}>
+          <Icon name="square-arrow-out-up-right" size={14} />
+          {t("pipelines.openInGitlab")}
+        </button>
         <button type="button" onClick={onClose}>
           {t("common.close")}
         </button>

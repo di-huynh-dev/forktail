@@ -506,7 +506,7 @@ pub fn apply(
     for commit in commits {
         let step = stage_group(root, &current, commit, &known).and_then(|staged| {
             current = staged;
-            commit::create_commit(root, &commit.summary, &commit.description, skip_hooks)
+            commit::create_commit(root, &commit.summary, &commit.description, skip_hooks, None)
         });
         match step {
             Ok(result) => created.push(result),

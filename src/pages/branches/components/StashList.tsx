@@ -4,6 +4,8 @@ import { GraphVisibilityButton, Icon } from "@/core/components/icon/WorkspaceCon
 import { nextItemIndex } from "@/core/utils/keyboard";
 import { LayoutDetails } from "@/core/preferences/LayoutPreferences";
 import { modifierKey } from "@/core/components/command-palette/CommandPalette";
+import { snoozeDays, stashAge } from "@/core/git/stale-stashes";
+import { branchAge } from "../utils/branch-age";
 import type { Stash } from "../types/branches.types";
 import type { StashAction } from "@/core/types/git.types";
 
@@ -25,6 +27,8 @@ export function StashList({
   onPick,
   onDeletePicked,
   onClearPicked,
+  reminder,
+  now = Date.now(),
 }: {
   showStashes?: boolean;
   onToggleStashes?: () => void;
@@ -34,6 +38,15 @@ export function StashList({
   onPick?: (pick: StashPick) => void;
   onDeletePicked?: (stash?: Stash) => void;
   onClearPicked?: () => void;
+  reminder?: {
+    stale: (Stash & { createdAt: number })[];
+    days: number;
+    reviewing: boolean;
+    onReview: (reviewing: boolean) => void;
+    onSnooze: () => void;
+    onIgnore: (stash: Stash) => void;
+  };
+  now?: number;
   stashes: Stash[];
   busy: boolean;
   loading: boolean;
@@ -41,7 +54,13 @@ export function StashList({
   onAction: (stash: Stash, action: StashAction) => void;
   onRefresh: () => void;
 }) {
-  const { t, message } = useI18n();
+  const { t, message, locale } = useI18n();
+  const stale = reminder?.stale ?? [];
+  const reviewing = !!reminder?.reviewing && stale.length > 0;
+  const notice = stale.length
+    ? t("stash.oldNotice", { count: stale.length, limit: reminder!.days, days: stashAge(stale[0].createdAt, now) })
+    : "";
+  const age = (stash: Stash) => branchAge(stash.createdAt, locale, now);
   return (
     <LayoutDetails
       section="refs:stashes"
@@ -91,6 +110,11 @@ export function StashList({
       <summary>
         <Icon name="chevron-down" size={12} />
         {t("sidebar.stashesHeading")} <span>{stashes.length}</span>
+        {stale.length > 0 && (
+          <span className="stash-old" title={notice}>
+            {t("stash.oldCount", { count: stale.length })}
+          </span>
+        )}
         {onToggleStashes && (
           <GraphVisibilityButton
             visible={showStashes}
@@ -109,6 +133,17 @@ export function StashList({
         </div>
       ) : (
         !loading && !stashes.length && <p className="sidebar-empty">{t("stash.empty")}</p>
+      )}
+      {reminder && stale.length > 0 && (
+        <div className="stash-reminder" role="group" aria-label={notice}>
+          <p>{notice}</p>
+          <button type="button" onClick={() => reminder.onReview(!reviewing)}>
+            {t(reviewing ? "stash.reviewAll" : "stash.review")}
+          </button>
+          <button type="button" onClick={reminder.onSnooze}>
+            {t("stash.snooze", { count: snoozeDays })}
+          </button>
+        </div>
       )}
       {picked.length > 0 && (
         <div className="stash-picked-bar" role="group" aria-label={t("stash.selectedCount", { count: picked.length })}>
@@ -132,7 +167,7 @@ export function StashList({
           </button>
         </div>
       )}
-      {stashes.map((stash) => (
+      {(reviewing ? stale : stashes).map((stash) => (
         <LayoutDetails
           section={`stash:${stash.id}`}
           defaultOpen={false}
@@ -156,7 +191,7 @@ export function StashList({
           }}
         >
           <summary
-            title={`${stash.selector} · ${stash.message}${onPick ? `\n${t("stash.multiSelectHint", { modifier: modifierKey })}` : ""}`}
+            title={`${stash.selector} · ${stash.message}${age(stash) ? `\n${t("stash.createdAt", { date: age(stash)!.date })}` : ""}${onPick ? `\n${t("stash.multiSelectHint", { modifier: modifierKey })}` : ""}`}
             onMouseDown={(event) => {
               if (onPick && event.shiftKey) event.preventDefault();
             }}
@@ -173,6 +208,7 @@ export function StashList({
           >
             <Icon name="archive" size={14} />
             <span>{stash.message}</span>
+            {age(stash) && <small>{age(stash)!.label}</small>}
             <Icon name="chevron-down" size={12} />
           </summary>
           <div className="stash-entry-actions" role="group" aria-label={t("stash.actionsFor", { name: stash.message })}>
@@ -195,6 +231,12 @@ export function StashList({
               <Icon name="x" size={14} />
               {t("stash.delete")}
             </button>
+            {reminder && stale.some(({ id }) => id === stash.id) && (
+              <button onClick={() => reminder.onIgnore(stash)}>
+                <Icon name="eye-off" size={14} />
+                {t("stash.ignore")}
+              </button>
+            )}
           </div>
         </LayoutDetails>
       ))}

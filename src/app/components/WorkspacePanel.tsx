@@ -1,10 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { loadProjectProfiles } from "@/core/environments/project-profiles";
 import { useI18n } from "@/core/i18n/i18n";
 import { openInExternalEditor, openInExternalTerminal } from "@/core/services/external-tools";
+import { openLink } from "@/core/links/open-link";
+import { staleStashes, useStashReminders } from "@/core/git/stale-stashes";
+import { worktreeFamily } from "@/core/git/worktrees";
+import { useGitPreferences } from "@/core/preferences/git-preferences";
 import gitApi from "@/core/services/git.api";
+import type { RepositoryView } from "@/core/types/git.types";
 import Dashboard from "@/pages/dashboard/components/Dashboard";
 import PullProjects from "@/pages/dashboard/components/PullProjects";
 import type {
@@ -16,6 +20,7 @@ import type {
   PullItem,
   RowActions,
 } from "@/pages/dashboard/types/dashboard.types";
+import { healthOf } from "@/pages/dashboard/utils/health";
 import { initialView } from "@/pages/dashboard/utils/shown";
 import MergeRequestRows from "@/pages/merge-requests/components/MergeRequestRows";
 import ReviewCell from "@/pages/merge-requests/components/ReviewCell";
@@ -24,7 +29,6 @@ import type { InboxEntry } from "@/pages/merge-requests/types/merge-requests.typ
 import { reviewsOf } from "@/pages/merge-requests/utils/reviews";
 import PipelineOverviewCell from "@/pages/pipelines/components/PipelineOverviewCell";
 import { usePipelineOverview, type ProjectPipelines } from "@/pages/pipelines/hooks/use-pipeline-overview";
-import { safeGitHubUrl } from "@/pages/pipelines/utils/github";
 import { pipelineSummary, type BranchPipeline } from "@/pages/pipelines/utils/pipeline-overview";
 import { useRepositoryStatuses } from "@/pages/repositories/hooks/use-repository-statuses";
 import { useWorkspaceFetch } from "../hooks/use-workspace-fetch";
@@ -47,6 +51,7 @@ export function WorkspacePanel({
   onRefreshPath,
   onOpen,
   onOpenPipeline,
+  onShow,
   onOpenRequest,
   onAdd,
   onOpenRepository,
@@ -66,6 +71,7 @@ export function WorkspacePanel({
   onRefreshPath: (path: string) => void;
   onOpen: (path: string) => void;
   onOpenPipeline: (path: string, pipelineId: number) => void;
+  onShow: (path: string, view: RepositoryView) => void;
   onOpenRequest: (path: string, iid: number) => void;
   onAdd: (group: string | null) => void;
   onOpenRepository: () => void;
@@ -80,6 +86,9 @@ export function WorkspacePanel({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [pulling, setPulling] = useState<string[] | null>(null);
   const profiles = useMemo(() => loadProjectProfiles(), [active, profilesRevision]);
+
+  const reminders = useStashReminders();
+  const { stashReminderDays } = useGitPreferences();
 
   const all = sections.flatMap(({ repositories }) => repositories);
   const { statuses, updatedAt, read, readAll } = useRepositoryStatuses({
@@ -112,13 +121,16 @@ export function WorkspacePanel({
   });
 
   const fail = (cause: unknown) => showToast({ text: message(errorText(cause)), error: true });
-  const openLink = (url: string | null) => {
-    if (url) void openUrl(url).catch(fail);
-    else showToast({ text: t("pipelines.linkUnavailable"), error: true });
-  };
   const openPipeline = (path: string, project: ProjectPipelines, pipeline: BranchPipeline) => {
     if (project.provider === "gitlab") onOpenPipeline(path, pipeline.id);
-    else openLink(safeGitHubUrl(pipeline.url, project.instance));
+    else
+      openLink({
+        provider: project.provider,
+        url: pipeline.url,
+        instance: project.instance,
+        project: project.url,
+        page: `actions/runs/${pipeline.id}`,
+      });
   };
   const openRequest = ({ project, request }: InboxEntry) => onOpenRequest(project.path, request.iid);
 
@@ -191,6 +203,14 @@ export function WorkspacePanel({
     const entries = review?.entries ?? null;
     const expanded = !!entries?.length && (view.filter === "review") !== toggled.includes(path);
     const id = `${listId}-${paths.indexOf(path)}`;
+    const shared = status?.commonDir;
+    const first = !shared || paths.find((other) => statuses[other]?.commonDir === shared) === path;
+    const stale = staleStashes(first ? (status?.stashes ?? []) : [], {
+      days: stashReminderDays,
+      now: Date.now(),
+      reminder: shared ? reminders[worktreeFamily(shared)] : undefined,
+    });
+    const fetchError = errors[path] ?? null;
     const unread = (source: { error: string | null } | null | undefined) =>
       !status?.problem && (source === undefined || (!!source && !source.error));
     return {
@@ -205,7 +225,9 @@ export function WorkspacePanel({
         ...(review?.error && !entries ? (["review"] as const) : []),
       ],
       fetching: fetching.has(path),
-      fetchError: errors[path] ?? null,
+      fetchError,
+      fetchFailed: !status?.problem && (!!fetchError || !!status?.lastFetch?.failed),
+      health: healthOf({ status, fetchError, stale, now: Date.now() }),
       pipeline: (
         <PipelineOverviewCell
           repository={name}
@@ -235,6 +257,13 @@ export function WorkspacePanel({
     onEditor: (path, editor) => void openInExternalEditor(path, undefined, editor.command).catch(fail),
     onTerminal: (path) => void openInExternalTerminal(path).catch(fail),
     onFetch: (targets) => void fetchShown(targets),
+    onPull: setPulling,
+    onShow,
+    onCopyCommand: (command) =>
+      void navigator.clipboard.writeText(command).then(
+        () => showToast({ text: t("sidebar.commandCopied") }),
+        () => showToast({ text: t("copy.failed"), error: true }),
+      ),
     onCopyPath: (path) =>
       void navigator.clipboard.writeText(path).then(
         () => showToast({ text: t("file.pathCopied") }),

@@ -23,6 +23,7 @@ export function GitLabPipelineSummary({
   setCancel,
   act,
   instance,
+  projectUrl,
   allJobStatuses,
 }: {
   pipeline: Pipeline;
@@ -39,6 +40,7 @@ export function GitLabPipelineSummary({
     variables?: PipelineVariable[],
   ) => Promise<void>;
   instance: string | null;
+  projectUrl: string | null;
   allJobStatuses: string[];
 }) {
   const { t, locale } = useI18n();
@@ -90,7 +92,14 @@ export function GitLabPipelineSummary({
               {t("pipelines.retryFailedJobs")}
             </button>
           )}
-          <ProviderLink provider="gitlab" instance={instance!} url={pipeline.web_url} className="pipeline-action-btn">
+          <ProviderLink
+            provider="gitlab"
+            instance={instance!}
+            url={pipeline.web_url}
+            project={projectUrl}
+            page={`-/pipelines/${pipeline.id}`}
+            className="pipeline-action-btn"
+          >
             {t("pipelines.openInGitlab")}
           </ProviderLink>
         </div>

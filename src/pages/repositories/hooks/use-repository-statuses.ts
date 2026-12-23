@@ -25,6 +25,8 @@ const unreadable = (path: string, error: string): RepositoryStatus => ({
   conflicts: 0,
   operation: null,
   lastFetch: null,
+  shallow: false,
+  stashes: [],
   problem: "unreadable",
   error,
 });

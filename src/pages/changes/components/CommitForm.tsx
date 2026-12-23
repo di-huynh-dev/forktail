@@ -9,7 +9,11 @@ import gitApi from "@/core/services/git.api";
 import { LayoutDetails, useLayoutSection } from "@/core/preferences/LayoutPreferences";
 import { defaultCommitMessagePrompt, gitPreferences, useGitPreferences } from "@/core/preferences/git-preferences";
 import CommitComposerDialog from "./CommitComposerDialog";
-import type { ComposeResult, ComposedCommit } from "../types/changes.types";
+import type { CheckedCommit, CommitCheck, ComposeResult, ComposedCommit } from "../types/changes.types";
+import { reviewPaths } from "../utils/checklist";
+import { useCommitCheck } from "../hooks/use-commit-check";
+import { CommitChecklist } from "./CommitChecklist";
+import { CommitReviewDialog } from "./CommitReviewDialog";
 
 const AI_MENU_WIDTH = 268;
 const AI_MENU_GAP = 6;
@@ -47,7 +51,11 @@ export default function CommitForm({
   repositoryPath,
   head,
   onMessageChange,
+  revision = 0,
+  onReviewDiff = () => false,
 }: {
+  revision?: number;
+  onReviewDiff?: (path: string) => boolean;
   onMessageChange?: (summary: string) => void;
   onCompose: (commits: ComposedCommit[], expectedHead: string | null, skipHooks: boolean) => Promise<ComposeResult>;
   repositoryPath: string;
@@ -64,6 +72,7 @@ export default function CommitForm({
     amendHead: string | null,
     stageAll: boolean,
     skipHooks: boolean,
+    checked: CheckedCommit | null,
   ) => Promise<void>;
 }) {
   const { t, message } = useI18n();
@@ -110,6 +119,16 @@ export default function CommitForm({
                 ? t("commitForm.enterSummary")
                 : "";
   const stageAll = !staged && unstaged > 0 && !amendHead;
+  const checkable = (staged > 0 || stageAll || !!amendHead) && !conflicts;
+  const checklist = useCommitCheck({
+    path: repositoryPath,
+    amendHead,
+    stageAll,
+    enabled: checkable && !pending && !loading,
+    revision: `${revision} ${staged} ${unstaged}`,
+  });
+  const [review, setReview] = useState<{ check: CommitCheck | null; changed: boolean } | null>(null);
+  const [checking, setChecking] = useState(false);
   useEffect(
     () => () => {
       ++request.current;
@@ -202,12 +221,30 @@ export default function CommitForm({
       }
     }
   }
-  async function submit(stageAll: boolean) {
+  async function submit(seen: CommitCheck | null | undefined) {
     if (reason || submitting.current) return;
     submitting.current = true;
     setError("");
+    setChecking(true);
+    const check = await changesApi.commitCheck({ path: repositoryPath, amendHead, stageAll }).catch(() => null);
+    setChecking(false);
+    const changed = seen !== undefined && seen?.snapshot !== check?.snapshot;
+    const confirmed = reviewPaths(check?.files ?? []);
+    if (changed || (seen === undefined && (!check?.complete || confirmed.length))) {
+      setReview({ check, changed });
+      submitting.current = false;
+      return;
+    }
+    setReview(null);
     try {
-      await onCommit(summary, description, amendHead, stageAll, skipHooks);
+      await onCommit(
+        summary,
+        description,
+        amendHead,
+        stageAll,
+        skipHooks,
+        check && { snapshot: check.snapshot, confirmed },
+      );
       setSummary("");
       setDescription("");
       setAmendHead(null);
@@ -286,7 +323,7 @@ export default function CommitForm({
         aria-busy={pending}
         onSubmit={async (event) => {
           event.preventDefault();
-          await submit(stageAll);
+          await submit(undefined);
         }}
       >
         <h2 id={`${formId}-commit-form-title`} className="sr-only">
@@ -409,6 +446,7 @@ export default function CommitForm({
               </button>
             </div>
           </div>
+          {checkable && <CommitChecklist check={checklist?.check ?? null} failed={!!checklist?.failed} />}
           {amendHead && <p className="amend-warning">{t("commitForm.amendDescription")}</p>}
           {generateError && (
             <div className="commit-error" role="alert">
@@ -502,6 +540,15 @@ export default function CommitForm({
           document.body,
         )}
       {/* Outside the form, so Enter in the dialog never submits the commit below it. */}
+      {review && (
+        <CommitReviewDialog
+          {...review}
+          checking={checking}
+          onReviewDiff={onReviewDiff}
+          onBack={() => setReview(null)}
+          onConfirm={() => void submit(review.check)}
+        />
+      )}
       {composing && (
         <CommitComposerDialog
           repositoryPath={repositoryPath}

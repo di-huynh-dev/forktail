@@ -18,7 +18,8 @@ import IgnoreDialog from "./IgnoreDialog";
 import "./WorktreePanel.css";
 import { useLayoutSection, useLayoutValue } from "@/core/preferences/LayoutPreferences";
 import { proportionalSplit } from "@/core/preferences/repository-layout";
-import type { ComposedCommit } from "../types/changes.types";
+import type { CheckedCommit, ComposedCommit } from "../types/changes.types";
+import { reviewPaths } from "../utils/checklist";
 import { FileGroup, type Group, type Selection } from "./WorktreeFileGroup";
 
 export default function WorktreePanel({
@@ -211,6 +212,7 @@ export default function WorktreePanel({
     amendHead: string | null,
     stageAll: boolean,
     skipHooks: boolean,
+    checked: CheckedCommit | null,
   ) {
     if (operation.current || busy || error || !changes) throw new Error("files.disabled.waitForRefresh");
     operation.current = true;
@@ -219,8 +221,22 @@ export default function WorktreePanel({
     setCommitting(true);
     setActionError("");
     try {
+      let snapshot = checked?.snapshot ?? null;
       if (stageAll) await changesApi.stage({ path: repositoryPath, paths: null, action: "stage" });
-      const result = await changesApi.commit({ path: repositoryPath, summary, description, amendHead, skipHooks });
+      if (stageAll && checked) {
+        const staged = await changesApi.commitCheck({ path: repositoryPath, amendHead, stageAll: false });
+        if (reviewPaths(staged.files).some((path) => !checked.confirmed.includes(path)))
+          throw new Error("commit.error.changedSinceCheck");
+        snapshot = staged.snapshot;
+      }
+      const result = await changesApi.commit({
+        path: repositoryPath,
+        summary,
+        description,
+        amendHead,
+        skipHooks,
+        snapshot,
+      });
       setSelection(null);
       showToast({
         text: t("commit.created", { id: result.id.slice(0, 8) }),
@@ -867,6 +883,13 @@ export default function WorktreePanel({
           onCommit={createCommit}
           onCompose={createComposedCommits}
           onMessageChange={onCommitMessage}
+          revision={refreshRevision}
+          onReviewDiff={(path) => {
+            const group = changes?.staged.length ? "staged" : "unstaged";
+            if (!changes?.[group].some((file) => file.path === path)) return false;
+            setSelection({ group, path, paths: [path] });
+            return true;
+          }}
         />
       )}
       {(conflict || error || changes?.bare) && (

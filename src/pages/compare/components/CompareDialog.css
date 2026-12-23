@@ -1,0 +1,134 @@
+.git-dialog.compare-dialog {
+  width: min(1240px, calc(100vw - 32px));
+  height: calc(100vh - 64px);
+  overflow: hidden;
+}
+.compare-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.compare-dialog > :not(.compare-body) {
+  flex: none;
+  margin-block: 0;
+}
+.compare-dialog .dialog-header h2 {
+  flex: 1;
+}
+.compare-dialog .dialog-segments button {
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.compare-branches {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+.compare-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-dialog .compare-swap {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.compare-modes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.compare-modes .dialog-segments {
+  flex: none;
+}
+.compare-modes p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.compare-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 11px;
+  list-style: none;
+}
+.compare-facts code {
+  color: var(--text);
+}
+.compare-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.compare-empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+.compare-failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-s);
+}
+.compare-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.compare-commits h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+.compare-commits ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.compare-commits li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 26px;
+  border-top: 1px solid var(--divider);
+  line-height: 26px;
+}
+.compare-commits li > code {
+  flex: none;
+  color: var(--muted);
+}
+.compare-commits li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compare-commits small {
+  flex: none;
+  color: var(--muted);
+}
+.compare-commits > p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-dialog .compare-failed button {
+  flex: none;
+  padding: 5px 10px;
+  font-size: 12px;
+}

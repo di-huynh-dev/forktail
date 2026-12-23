@@ -1,0 +1,137 @@
+.composer-branches {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.composer-field {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.composer-branches .composer-project {
+  flex: 0 1 260px;
+}
+.git-dialog .composer-remote {
+  flex: 0 0 110px;
+}
+.git-dialog .composer-remote select {
+  height: 30px;
+  padding: 0 8px;
+  background: var(--panel);
+  font-size: 12px;
+}
+.composer-arrow {
+  height: 30px;
+  color: var(--muted);
+  line-height: 30px;
+}
+.composer-notices {
+  max-height: 180px;
+  overflow: auto;
+}
+.composer-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  padding: 2px;
+}
+.composer-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.git-dialog .composer-fields label {
+  margin: 0;
+}
+.git-dialog .composer-fields input:not([type="checkbox"]) {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+}
+.git-dialog .composer-fields textarea {
+  min-height: 200px;
+  font: 12px/1.6 var(--mono);
+}
+.composer-description-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.composer-description-bar .dialog-segments button {
+  padding: 3px 10px;
+}
+.composer-preview {
+  min-height: 200px;
+  padding: 10px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-s);
+}
+.composer-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  font-size: 12px;
+}
+.git-dialog .composer-facts .dialog-note {
+  margin: 0;
+}
+.composer-facts code {
+  overflow-wrap: anywhere;
+  font: 11px var(--mono);
+}
+.composer-link {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+}
+.composer-link:hover {
+  text-decoration: underline;
+}
+.composer-pair {
+  display: block;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer-pair code {
+  font: 11px var(--mono);
+}
+.composer-files {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.composer-files > .file-browser {
+  flex: 1;
+  min-height: 0;
+}
+.file-browser nav .composer-lines {
+  flex: none;
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.merge-request-composer .merge-request-commits h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .composer-branches {
+    flex-wrap: wrap;
+  }
+  .composer-branches .composer-project {
+    flex: 1 0 100%;
+  }
+  .composer-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

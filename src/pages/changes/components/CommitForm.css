@@ -384,3 +384,74 @@
     transition: none;
   }
 }
+.commit-checklist-state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commit-checklist-state[data-state="review"],
+.commit-checklist-state[data-state="incomplete"] {
+  color: var(--yellow);
+}
+.commit-checklist > div {
+  max-height: 180px;
+  overflow: auto;
+}
+.commit-checklist p {
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.commit-check-groups,
+.commit-check-groups ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.commit-check-groups > li {
+  padding: 6px 0;
+  font-size: 11px;
+}
+.commit-check-groups strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.commit-check-groups [data-review] .icon {
+  color: var(--yellow);
+}
+.commit-check-groups ul li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0 2px 18px;
+}
+.commit-check-groups code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.commit-check-groups small {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+.commit-check-groups button {
+  margin-left: 14px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 11px;
+}
+.commit-review-text p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.commit-review-dialog > .commit-check-groups {
+  max-height: 40vh;
+  overflow: auto;
+}
+.git-dialog footer .commit-review-diff {
+  margin-right: auto;
+}

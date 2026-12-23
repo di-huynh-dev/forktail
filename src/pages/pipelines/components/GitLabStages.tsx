@@ -17,6 +17,7 @@ export type StageEntry = { job: PipelineJob; trigger: boolean };
 export function PipelineStagesDag({
   stages,
   instance,
+  projectUrl,
   logJobId,
   disabled,
   onSelectJob,
@@ -24,6 +25,7 @@ export function PipelineStagesDag({
 }: {
   stages: [string, StageEntry[]][];
   instance: string;
+  projectUrl: string | null;
   logJobId: number | null;
   disabled: boolean;
   onSelectJob: (job: PipelineJob) => void;
@@ -58,6 +60,8 @@ export function PipelineStagesDag({
                   key={`trigger:${job.id}`}
                   instance={instance}
                   url={job.downstream_pipeline?.web_url ?? job.web_url}
+                  project={projectUrl}
+                  page={job.downstream_pipeline ? undefined : `-/jobs/${job.id}`}
                   className="pipeline-trigger-link"
                 >
                   <span className="pipeline-job" data-status={job.downstream_pipeline?.status ?? job.status}>
