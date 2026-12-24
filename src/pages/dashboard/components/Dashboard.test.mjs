@@ -149,7 +149,7 @@ test("no projects, no result, still reading and no connection are told apart", a
   assert.match(search, /Nothing matches “zebra”/);
   assert.match(search, /Clear search/);
   const empty = text(await render({}, { filter: "review" }));
-  assert.match(empty, /No merge requests are waiting for you/);
+  assert.match(empty, /No reviews are waiting for you/);
   assert.match(empty, /Show all/);
   const unread = [{ id: null, name: null, rows: [row("shop", null)] }];
   const reading = await render({ groups: unread }, { filter: "uncommitted" });

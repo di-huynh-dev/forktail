@@ -2,7 +2,7 @@ import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import CopyButton from "@/core/components/button/CopyButton";
 import { useI18n } from "@/core/i18n/i18n";
-import type { PipelineProvider, UnifiedRemote } from "./PipelineShared";
+import type { HostProvider, HostRemote } from "@/core/hosting/hosting";
 
 export function PipelineConnectCard({
   quickConnect,
@@ -25,20 +25,20 @@ export function PipelineConnectCard({
   mappingDetails,
 }: {
   quickConnect: (silent?: boolean) => Promise<void>;
-  activeRemote: UnifiedRemote | undefined;
+  activeRemote: HostRemote | undefined;
   primaryRawRemote: { name: string; host: string; project: string };
-  connectProvider: PipelineProvider;
+  connectProvider: HostProvider;
   connectBusy: boolean;
-  switchConnectProvider: (next: PipelineProvider) => void;
-  detectedProvider: PipelineProvider | null;
+  switchConnectProvider: (next: HostProvider) => void;
+  detectedProvider: HostProvider | null;
   connectUrl: string;
   setConnectUrlTouched: Dispatch<SetStateAction<boolean>>;
   setConnectUrl: Dispatch<SetStateAction<string>>;
   setConnectError: Dispatch<SetStateAction<string | null>>;
   connectLoginCommand: string;
   connectError: string | null;
-  openSettingsFor: (provider?: PipelineProvider) => void;
-  unifiedRemotes: UnifiedRemote[];
+  openSettingsFor: (provider?: HostProvider) => void;
+  unifiedRemotes: HostRemote[];
   setConnectProviderTouched: Dispatch<SetStateAction<boolean>>;
   rememberUnifiedRemote: (encoded: string) => void;
   mappingDetails: ReactNode;

@@ -1,8 +1,9 @@
 import type { ProjectProfiles } from "@/core/environments/project-profiles";
+import type { HostProvider } from "@/core/hosting/hosting";
 import type { InboxEntry, InboxProject } from "../types/merge-requests.types";
 import { inboxEntries } from "./inbox";
 
-export type ProjectReviews = { entries: InboxEntry[] | null; error: string | null };
+export type ProjectReviews = { provider: HostProvider; entries: InboxEntry[] | null; error: string | null };
 
 export function reviewsOf(
   projects: InboxProject[] | null,
@@ -15,11 +16,13 @@ export function reviewsOf(
     paths.map((path) => {
       const project = projects.find(({ clones }) => clones.includes(path));
       if (!project) return [path, null];
+      const { provider } = project.target;
       return [
         path,
         {
+          provider,
           entries: project.requests && waiting.filter((entry) => entry.project === project),
-          error: project.error && `gitlab.error.${project.error.code}`,
+          error: project.error && `${provider}.error.${project.error.code}`,
         },
       ];
     }),

@@ -23,7 +23,10 @@ const request = (iid, values = {}) => ({
   ...values,
 });
 const entries = (...requests) =>
-  requests.map((item) => ({ project: { path: "/work/shop", name: "shop" }, request: item }));
+  requests.map((item) => ({
+    project: { path: "/work/shop", name: "shop", target: { provider: "gitlab" } },
+    request: item,
+  }));
 
 async function render(name, props, language = "en") {
   const { default: Component } = await server.ssrLoadModule(`/src/pages/merge-requests/components/${name}.tsx`);

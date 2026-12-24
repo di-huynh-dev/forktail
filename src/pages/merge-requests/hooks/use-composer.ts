@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import type { ProjectProfile } from "@/core/environments/project-profiles";
-import { gitLabError, gitLabTargetOf, type GitLabError } from "@/core/gitlab/gitlab";
-import { useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import gitApi from "@/core/services/git.api";
+import { hostError, type HostError } from "@/core/hosting/hosting";
+import { useRepositoryHost } from "@/core/hosting/use-repository-host";
 import mergeRequestsApi from "../services/api";
 import type { ComposeOpen, ComposeStart, Preview } from "../types/compose.types";
 import type { MergeRequest } from "../types/merge-requests.types";
@@ -25,8 +24,6 @@ export function useComposer({
   profile: ProjectProfile | null;
   onCreated: (created: ComposeOpen) => void;
 }) {
-  const preferences = useGitLabPreferences();
-  const instances = preferences.connections.map(({ instance }) => instance);
   const [remoteName, setRemoteName] = useState(start.remote ?? profile?.remote ?? null);
   const [attempt, setAttempt] = useState(0);
   const [setup, setSetup] = useState(0);
@@ -37,14 +34,14 @@ export function useComposer({
   const [draft, setDraft] = useState(false);
   const [useServer, setUseServer] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
-  const [failure, setFailure] = useState<GitLabError | null>(null);
-  const [found, setFound] = useState<MergeRequest[] | null>(null);
+  const [failure, setFailure] = useState<HostError | null>(null);
+  const [opened, setOpened] = useState<MergeRequest[] | null>(null);
   const [notice, setNotice] = useState<"stale" | "notCreated" | null>(null);
   const sending = useRef(false);
   const seen = useRef<Seen | null>(null);
 
-  const remotes = useLoaded(JSON.stringify([path, instances, setup]), () => gitApi.gitlabRemotes({ path, instances }));
-  const { remote, target } = gitLabTargetOf(path, remotes?.value ?? [], preferences, remoteName);
+  const host = useRepositoryHost({ path, name: remoteName, revision: setup });
+  const { remote, target } = host;
   const place = target && JSON.stringify([path, target.remote, target.instance]);
   const branches = useLoaded(place && JSON.stringify([place, setup]), () =>
     mergeRequestsApi.branches({ target: target! }),
@@ -66,7 +63,7 @@ export function useComposer({
   const comparable =
     !!source && !!targetBranch && source !== targetBranch && !isPickedPair(profile, source, targetBranch);
   const resolving =
-    !remotes || (!!target && ((!branches && !comparable) || (asksLocal && !checkedOut && !chosen.source)));
+    host.loading || (!!target && ((!branches && !comparable) || (asksLocal && !checkedOut && !chosen.source)));
 
   const pair = JSON.stringify([place, source, targetBranch]);
   const loaded = useLoaded(target && comparable && !resolving ? JSON.stringify([pair, attempt]) : null, async () => ({
@@ -98,9 +95,9 @@ export function useComposer({
   const summaryOutdated =
     description !== null && writtenFor !== null && !!known && writtenFor !== summaryKey(known.preview);
 
-  const loadError = remotes?.error || branches?.error || loaded?.error;
-  const error = loadError ? gitLabError(loadError) : null;
-  const existing = found ?? preview?.existing ?? [];
+  const loadError = host.error || branches?.error || loaded?.error;
+  const error = loadError ? hostError(loadError) : null;
+  const existing = opened ?? preview?.existing ?? [];
   const block = composeBlock({
     source,
     target: targetBranch,
@@ -116,14 +113,14 @@ export function useComposer({
 
   function forgetResult() {
     setFailure(null);
-    setFound(null);
+    setOpened(null);
     setNotice(null);
     setUseServer(false);
   }
   function recheck() {
     setFailure(null);
-    setFound(null);
-    if (remotes?.error || branches?.error || error?.code.endsWith("_missing")) setSetup((current) => current + 1);
+    setOpened(null);
+    if (host.error || branches?.error || error?.code.endsWith("_missing")) setSetup((current) => current + 1);
     setAttempt((current) => current + 1);
   }
   async function create() {
@@ -146,7 +143,7 @@ export function useComposer({
           draft,
         },
       })
-      .catch((cause) => gitLabError(cause));
+      .catch((cause) => hostError(cause));
     sending.current = false;
     if ("code" in next) {
       setPhase(next.code === "internal" ? "unknown" : "idle");
@@ -164,7 +161,7 @@ export function useComposer({
       return;
     }
     setPhase(next.state === "unknown" ? "unknown" : "idle");
-    if (next.state === "existing") setFound(next.requests);
+    if (next.state === "existing") setOpened(next.requests);
     if (next.state === "stale") {
       setNotice("stale");
       recheck();
@@ -177,18 +174,19 @@ export function useComposer({
     try {
       const requests = await mergeRequestsApi.openRequestsOf({ target, sourceBranch: source, targetBranch });
       setPhase("idle");
-      if (requests.length) setFound(requests);
+      if (requests.length) setOpened(requests);
       else setNotice("notCreated");
     } catch (cause) {
-      setFailure(gitLabError(cause));
+      setFailure(hostError(cause));
     } finally {
       sending.current = false;
     }
   }
 
   return {
-    remotes: remotes?.value ?? null,
+    remotes: host.remotes,
     remote,
+    wording: host.wording,
     remoteName,
     target,
     resolving,

@@ -1,9 +1,9 @@
-import { updateGitHubPreferences } from "../utils/github-preferences";
+import { updateGitHubPreferences } from "@/core/github/github-preferences";
 import { updateGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import { saveSelection } from "../utils/pipeline-selection";
+import { saveSelection } from "@/core/hosting/selection";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import type { PipelineProvider, UnifiedRemote } from "./PipelineShared";
+import type { HostProvider, HostRemote } from "@/core/hosting/hosting";
 import type { GitLabError } from "@/core/gitlab/gitlab";
 
 export function RemoteMappingForm({
@@ -28,7 +28,7 @@ export function RemoteMappingForm({
   mappingRemote: string;
   mappingTarget: string;
   repositoryPath: string;
-  setPickedRemote: Dispatch<SetStateAction<{ provider: PipelineProvider; remote: string } | null>>;
+  setPickedRemote: Dispatch<SetStateAction<{ provider: HostProvider; remote: string } | null>>;
   setPageNumber: Dispatch<SetStateAction<number>>;
   setChosen: Dispatch<SetStateAction<number | null>>;
   setError: Dispatch<SetStateAction<GitLabError | null>>;
@@ -39,9 +39,9 @@ export function RemoteMappingForm({
   setMappingRemote: Dispatch<SetStateAction<string>>;
   allRawRemotes: { name: string; host: string; project: string }[];
   setMappingTarget: Dispatch<SetStateAction<string>>;
-  allConnections: { provider: PipelineProvider; instance: string }[];
+  allConnections: { provider: HostProvider; instance: string }[];
   hasCurrentBinding: boolean;
-  activeRemote: UnifiedRemote | undefined;
+  activeRemote: HostRemote | undefined;
 }) {
   const { t } = useI18n();
   return (

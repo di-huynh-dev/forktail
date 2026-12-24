@@ -1,5 +1,6 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { ProviderBadge, type UnifiedRemote } from "./PipelineShared";
+import type { HostRemote } from "@/core/hosting/hosting";
+import { ProviderBadge } from "./PipelineShared";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 
@@ -14,8 +15,8 @@ export function PipelineRemoteFooter({
   setMappingOpen,
   mappingForm,
 }: {
-  activeRemote: UnifiedRemote;
-  unifiedRemotes: UnifiedRemote[];
+  activeRemote: HostRemote;
+  unifiedRemotes: HostRemote[];
   busy: boolean;
   rememberUnifiedRemote: (encoded: string) => void;
   hostDisplay: string;

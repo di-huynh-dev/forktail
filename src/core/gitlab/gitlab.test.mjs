@@ -17,7 +17,6 @@ import {
   safeGitLabUrl,
   selectGitLabRemote,
   shouldNotifyPipelineStatus,
-  uncertainWrite,
   validVariables,
 } from "./gitlab.ts";
 
@@ -84,12 +83,6 @@ test("actions use meaningful pipeline states and validate unique variable names"
     ],
   ])
     assert.equal(validVariables(variables), false);
-  assert.equal(uncertainWrite({ code: "network" }), true);
-  assert.equal(uncertainWrite({ code: "glab_failed" }), true);
-  assert.equal(uncertainWrite({ code: "glab_timeout" }), true);
-  assert.equal(uncertainWrite({ code: "glab_missing" }), false);
-  assert.equal(uncertainWrite({ code: "invalid_response" }), true);
-  assert.equal(uncertainWrite({ code: "forbidden" }), false);
 });
 
 test("web links never forward to a different origin or an unsafe scheme", () => {

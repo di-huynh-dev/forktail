@@ -52,6 +52,7 @@ export function useBranchMenus({
   setBranchRequest,
   setDeleteBranches,
   onCompare,
+  createRequestLabel,
   onCreateRequest,
 }: {
   pickedBranches: BranchKey[];
@@ -85,6 +86,7 @@ export function useBranchMenus({
   setBranchRequest: Dispatch<SetStateAction<BranchRequest | null>>;
   setDeleteBranches: Dispatch<SetStateAction<BranchKey[] | null>>;
   onCompare: (kind: "local" | "remote", name: string) => void;
+  createRequestLabel: string;
   onCreateRequest?: (kind: "local" | "remote", name: string) => void;
 }) {
   const { t, message } = useI18n();
@@ -299,7 +301,7 @@ export function useBranchMenus({
         : [
             {
               id: "create-merge-request",
-              text: t("mergeRequests.compose.menu"),
+              text: createRequestLabel,
               enabled: remoteList.length > 0,
               action: () => onCreateRequest(kind, name),
             },

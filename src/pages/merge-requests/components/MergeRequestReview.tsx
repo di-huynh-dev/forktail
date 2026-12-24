@@ -9,7 +9,7 @@ import { formatRelativeTime } from "@/core/utils/relative-time";
 import { useMergeRequestActions } from "../hooks/use-merge-request-actions";
 import { useMergeRequestDetail } from "../hooks/use-merge-request-detail";
 import type { InboxProject, LineFocus, MergeRequest } from "../types/merge-requests.types";
-import { mergeBlock } from "../utils/merge";
+import { approvalOf, mergeBlock } from "../utils/merge";
 import { viewedKey } from "../utils/viewed";
 import ClosePage from "./ClosePage";
 import MergeRequestChanges from "./MergeRequestChanges";
@@ -41,7 +41,7 @@ export default function MergeRequestReview({
   preferences: EditorPreferences;
   onBack: () => void;
   onOpenUrl: (url: string | null) => void;
-  onMerged: (request: MergeRequest) => void;
+  onMerged: (request: MergeRequest, sourceKept: boolean) => void;
   onClose: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -64,18 +64,17 @@ export default function MergeRequestReview({
   const outdated = changed || (!!request && !!version && request.sha !== version.sha);
   const reviewed = version ?? request;
   const block = request && mergeBlock(request, outdated);
-  const approvals = detail?.approvals;
-  const approved =
-    approvals?.user_has_approved ?? !!approvals?.approved_by.some(({ user }) => user.username === username);
-  const canApprove = request?.state === "opened" && !!approvals && (approved || approvals.user_can_approve !== false);
+  const approval = detail && approvalOf(detail, username, target.provider);
+  const canUnapprove = !!approval?.approved && !approval.reason;
+  const noApproval = outdated ? t("mergeRequests.block.outdated") : approval?.reason && t(approval.reason);
 
   async function toggleApproval() {
-    if (approving || !reviewed?.sha || outdated) return;
+    if (approving || !reviewed?.sha || noApproval) return;
     setApproving(true);
-    const failure = await approve(approved ? null : reviewed.sha);
+    const failure = await approve(canUnapprove ? null : reviewed.sha);
     setApproving(false);
     if (failure) showToast({ text: failure, title: t("mergeRequests.approveFailed"), error: true });
-    else showToast({ text: t(approved ? "mergeRequests.unapproved" : "mergeRequests.approved", { iid }) });
+    else showToast({ text: t(canUnapprove ? "mergeRequests.unapproved" : "mergeRequests.approved", { iid }) });
   }
   const author = request?.author?.name ?? request?.author?.username;
   return (
@@ -93,7 +92,7 @@ export default function MergeRequestReview({
         </button>
         <div>
           <h1 id={titleId}>
-            !{iid} {request?.title}
+            {t("mergeRequests.number", { iid })} {request?.title}
           </h1>
           <p>
             {name}
@@ -121,7 +120,9 @@ export default function MergeRequestReview({
       </header>
       {error && (
         <div className="merge-request-failed" role="alert">
-          <span>{t(`gitlab.error.${error.code}`)}</span>
+          <span>
+            {t(`gitlab.error.${error.code}`)} {error.reason}
+          </span>
           <button type="button" onClick={() => void refresh()}>
             {t("common.retry")}
           </button>
@@ -146,7 +147,7 @@ export default function MergeRequestReview({
         {detail && view === "overview" && (
           <MergeRequestOverview
             detail={detail}
-            draftKey={`general:${target.path}!${iid}`}
+            draftKey={`general:${target.instance}${target.path}!${iid}`}
             actions={actions}
             onComment={(body) => comment(body, null)}
             onShowFile={(next) => {
@@ -183,15 +184,15 @@ export default function MergeRequestReview({
           <Icon name="square-arrow-out-up-right" size={14} />
           {t("pipelines.openInGitlab")}
         </button>
-        {canApprove && (
+        {approval?.shown && (
           <button
             type="button"
-            aria-disabled={approving || outdated}
-            title={outdated ? t("mergeRequests.block.outdated") : undefined}
+            aria-disabled={approving || !!noApproval}
+            title={noApproval || undefined}
             onClick={() => void toggleApproval()}
           >
-            {!approved && <Icon name="check" size={14} />}
-            {t(approved ? "mergeRequests.unapprove" : "mergeRequests.approve")}
+            {!canUnapprove && <Icon name="check" size={14} />}
+            {t(canUnapprove ? "mergeRequests.unapprove" : "mergeRequests.approve")}
           </button>
         )}
         {request?.state === "opened" && (
@@ -209,12 +210,13 @@ export default function MergeRequestReview({
       </footer>
       {merging && detail && (
         <MergeRequestMergeDialog
+          provider={target.provider}
           project={project.project}
           detail={detail}
           profile={profile}
-          onMerge={async (removeSource) => {
-            const failure = await merge(reviewed?.sha ?? "", removeSource);
-            if (!failure) onMerged(detail.request);
+          onMerge={async (removeSource, method) => {
+            const { failure, sourceKept } = await merge(reviewed?.sha ?? "", removeSource, method);
+            if (!failure) onMerged(detail.request, sourceKept);
             return failure;
           }}
           onClose={() => setMerging(false)}

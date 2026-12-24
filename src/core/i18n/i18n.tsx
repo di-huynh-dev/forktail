@@ -168,6 +168,18 @@ export function I18nProvider({ children, initialLanguage }: { children: ReactNod
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
+export function I18nScope({ rename, children }: { rename: (key: string) => string; children: ReactNode }) {
+  const outer = useContext(I18nContext);
+  const value = useMemo(
+    () => ({
+      ...outer,
+      t: (key: string, parameters?: Parameters) => translate(outer.language, rename(key), parameters),
+      message: (raw: string) => localizeMessage(outer.language, rename(raw)),
+    }),
+    [outer, rename],
+  );
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
 export const useI18n = () => useContext(I18nContext);
 
 export function LanguageSelector() {

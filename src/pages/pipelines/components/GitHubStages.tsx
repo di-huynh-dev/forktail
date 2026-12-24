@@ -1,6 +1,6 @@
 import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import { canRerunGitHubJob, durationSeconds, normalizeGitHubStatus, type GitHubJob } from "../utils/github";
+import { canRerunGitHubJob, durationSeconds, normalizeGitHubStatus, type GitHubJob } from "@/core/github/github";
 import { Status, formatDuration } from "./PipelineShared";
 import { useStageConnectors } from "../hooks/use-stage-connectors";
 import { StageConnectors } from "./StageConnectors";

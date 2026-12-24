@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { gitLabError, pollDelay, type GitLabError, type GitLabTarget } from "@/core/gitlab/gitlab";
+import { pollDelay } from "@/core/gitlab/gitlab";
+import { hostError, type HostError, type HostTarget } from "@/core/hosting/hosting";
 import mergeRequestsApi from "../services/api";
 import type { MergeRequestDetail } from "../types/merge-requests.types";
 import { isChecking } from "../utils/merge";
 import { usePolling } from "@/core/utils/use-polling";
 
-export function useMergeRequestDetail(target: GitLabTarget, iid: number, active: boolean) {
+export function useMergeRequestDetail(target: HostTarget, iid: number, active: boolean) {
   const [detail, setDetail] = useState<MergeRequestDetail | null>(null);
-  const [error, setError] = useState<GitLabError | null>(null);
+  const [error, setError] = useState<HostError | null>(null);
   const [loading, setLoading] = useState(true);
   const runs = useRef(0);
   const targetKey = JSON.stringify(target);
@@ -20,7 +21,7 @@ export function useMergeRequestDetail(target: GitLabTarget, iid: number, active:
       setDetail(value);
       setError(null);
     } catch (cause) {
-      if (runs.current === run) setError(gitLabError(cause));
+      if (runs.current === run) setError(hostError(cause));
     } finally {
       if (runs.current === run) setLoading(false);
     }

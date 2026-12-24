@@ -43,7 +43,9 @@ export default function ReviewCell({
       aria-expanded={expanded}
       aria-controls={expanded ? controls : undefined}
       aria-label={t("mergeRequests.toReviewOf", { name: repository, count })}
-      title={reviews.entries.map(({ request }) => `!${request.iid} ${request.title}`).join("\n")}
+      title={reviews.entries
+        .map(({ request }) => `${t("mergeRequests.number", { iid: request.iid })} ${request.title}`)
+        .join("\n")}
       onClick={onToggle}
     >
       {t("mergeRequests.toReview", { count })}

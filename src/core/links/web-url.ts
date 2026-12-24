@@ -6,6 +6,8 @@ export type LinkAddress = {
 };
 export type LinkProblemKind = "instance" | "project" | "untrusted" | "missing" | "browser";
 
+export const encodedPath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+
 export function trustedUrl(raw: string, instance: string): string | null {
   try {
     const url = new URL(raw);

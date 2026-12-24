@@ -1,3 +1,4 @@
+import { hostError, type HostConnection, type HostError, type HostUser } from "@/core/hosting/hosting";
 import { trustedUrl } from "@/core/links/web-url";
 
 function normalizeGitHubInstance(raw: string): string {
@@ -16,8 +17,8 @@ function normalizeGitHubInstance(raw: string): string {
   return url.toString();
 }
 
-export type GitHubUser = { name: string; username: string };
-export type GitHubConnection = GitHubUser & { instance: string };
+export type GitHubUser = HostUser;
+export type GitHubConnection = HostConnection;
 export type GitHubRemote = {
   name: string;
   host: string;
@@ -110,8 +111,6 @@ export type GitHubPreferences = {
   repositories: Record<string, { remote?: string; bindings: Record<string, string> }>;
 };
 
-export type GitHubError = { code: string; retryAfter?: number | null; reason?: string | null };
-
 /** Maps GitHub's (status, conclusion) pair into Forktail's shared semantic status tokens. */
 export function normalizeGitHubStatus(status: string, conclusion: string | null | undefined): string {
   const s = (status || "").toLowerCase();
@@ -163,17 +162,8 @@ export function durationSeconds(startIso: string | null | undefined, endIso: str
   return Math.round((end - start) / 1000);
 }
 
-export function gitHubError(error: unknown): GitHubError {
-  return error && typeof error === "object" && "code" in error && typeof error.code === "string"
-    ? (error as GitHubError)
-    : { code: "internal" };
-}
-
-export function uncertainGitHubWrite(error: unknown): boolean {
-  return ["network", "server", "invalid_response", "internal", "gh_failed", "gh_timeout"].includes(
-    gitHubError(error).code,
-  );
-}
+export type GitHubError = HostError;
+export const gitHubError = hostError;
 
 export const safeGitHubUrl = trustedUrl;
 

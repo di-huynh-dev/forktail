@@ -7,7 +7,7 @@ import {
   type GitHubRunDetail,
   type GitHubRunPage,
   type GitHubWorkflow,
-} from "../utils/github";
+} from "@/core/github/github";
 import { Status, type PipelineFilter } from "./PipelineShared";
 import { formatRelativeTime } from "@/core/utils/relative-time";
 import { useI18n } from "@/core/i18n/i18n";

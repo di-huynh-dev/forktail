@@ -10,8 +10,8 @@ import {
   type GitHubRunPage,
   type GitHubTarget,
   type GitHubWorkflow,
-  uncertainGitHubWrite,
-} from "../utils/github";
+} from "@/core/github/github";
+import { uncertainWrite } from "@/core/hosting/hosting";
 import { type PipelineFilter, useWindowFocus } from "../components/PipelineShared";
 import type { GitHubLoaded } from "../types/pipelines.types";
 import { createGitLabQueue, pollDelay, type JobLog } from "@/core/gitlab/gitlab";
@@ -243,7 +243,7 @@ export function useGitHubRuns({
           if (value.detailError) receiveError(value.detailError);
           else setError(null);
           if (value.log?.error?.retryAfter) receiveError(value.log.error);
-          setActionError((current) => (current && uncertainGitHubWrite(current) ? null : current));
+          setActionError((current) => (current && uncertainWrite(current) ? null : current));
           setUncertain(false);
         },
         receiveError,

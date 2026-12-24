@@ -1,4 +1,5 @@
-import type { GitLabError, GitLabTarget, GitLabUser, Pipeline } from "@/core/gitlab/gitlab";
+import type { Pipeline } from "@/core/gitlab/gitlab";
+import type { HostError, HostTarget, HostUser } from "@/core/hosting/hosting";
 
 export type DiffRefs = { base_sha: string; head_sha: string; start_sha: string };
 export type MergeRequest = {
@@ -10,7 +11,7 @@ export type MergeRequest = {
   target_branch: string;
   source_project_id: number;
   target_project_id: number;
-  author: GitLabUser | null;
+  author: HostUser | null;
   web_url: string;
   draft: boolean;
   created_at: string | null;
@@ -33,9 +34,9 @@ export type InboxProject = InboxRepository & {
   project: string;
   url: string | null;
   username: string;
-  target: GitLabTarget;
+  target: HostTarget;
   requests: InboxRequest[] | null;
-  error: GitLabError | null;
+  error: HostError | null;
 };
 export type InboxFilter = "waiting" | "mine" | "all";
 export type InboxEntry = { project: InboxProject; request: InboxRequest };
@@ -50,24 +51,27 @@ export type NotePosition = {
 export type Note = {
   id: number;
   body: string;
-  author: GitLabUser | null;
+  author: HostUser | null;
   created_at: string;
   system: boolean;
   resolvable: boolean;
   resolved: boolean;
   position: NotePosition | null;
 };
-export type Discussion = { id: string; notes: Note[] };
+export type Discussion = { id: string; notes: Note[]; replyable?: boolean };
 export type MergeRequestCommit = { id: string; title: string; author_name: string; created_at: string };
+export type MergeMethod = "merge" | "squash" | "rebase";
 export type MergeRequestDetail = {
   request: MergeRequest;
   commits: MergeRequestCommit[];
   discussions: Discussion[];
   pipelines: Pipeline[] | null;
   approvals: Approvals | null;
+  merge?: { methods: MergeMethod[]; preferred: MergeMethod };
 };
 export type Approvals = {
-  approved_by: { user: GitLabUser }[];
+  approved_by: { user: HostUser }[];
+  changes_requested_by?: { user: HostUser }[];
   user_can_approve?: boolean | null;
   user_has_approved?: boolean | null;
 };

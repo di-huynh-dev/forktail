@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import Skeleton from "@/core/components/feedback/Skeleton";
+import { wordingKey, type HostWording } from "@/core/hosting/wording";
 import { useI18n } from "@/core/i18n/i18n";
 import { formatRelativeTime } from "@/core/utils/relative-time";
 import type {
@@ -16,6 +17,7 @@ import { profileOf, type ProjectProfile, type ProjectProfiles } from "@/core/env
 import ProjectProfileEditor from "./ProjectProfileEditor";
 import "./EnvironmentTable.css";
 
+const shownRequests = 3;
 const sides = {
   pendingStaging: ["development", "staging"],
   pendingProduction: ["staging", "production"],
@@ -34,6 +36,7 @@ export default function EnvironmentTable({
   onSave,
   saveError,
   waiting = {},
+  hostOf = () => "gitlab",
   onOpenRequest,
   onPromote,
 }: {
@@ -48,11 +51,14 @@ export default function EnvironmentTable({
   onSave: (path: string, profile: ProjectProfile | null) => boolean;
   onRetry: (path: string) => void;
   waiting?: WaitingRequests;
+  hostOf?: (path: string) => HostWording;
   onOpenRequest?: (path: string, iid: number) => void;
   onPromote?: (path: string, promotion: Promotion) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const { t, message, locale } = useI18n();
+  const worded = (path: string, key: string) => wordingKey(hostOf(path), key);
   const missing = (status: EnvironmentStatus, comparison: Comparison) => {
     const side = sides[comparison].find((name) => !status[name]);
     if (side === "development") return t("environments.noDevelopment");
@@ -88,12 +94,15 @@ export default function EnvironmentTable({
           title={title}
           onClick={() => onOpenRequest?.(repository.path, iid)}
         >
-          {t("mergeRequests.compose.view", { iid })}
+          {t(worded(repository.path, "mergeRequests.compose.view"), { iid })}
         </button>
       ));
     if (status[comparison] === 0) return null;
     const picked = to === "staging" && profileOf(profiles, repository.path)?.stagingMode === "pick";
-    const hint = t(picked ? "environments.promotePick" : "environments.promoteHint", { source, target });
+    const hint = t(picked ? "environments.promotePick" : worded(repository.path, "mergeRequests.promoteHint"), {
+      source,
+      target,
+    });
     return (
       <button
         type="button"
@@ -229,6 +238,9 @@ export default function EnvironmentTable({
                 )
               : [];
           const listed = (waiting[repository.path] ?? []).filter((request) => !inCells.includes(request));
+          const showingAll = expanded === repository.path;
+          const cut = !showingAll && listed.length > shownRequests + 1;
+          const showAll = t("mergeRequests.showAll", { count: listed.length });
           const opened = detail?.path === repository.path && status && !row.loading ? detail : null;
           return (
             <Fragment key={repository.path}>
@@ -273,17 +285,28 @@ export default function EnvironmentTable({
                       </span>
                     )}
                   </span>
-                  {listed.map(({ iid, title }) => (
+                  {(cut ? listed.slice(0, shownRequests) : listed).map(({ iid, title }, index) => (
                     <button
                       key={iid}
                       type="button"
                       className="environment-request"
+                      autoFocus={showingAll && index === shownRequests}
                       title={title}
                       onClick={() => onOpenRequest?.(repository.path, iid)}
                     >
-                      {t("environments.requestWaiting", { iid })}
+                      {t(worded(repository.path, "mergeRequests.requestWaiting"), { iid })}
                     </button>
                   ))}
+                  {cut && (
+                    <button
+                      type="button"
+                      className="environment-request"
+                      aria-label={`${repository.name}: ${showAll}`}
+                      onClick={() => setExpanded(repository.path)}
+                    >
+                      {showAll}
+                    </button>
+                  )}
                 </th>
                 {cells(repository, row)}
               </tr>

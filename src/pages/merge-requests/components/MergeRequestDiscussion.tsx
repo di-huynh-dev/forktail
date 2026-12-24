@@ -23,6 +23,7 @@ export default function MergeRequestDiscussion({
   const replyButton = useRef<HTMLButtonElement>(null);
   const resolvable = discussion.notes.some((note) => note.resolvable);
   const open = isOpen(discussion);
+  const replyable = discussion.replyable !== false;
   async function toggle() {
     if (!actions || resolving) return;
     setResolving(true);
@@ -71,11 +72,13 @@ export default function MergeRequestDiscussion({
           }}
         />
       )}
-      {actions && !replying && (
+      {actions && !replying && (replyable || resolvable) && (
         <div className="merge-request-note-actions">
-          <button ref={replyButton} type="button" onClick={() => setReplying(true)}>
-            {t("mergeRequests.reply")}
-          </button>
+          {replyable && (
+            <button ref={replyButton} type="button" onClick={() => setReplying(true)}>
+              {t("mergeRequests.reply")}
+            </button>
+          )}
           {resolvable && (
             <button type="button" aria-disabled={resolving} onClick={() => void toggle()}>
               {t(open ? "mergeRequests.resolve" : "mergeRequests.reopen")}

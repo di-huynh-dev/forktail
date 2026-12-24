@@ -1,8 +1,8 @@
-import type { PipelineProvider } from "../components/PipelineShared";
+import type { HostProvider } from "./hosting";
 
 export const selectionStorageKey = "forktail.pipelineSelection";
 
-export function readSavedSelection(repositoryPath: string): { provider: PipelineProvider; remote: string } | null {
+export function readSavedSelection(repositoryPath: string): { provider: HostProvider; remote: string } | null {
   try {
     const parsed = JSON.parse(localStorage.getItem(selectionStorageKey) ?? "null");
     const entry = parsed?.[repositoryPath];
@@ -15,7 +15,7 @@ export function readSavedSelection(repositoryPath: string): { provider: Pipeline
   return null;
 }
 
-export function saveSelection(repositoryPath: string, provider: PipelineProvider, remote: string) {
+export function saveSelection(repositoryPath: string, provider: HostProvider, remote: string) {
   try {
     const parsed = JSON.parse(localStorage.getItem(selectionStorageKey) ?? "{}");
     const next =

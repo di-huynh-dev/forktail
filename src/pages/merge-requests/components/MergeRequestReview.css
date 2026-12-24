@@ -355,9 +355,18 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  scroll-padding-bottom: 60px;
+}
+.merge-request-merge label {
+  margin: 0;
 }
 .merge-request-merge .dialog-header {
   margin-bottom: 0;
+}
+.merge-request-merge footer {
+  position: sticky;
+  bottom: -16px;
+  background: var(--panel);
 }
 .merge-request-summary {
   display: grid;
@@ -394,4 +403,10 @@
 :is(.git-dialog, .merge-request-page) .merge-request-option input {
   flex: none;
   width: auto;
+}
+.merge-request-option small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
 }

@@ -24,5 +24,5 @@ export type EnvironmentDetail = {
   commits: EnvironmentCommit[] | null;
   error: string | null;
 };
-export type WaitingRequests = Record<string, { iid: number; title: string; source?: string; target?: string }[]>;
+export type WaitingRequests = Record<string, { iid: number; title: string; source?: string | null; target?: string }[]>;
 export type Promotion = { remote: string; source?: string; target: string };

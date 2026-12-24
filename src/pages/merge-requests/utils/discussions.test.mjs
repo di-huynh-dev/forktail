@@ -58,6 +58,8 @@ test("comments land on the added, removed or unchanged line they were written on
     ],
   );
   assert.deepEqual(placed.elsewhere, []);
+  const oldSide = placeDiscussions([thread("left", at({ old_line: 3 }))], head, file, hunks);
+  assert.deepEqual([...oldSide.lines.keys()], ["new:3"]);
   const [same, old, fresh] = hunks[0].lines;
   assert.deepEqual([lineKeys(same), lineKeys(old), lineKeys(fresh)], [["new:1"], ["old:2"], ["new:2"]]);
 });

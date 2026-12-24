@@ -1,5 +1,5 @@
 import type { GitLabError, JobLog, PipelineDetail, PipelineJob, PipelinePage } from "@/core/gitlab/gitlab";
-import type { GitHubError, GitHubRunDetail, GitHubRunPage } from "../utils/github";
+import type { GitHubError, GitHubRunDetail, GitHubRunPage } from "@/core/github/github";
 
 export type PipelineJumpTarget = { id: number; pipelineId: number; job?: PipelineJob | null };
 

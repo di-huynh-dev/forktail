@@ -15,9 +15,9 @@ import {
   type PipelineJob,
   type PipelinePage,
   type PipelineVariable,
-  uncertainWrite,
 } from "@/core/gitlab/gitlab";
-import { type PipelineFilter, type UnifiedRemote, useWindowFocus } from "../components/PipelineShared";
+import { uncertainWrite, type HostRemote } from "@/core/hosting/hosting";
+import { type PipelineFilter, useWindowFocus } from "../components/PipelineShared";
 import type { GitLabLoaded, PipelineJumpTarget } from "../types/pipelines.types";
 import pipelinesApi from "../services/api";
 import { syncObservedPipelineDetail, syncObservedPipelineList, watchPipeline } from "../services/gitlab-notifications";
@@ -42,7 +42,7 @@ export function useGitLabPipelineRuns({
   branch: string | null;
   visible: boolean;
   targetKey: string;
-  remote: UnifiedRemote | undefined;
+  remote: HostRemote | undefined;
   jumpTarget: PipelineJumpTarget | null;
   onJumpHandled: (() => void) | undefined;
   connected: boolean;

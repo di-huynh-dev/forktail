@@ -195,6 +195,17 @@ const promotions = async (values, props = {}) => {
   return [...html.matchAll(/<button[^>]*class="environment-promote"[^>]*>([^<]*)</g)].map((match) => match[1]);
 };
 
+test("a project with many waiting requests shows a few and offers the rest", async () => {
+  const requests = (count) => Array.from({ length: count }, (_, index) => ({ iid: index + 1, title: "Change" }));
+  const shown = async (count) =>
+    render({ rows: { [shop.path]: row({ status: status() }) }, waiting: { [shop.path]: requests(count) } });
+  const many = await shown(12);
+  assert.deepEqual(many.match(/MR !\d+ waiting/g), ["MR !1 waiting", "MR !2 waiting", "MR !3 waiting"]);
+  assert.match(many, /<button[^>]*aria-label="shop: Show all 12"[^>]*>Show all 12</);
+  assert.equal((await shown(4)).match(/MR !\d+ waiting/g).length, 4);
+  assert.doesNotMatch(await shown(4), /Show all|autofocus/i);
+});
+
 test("a pair with waiting commits can be promoted, an equal pair or a hotfix cannot", async () => {
   assert.deepEqual(await promotions({ pendingStaging: 3, pendingProduction: 2, missingInDevelopment: 1 }), [
     "Promote",
@@ -219,6 +230,31 @@ test("an open request of the pair replaces its promotion and is not listed twice
     waiting,
   });
   assert.deepEqual(html.match(/MR !\d+ waiting/g), ["MR !12 waiting"]);
+});
+
+test("a repository on GitHub is promoted with a pull request, one on GitLab keeps its merge request", async () => {
+  const rows = Object.fromEntries(
+    [shop, panel].map(({ path }) => [path, row({ status: status({ pendingStaging: 3, pendingProduction: 2 }) })]),
+  );
+  const waiting = [
+    { iid: 7, title: "Dev", source: "dev", target: "staging" },
+    { iid: 8, title: "Hotfix", source: "hotfix", target: "main" },
+  ];
+  const html = await render({
+    repositories: [shop, panel],
+    rows,
+    waiting: { [shop.path]: waiting, [panel.path]: waiting },
+    onPromote() {},
+    hostOf: (path) => (path === shop.path ? "github" : "gitlab"),
+  });
+  const [onGitHub, onGitLab] = html.split("<tr>").slice(-2);
+  assert.match(onGitHub, />PR #8 waiting</);
+  assert.match(onGitHub, />View PR #7</);
+  assert.match(onGitHub, /aria-label="shop: Create a pull request from staging to main"/);
+  assert.doesNotMatch(onGitHub, /MR !|merge request/);
+  assert.match(onGitLab, />MR !8 waiting</);
+  assert.match(onGitLab, />View MR !7</);
+  assert.match(onGitLab, /aria-label="panel: Create a merge request from staging to main"/);
 });
 
 test("a shallow clone can still be promoted because GitLab makes the comparison", async () => {

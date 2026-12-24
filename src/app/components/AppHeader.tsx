@@ -2,6 +2,7 @@ import { GroupSwitcher } from "@/pages/repositories/components/RepoGroupViews";
 import RepositoryTabs, { type TabStatus } from "@/pages/repositories/components/RepositoryTabs";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { formatVersion, restartToUpdate, type UpdateState } from "@/core/services/app-updater";
+import { wordingKey, type HostWording } from "@/core/hosting/wording";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Repository, RepositoryTab, RepositoryTabsState } from "@/pages/repositories/utils/repository-session";
 import type { RepoGroups } from "@/pages/repositories/utils/repo-groups";
@@ -52,7 +53,7 @@ export function AppHeader({
   tabStatus: Record<string, TabStatus>;
   home: Home;
   onWorkspace: () => void;
-  mergeRequests: { waiting: number; onOpen: () => void } | null;
+  mergeRequests: { waiting: number; wording: HostWording; onOpen: () => void } | null;
   busyPaths: Set<string>;
   closeTab: (path: string, confirmed?: boolean) => void;
   fetchRepositories: (paths: string[]) => Promise<void>;
@@ -71,6 +72,11 @@ export function AppHeader({
   const { t } = useI18n();
   const showOpen = home !== null;
   const returns = home === "start" && !!repository;
+  const reviewsTitle =
+    mergeRequests &&
+    t(wordingKey(mergeRequests.wording, mergeRequests.waiting ? "mergeRequests.waitingCount" : "mergeRequests.title"), {
+      count: mergeRequests.waiting,
+    });
   return (
     <header className="app-header" data-tauri-drag-region>
       <button
@@ -83,21 +89,13 @@ export function AppHeader({
       >
         <Icon name="house" />
       </button>
-      {mergeRequests && (
+      {mergeRequests && reviewsTitle && (
         <button
           type="button"
           className="icon-button merge-requests-button"
           aria-pressed={home === "reviews"}
-          aria-label={
-            mergeRequests.waiting
-              ? t("mergeRequests.waitingCount", { count: mergeRequests.waiting })
-              : t("mergeRequests.title")
-          }
-          title={
-            mergeRequests.waiting
-              ? t("mergeRequests.waitingCount", { count: mergeRequests.waiting })
-              : t("mergeRequests.title")
-          }
+          aria-label={reviewsTitle}
+          title={reviewsTitle}
           onClick={mergeRequests.onOpen}
         >
           <Icon name="inbox" />

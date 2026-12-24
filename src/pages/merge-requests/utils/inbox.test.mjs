@@ -106,6 +106,20 @@ test("a repository shows only the requests that wait for its staging or producti
   });
 });
 
+test("a branch of a fork is never taken for the branch of the same name in the project", () => {
+  const own = request(2, { source_branch: "staging", target_branch: "main", source_project_id: 7 });
+  const fork = request(3, { source_branch: "staging", target_branch: "main", source_project_id: 9 });
+  const listed = [own, fork].map((item) => ({ ...item, target_project_id: 7 }));
+  const found = waitingFor([project("shop", listed)], {});
+  assert.deepEqual(
+    found["/work/shop"].map(({ iid, source }) => [iid, source]),
+    [
+      [2, "staging"],
+      [3, null],
+    ],
+  );
+});
+
 test("every clone of a project shows its waiting requests", () => {
   const release = request(2, { target_branch: "main" });
   const found = waitingFor([project("shop", [release], { clones: ["/work/shop", "/work/copy"] })], {});

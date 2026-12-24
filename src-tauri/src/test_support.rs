@@ -38,7 +38,7 @@ pub fn portable_name(posix: &str) -> &str {
 }
 pub struct Fixture(pub PathBuf);
 impl Fixture {
-    pub fn new(label: &str) -> Self {
+    pub fn folder(label: &str) -> Self {
         let path = std::env::temp_dir().join(format!(
             "forktail-{label}-{}-{}-{}",
             std::process::id(),
@@ -49,7 +49,10 @@ impl Fixture {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&path).unwrap();
-        let f = Self(path);
+        Self(path)
+    }
+    pub fn new(label: &str) -> Self {
+        let f = Self::folder(label);
         f.run(&["init", "--initial-branch=main"]);
         for (key, value) in [
             ("user.name", "Forktail Test"),

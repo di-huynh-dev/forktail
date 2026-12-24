@@ -4,7 +4,7 @@ import { createTestServer } from "../../../test/vite-server.mjs";
 
 const server = await createTestServer();
 after(() => server.close());
-const { mergeBlock, mergeWarnings, deployEffect, headPipeline } = await server.ssrLoadModule(
+const { approvalOf, mergeBlock, mergeWarnings, deployEffect, headPipeline } = await server.ssrLoadModule(
   "/src/pages/merge-requests/utils/merge.ts",
 );
 
@@ -65,7 +65,9 @@ test("the confirmation warns about what GitLab would let through", () => {
   assert.deepEqual(warnings({ pipelines: [{ status: "success", sha: "older", ref: "feature" }] }), ["pipelineEarlier"]);
   assert.deepEqual(warnings({ pipelines: [] }), ["pipelineMissing"]);
   assert.deepEqual(warnings({ approvals: { approved_by: [] } }), ["notApproved"]);
-  assert.deepEqual(warnings({ pipelines: null, approvals: null }), []);
+  assert.deepEqual(warnings({ pipelines: null, approvals: null }), ["pipelineUnreadable"]);
+  const asked = { ...detail().approvals, changes_requested_by: [{ user: { name: "Cat", username: "cat" } }] };
+  assert.deepEqual(warnings({ approvals: asked }), ["changesRequested"]);
   const open = { id: "d", notes: [{ resolvable: true, resolved: false }] };
   assert.deepEqual(mergeWarnings(detail({ discussions: [open, open] })), [
     { key: "mergeRequests.warning.unresolved", count: 2 },
@@ -90,4 +92,35 @@ test("the target branch says what a merge would deploy", () => {
   assert.deepEqual(effect({ developmentDeploy: "branch" }, "dev"), ["now", "development", false]);
   assert.equal(effect(null, "dev"), null);
   assert.equal(effect(null, "feature/x"), null);
+});
+
+test("GitLab lets a reviewer approve and take it back", () => {
+  const approval = (approvals, author = "alice") =>
+    approvalOf(detail({ request: request({ author: { username: author } }), approvals }), "me", "gitlab");
+  assert.deepEqual(approval({ approved_by: [] }), { shown: true, approved: false, reason: null });
+  assert.deepEqual(approval({ approved_by: [{ user: { username: "me" } }], user_can_approve: false }), {
+    shown: true,
+    approved: true,
+    reason: null,
+  });
+  assert.equal(approval({ approved_by: [], user_can_approve: false }).shown, false);
+  assert.equal(approval(null).shown, false);
+});
+
+test("GitHub says why its approval can't be given or taken back here", () => {
+  const approval = (approvals, author = "alice", state = "opened") =>
+    approvalOf(detail({ request: request({ state, author: { username: author } }), approvals }), "me", "github");
+  const none = { approved_by: [], user_can_approve: true, user_has_approved: false };
+  assert.deepEqual(approval(none), { shown: true, approved: false, reason: null });
+  assert.deepEqual(approval({ ...none, user_can_approve: false }, "me"), {
+    shown: true,
+    approved: false,
+    reason: "pullRequests.ownRequest",
+  });
+  assert.deepEqual(approval({ ...none, user_has_approved: true }), {
+    shown: true,
+    approved: true,
+    reason: "pullRequests.alreadyApproved",
+  });
+  assert.equal(approval(none, "alice", "merged").shown, false);
 });

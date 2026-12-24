@@ -1,6 +1,6 @@
 import { stageOf, stages, type ProjectProfile } from "@/core/environments/project-profiles";
 import { activeStatus, type Pipeline } from "@/core/gitlab/gitlab";
-import { normalizeGitHubStatus, type GitHubRun } from "./github";
+import { normalizeGitHubStatus, type GitHubRun } from "@/core/github/github";
 
 export type BranchPipeline = {
   id: number;

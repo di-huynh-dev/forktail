@@ -1,6 +1,7 @@
 import { useId, useRef } from "react";
 import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
+import type { HostWording } from "@/core/hosting/wording";
 import { useI18n } from "@/core/i18n/i18n";
 import { useEnvironmentBoard } from "../hooks/use-environment-board";
 import type { EnvironmentRepository, Promotion, WaitingRequests } from "../types/environments.types";
@@ -16,6 +17,7 @@ export default function EnvironmentBoard({
   onRefreshPath,
   onClose,
   waiting,
+  hostOf,
   onOpenRequest,
   onPromote,
 }: {
@@ -26,6 +28,7 @@ export default function EnvironmentBoard({
   onRefreshPath: (path: string) => void;
   onClose: () => void;
   waiting: WaitingRequests;
+  hostOf: (path: string) => HostWording;
   onOpenRequest: (path: string, iid: number) => void;
   onPromote?: (path: string, promotion: Promotion) => void;
 }) {
@@ -66,6 +69,7 @@ export default function EnvironmentBoard({
           repositories={repositories}
           rows={board.rows}
           waiting={waiting}
+          hostOf={hostOf}
           onOpenRequest={onOpenRequest}
           onPromote={onPromote}
           profiles={board.saved}

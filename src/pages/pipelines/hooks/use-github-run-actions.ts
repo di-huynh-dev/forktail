@@ -6,8 +6,8 @@ import {
   type GitHubJob,
   type GitHubRun,
   type GitHubRunDetail,
-  uncertainGitHubWrite,
-} from "../utils/github";
+} from "@/core/github/github";
+import { uncertainWrite } from "@/core/hosting/hosting";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { PipelineFilter } from "../components/PipelineShared";
@@ -115,7 +115,7 @@ export function useGitHubRunActions({
       const failure = gitHubError(cause);
       setActionError(failure);
       if (failure.retryAfter) retryAt.current = Date.now() + failure.retryAfter * 1000;
-      if (action === "dispatch" && uncertainGitHubWrite(cause)) {
+      if (action === "dispatch" && uncertainWrite(cause)) {
         setUncertain(true);
         setDispatchOpen(false);
       }

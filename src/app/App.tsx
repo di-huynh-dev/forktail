@@ -39,6 +39,8 @@ import type { ComposeStart } from "@/pages/merge-requests/types/compose.types";
 import type { SelectedRequest } from "@/pages/merge-requests/types/merge-requests.types";
 import { inboxEntries, waitingFor } from "@/pages/merge-requests/utils/inbox";
 import { loadProjectProfiles } from "@/core/environments/project-profiles";
+import type { HostTarget } from "@/core/hosting/hosting";
+import { HostScope, wordingKey, type HostWording } from "@/core/hosting/wording";
 import LinkProblem from "@/core/components/feedback/LinkProblem";
 import { openLink } from "@/core/links/open-link";
 import { nameOf } from "@/pages/repositories/utils/repo-names";
@@ -66,6 +68,7 @@ import {
   type RepositoryTabsState,
 } from "@/pages/repositories/utils/repository-session";
 import type { PushedRefs } from "@/core/gitlab/gitlab";
+import { setPreferredPipelineSettingsProvider } from "@/pages/pipelines/components/PipelineSettings";
 import { configurePipelineNotifier } from "@/pages/pipelines/services/pipeline-alert-delivery";
 import { watchPushedPipelines } from "@/pages/pipelines/services/pushed-pipelines";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
@@ -92,6 +95,10 @@ function App() {
     setSettingsSection(section);
     setSettingsOpen(true);
   }, []);
+  const connectHost = (wording: HostWording) => {
+    if (wording !== "both") setPreferredPipelineSettingsProvider(wording);
+    openSettings("gitlab");
+  };
   const [gitAccounts, setGitAccounts] = useState<GitAccount[]>(() => {
     try {
       return readGitAccounts(localStorage.getItem("forktail.gitAccounts"));
@@ -668,14 +675,14 @@ function App() {
     openReviews();
   };
   const openMergeRequest = (path: string, iid: number) => showMergeRequest({ path, iid });
-  const openGitLabUrl = (url: string, instance: string) => openLink({ provider: "gitlab", url, instance });
+  const openHostUrl = (url: string, { provider, instance }: HostTarget) => openLink({ provider, url, instance });
   const composer = useRequestComposer({
     setComposing,
     inbox,
     profiles,
     onShow: showMergeRequest,
-    onOpenUrl: openGitLabUrl,
-    onConnect: () => openSettings("gitlab"),
+    onOpenUrl: openHostUrl,
+    onConnect: connectHost,
   });
   const paletteCommands: Command[] = [
     ...workspaceCommands({
@@ -808,7 +815,7 @@ function App() {
     },
     {
       id: "merge-requests",
-      label: t("mergeRequests.title"),
+      label: t(wordingKey(inbox.wording, "mergeRequests.title")),
       group: t("groups.title"),
       icon: "git-pull-request",
       run: openReviews,
@@ -817,7 +824,7 @@ function App() {
       ? [
           {
             id: "create-merge-request",
-            label: t("mergeRequests.compose.menu"),
+            label: t(wordingKey(inbox.wording, "mergeRequests.compose.menu")),
             group: t("groups.title"),
             icon: "git-pull-request" as const,
             run: () => setComposing({ path: null }),
@@ -978,6 +985,7 @@ function App() {
           inbox.connected
             ? {
                 waiting: inboxEntries(inbox.projects ?? [], "waiting", profiles).length,
+                wording: inbox.wording,
                 onOpen: onReviews ? closeReviews : openReviews,
               }
             : null
@@ -1044,42 +1052,47 @@ function App() {
               setOpenMode("open");
               setShowOpen(true);
             }}
-            onConnect={() => openSettings("gitlab")}
+            onConnect={() => connectHost("both")}
             onLocate={(path) => void locateRepository(path)}
             onRemove={removeFromWorkspace}
           />
         )}
         {reviewsVisited.current && (
-          <MergeRequestPage
-            active={onReviews}
-            inbox={inbox}
-            profiles={profiles}
-            preferences={editorPreferences}
-            selected={reviewed}
-            onSelect={setReviewed}
-            onOpenUrl={(project, iid, url) =>
-              openLink({
-                provider: "gitlab",
-                url,
-                instance: project.target.instance,
-                project: project.url,
-                page: `-/merge_requests/${iid}`,
-              })
-            }
-            onCreate={() => setComposing({ path: null })}
-            onSettings={() => openSettings("gitlab")}
-            onMerged={(project, request) => {
-              const local = session.tabs.some((tab) => tab.repository.path === project.path);
-              showToast({
-                text: t("mergeRequests.merged", { iid: request.iid, target: request.target_branch }),
-                action: local
-                  ? { label: t("mergeRequests.fetch"), run: () => void fetchRepositories([project.path]) }
-                  : undefined,
-              });
-              void inbox.refresh();
-            }}
-            onClose={closeReviews}
-          />
+          <HostScope wording={inbox.wording}>
+            <MergeRequestPage
+              active={onReviews}
+              inbox={inbox}
+              profiles={profiles}
+              preferences={editorPreferences}
+              selected={reviewed}
+              onSelect={setReviewed}
+              onOpenUrl={({ url: projectUrl, target: { provider, instance } }, iid, url) =>
+                openLink({
+                  provider,
+                  url,
+                  instance,
+                  project: projectUrl,
+                  page: provider === "github" ? `pull/${iid}` : `-/merge_requests/${iid}`,
+                })
+              }
+              onCreate={() => setComposing({ path: null })}
+              onSettings={() => connectHost(inbox.wording)}
+              onMerged={({ path, target: { provider } }, { iid, source_branch, target_branch }, sourceKept) => {
+                const local = session.tabs.some((tab) => tab.repository.path === path);
+                const merged = t(wordingKey(provider, "mergeRequests.merged"), { iid, target: target_branch });
+                showToast({
+                  ...(sourceKept
+                    ? { title: merged, text: t("pullRequests.sourceKept", { branch: source_branch }) }
+                    : { text: merged }),
+                  action: local
+                    ? { label: t("mergeRequests.fetch"), run: () => void fetchRepositories([path]) }
+                    : undefined,
+                });
+                void inbox.refresh();
+              }}
+              onClose={closeReviews}
+            />
+          </HostScope>
         )}
         {home === "start" && (
           <StartPanel
@@ -1169,6 +1182,8 @@ function App() {
                   jump={jump?.repositoryPath === tab.repository.path ? jump : null}
                   onJumpHandled={clearJump}
                   onCreateRequest={(start) => setComposing({ path: tab.repository.path, ...start })}
+                  onShowRequests={openReviews}
+                  onConnectHost={connectHost}
                   onPushed={(push) => void composer.afterPush(tab.repository.path, push)}
                 />
               </div>
@@ -1193,30 +1208,37 @@ function App() {
             onRefreshPath={refreshRepository}
             onClose={() => setEnvironmentsOpen(false)}
             waiting={waitingFor(inbox.projects ?? [], profiles)}
+            hostOf={(path) =>
+              inbox.projects?.find(({ clones }) => clones.includes(path))?.target.provider ?? inbox.wording
+            }
             onOpenRequest={openMergeRequest}
             onPromote={(path, pair) => setComposing({ path, ...pair, promotion: true })}
           />
         )}
         {composer.choice && (
-          <PushedRequests
-            branch={composer.choice.branch}
-            requests={composer.choice.requests}
-            onOpen={(request) => composer.choice && composer.openPushed(composer.choice.place, request)}
-            onClose={composer.closeChoice}
-          />
+          <HostScope wording={composer.choice.place.target.provider}>
+            <PushedRequests
+              branch={composer.choice.branch}
+              requests={composer.choice.requests}
+              onOpen={(request) => composer.choice && composer.openPushed(composer.choice.place, request)}
+              onClose={composer.closeChoice}
+            />
+          </HostScope>
         )}
         {composing && (
-          <MergeRequestComposer
-            start={composing}
-            projects={sections.flatMap(({ repositories }) => repositories)}
-            profiles={profiles}
-            preferences={editorPreferences}
-            onOpen={composer.open}
-            onCreated={composer.created}
-            onOpenUrl={openGitLabUrl}
-            onSettings={() => openSettings("gitlab")}
-            onClose={() => setComposing(null)}
-          />
+          <HostScope wording={inbox.wording}>
+            <MergeRequestComposer
+              start={composing}
+              projects={sections.flatMap(({ repositories }) => repositories)}
+              profiles={profiles}
+              preferences={editorPreferences}
+              onOpen={composer.open}
+              onCreated={composer.created}
+              onOpenUrl={openHostUrl}
+              onSettings={connectHost}
+              onClose={() => setComposing(null)}
+            />
+          </HostScope>
         )}
         {home === "start" && !session.tabs.length && !restoring && !recent.length && openMode === "open" && (
           <aside className="empty-state">
@@ -1241,7 +1263,7 @@ function App() {
         commands={buildStartCommands}
       />
       <Toasts />
-      <LinkProblem onSettings={() => openSettings("gitlab")} />
+      <LinkProblem onSettings={() => connectHost("gitlab")} />
     </div>
   );
 }

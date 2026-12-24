@@ -1,5 +1,6 @@
 import { profileOf, stageOf, stages, type ProjectProfiles } from "@/core/environments/project-profiles";
 import type { InboxEntry, InboxFilter, InboxProject } from "../types/merge-requests.types";
+import { fromFork } from "./merge";
 
 const isMine = ({ project, request }: InboxEntry) => request.author?.username === project.username;
 const matches: Record<InboxFilter, (entry: InboxEntry) => boolean> = {
@@ -38,18 +39,18 @@ export type WaitingRequest = {
   iid: number;
   title: string;
   stage: "staging" | "production";
-  source: string;
+  source: string | null;
   target: string;
 };
 
 export function waitingFor(projects: InboxProject[], profiles: ProjectProfiles): Record<string, WaitingRequest[]> {
   return Object.fromEntries(
     projects.flatMap(({ path, clones, requests }) => {
-      const waiting = (requests ?? []).flatMap(({ iid, title, source_branch, target_branch }) => {
-        const stage = stageOf(profileOf(profiles, path), target_branch);
-        return stage === "staging" || stage === "production"
-          ? [{ iid, title, stage, source: source_branch, target: target_branch }]
-          : [];
+      const waiting = (requests ?? []).flatMap((request) => {
+        const { iid, title, target_branch: target } = request;
+        const stage = stageOf(profileOf(profiles, path), target);
+        const source = fromFork(request) ? null : request.source_branch;
+        return stage === "staging" || stage === "production" ? [{ iid, title, stage, source, target }] : [];
       });
       return waiting.length ? (clones ?? [path]).map((clone) => [clone, waiting]) : [];
     }),

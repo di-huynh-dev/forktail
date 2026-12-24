@@ -44,14 +44,21 @@ export function placeDiscussions(
   file: { path: string; originalPath: string | null },
   hunks: DiffHunk[],
 ) {
-  const shown = new Set(hunks.flatMap((hunk) => hunk.lines.flatMap(lineKeys)));
+  const shown = new Map(
+    hunks.flatMap((hunk) =>
+      hunk.lines.flatMap((line) => {
+        const [row] = lineKeys(line);
+        return [...new Set([row, `old:${line.oldLine}`])].map((key) => [key, row] as const);
+      }),
+    ),
+  );
   const lines = new Map<string, Discussion[]>();
   const elsewhere: Discussion[] = [];
   for (const discussion of discussions) {
     const position = positionOf(discussion);
     if (!position || positionPath(position) !== file.path) continue;
-    const key = position.head_sha === headSha ? keyOf(position) : null;
-    if (key && shown.has(key)) lines.set(key, [...(lines.get(key) ?? []), discussion]);
+    const row = shown.get((position.head_sha === headSha && keyOf(position)) || "");
+    if (row) lines.set(row, [...(lines.get(row) ?? []), discussion]);
     else elsewhere.push(discussion);
   }
   return { lines, elsewhere };

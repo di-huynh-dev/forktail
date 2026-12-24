@@ -30,7 +30,8 @@ export function NavigationRail({
   setCommitPanelOpen,
   commitPanelOpen,
   bare,
-  setGitlabDialog,
+  requestsLabel,
+  onRequests,
   pipelinesOpen,
   showPipelines,
   hasFailedPipelineAlert,
@@ -66,7 +67,8 @@ export function NavigationRail({
   setCommitPanelOpen: Dispatch<SetStateAction<boolean>>;
   commitPanelOpen: boolean;
   bare: boolean;
-  setGitlabDialog: Dispatch<SetStateAction<"fork" | "merge-requests" | null>>;
+  requestsLabel: string;
+  onRequests: () => void;
   pipelinesOpen: boolean;
   showPipelines: () => void;
   hasFailedPipelineAlert: boolean;
@@ -174,10 +176,10 @@ export function NavigationRail({
                 {...railProps("pull-requests")}
                 type="button"
                 className="icon-button"
-                aria-label={t("mergeRequests.title")}
-                title={t("mergeRequests.title")}
+                aria-label={requestsLabel}
+                title={requestsLabel}
                 disabled={bare}
-                onClick={() => setGitlabDialog("merge-requests")}
+                onClick={onRequests}
               >
                 <Icon name="git-pull-request" size={20} />
               </button>

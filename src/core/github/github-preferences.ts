@@ -23,6 +23,10 @@ export function updateGitHubPreferences(update: (value: GitHubPreferences) => Gi
   listeners.forEach((listener) => listener());
 }
 
+export function getGitHubPreferences() {
+  return current;
+}
+
 export function useGitHubPreferences() {
   return useSyncExternalStore(
     (listener) => {

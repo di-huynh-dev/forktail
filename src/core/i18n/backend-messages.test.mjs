@@ -51,7 +51,7 @@ test("every key the backend sends exists in every catalog", async () => {
     JSON.parse(readFileSync(new URL(`./locales/${language}.json`, import.meta.url), "utf8")),
   );
   const directory = new URL("../../../src-tauri/src/", import.meta.url);
-  for (const file of readdirSync(directory).filter((name) => name.endsWith(".rs"))) {
+  for (const file of readdirSync(directory, { recursive: true }).filter((name) => name.endsWith(".rs"))) {
     const source = readFileSync(new URL(file, directory), "utf8");
     for (const [, key] of source.matchAll(/app_error!\(\s*"([^"]+)"/g)) {
       for (const catalog of catalogs) assert.equal(typeof catalog[key], "string", `${file}: ${key}`);

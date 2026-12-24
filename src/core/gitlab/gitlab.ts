@@ -1,7 +1,8 @@
+import { hostError, type HostConnection, type HostError, type HostUser } from "@/core/hosting/hosting";
 import { trustedUrl } from "@/core/links/web-url";
 
-export type GitLabUser = { name: string; username: string };
-export type GitLabConnection = GitLabUser & { instance: string };
+export type GitLabUser = HostUser;
+export type GitLabConnection = HostConnection;
 export type GitLabRemote = {
   name: string;
   host: string;
@@ -232,17 +233,8 @@ export function gitLabTargetOf(
   const target: GitLabTarget | null = remote && instance && connection ? { path, remote: remote.name, instance } : null;
   return { remote, connection, target };
 }
-export type GitLabError = { code: string; retryAfter?: number | null; reason?: string | null };
-export function gitLabError(error: unknown): GitLabError {
-  return error && typeof error === "object" && "code" in error && typeof error.code === "string"
-    ? (error as GitLabError)
-    : { code: "internal" };
-}
-export function uncertainWrite(error: unknown) {
-  return ["network", "server", "invalid_response", "internal", "glab_failed", "glab_timeout"].includes(
-    gitLabError(error).code,
-  );
-}
+export type GitLabError = HostError;
+export const gitLabError = hostError;
 export const safeGitLabUrl = trustedUrl;
 // GitLab's own "Run pipeline" form, prefilled. It runs with the web source; variable values never go in the URL.
 export function newPipelinePageUrl(
