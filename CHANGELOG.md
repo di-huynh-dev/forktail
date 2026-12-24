@@ -24,6 +24,10 @@
 - When the pipeline or the checks of a request can't be read, Forktail says so.
 - When Forktail opens, the bird flies in and lands beside the name. Click or press a key to skip it.
 
+### Fixed
+
+- On Linux systems with an older `kill` command, such as Ubuntu 22.04, canceling a clone or an AI request could close Forktail.
+
 ## [1.0.0] - 2026-12-24
 
 ### Changed
