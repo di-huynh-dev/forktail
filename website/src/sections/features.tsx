@@ -5,11 +5,12 @@ import { Shot, type ShotName } from "../components/shot";
 import { useSite } from "../lib/site";
 import { SectionTitle } from "./section";
 
-const FEATURES: { key: "pull" | "graph" | "commit" | "review"; shot: ShotName; split?: boolean }[] = [
+const FEATURES: { key: "pull" | "graph" | "commit" | "review" | "ai"; shot: ShotName; split?: boolean }[] = [
   { key: "pull", shot: "pull", split: true },
   { key: "graph", shot: "graph", split: true },
   { key: "commit", shot: "staging" },
   { key: "review", shot: "review" },
+  { key: "ai", shot: "ai-review" },
 ];
 
 function Commit({ children }: { children: ReactNode }) {

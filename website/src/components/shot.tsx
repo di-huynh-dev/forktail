@@ -4,7 +4,7 @@ import { useSite } from "../lib/site";
 import { useTheme } from "../lib/theme";
 import { Dialog } from "./dialog";
 
-export type ShotName = "pull" | "graph" | "staging" | "review" | "gitlab" | "conflict";
+export type ShotName = "pull" | "graph" | "staging" | "review" | "ai-review" | "gitlab" | "conflict";
 type File = keyof typeof sizes;
 
 export function Shot({ name, alt }: { name: ShotName; alt: string }) {

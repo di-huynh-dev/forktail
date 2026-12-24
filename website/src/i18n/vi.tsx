@@ -20,7 +20,7 @@ export const vi: Copy = {
   toLight: "Chuyển sang chế độ sáng",
   toDark: "Chuyển sang chế độ tối",
   headline: "Biết ngay repo nào đang cần bạn.",
-  lead: "Forktail là ứng dụng Git trên máy tính, gom thay đổi chưa commit, nhánh chưa đồng bộ, pipeline thất bại và merge request của mọi repository vào một danh sách.",
+  lead: "Forktail là ứng dụng Git trên máy tính, gom thay đổi chưa commit, nhánh chưa đồng bộ, pipeline thất bại, pull request và merge request của mọi repository vào một danh sách.",
   tour: {
     watch: "Xem giới thiệu",
     video: "Video giới thiệu Forktail",
@@ -99,6 +99,11 @@ export const vi: Copy = {
       text: "Đọc diff, trả lời trên từng dòng, duyệt và merge trên GitHub hoặc GitLab mà không cần mở trình duyệt. Forktail luôn hỏi lại trước khi merge, và báo nếu có commit mới trong lúc bạn đang đọc.",
       alt: "Merge request GitLab mở trong Forktail, có thảo luận dưới một dòng thay đổi và nút duyệt, merge",
     },
+    ai: {
+      title: "Nhờ AI review theo quy tắc của nhóm bạn",
+      text: "Code debug còn sót, khoá và mật khẩu được kiểm tra ngay trên máy bạn. Khi bạn bật AI cho một dự án, Claude Code, OpenRouter hoặc Antigravity có thể review các thay đổi theo quy tắc bạn đưa ra. Bạn xem đúng nội dung trước khi gửi, và chỉ những nhận xét bạn chọn mới được đăng.",
+      alt: "AI review của một pull request GitHub, nhận xét chia mức bắt buộc, nên và gợi ý, hai nhận xét đang được chọn để gửi thành comment",
+    },
   },
   trouble: {
     title: "Khi có sự cố",
@@ -146,7 +151,7 @@ export const vi: Copy = {
       },
       {
         title: "AI, chỉ khi bạn cần",
-        text: "Chỉ chạy khi bạn bấm nút. AI có thể viết nháp commit message, giải thích commit và review code theo quy tắc của nhóm. Trước mỗi lần review, bạn xem đúng nội dung sẽ gửi.",
+        text: "Bấm nút để viết nháp commit message hoặc giải thích một commit. Không có gì tự chạy.",
       },
     ],
   },
