@@ -1810,7 +1810,7 @@ test("Antigravity can be selected and uses the model picker without a separate e
   const { aiProviders } = await server.ssrLoadModule("/src/core/preferences/git-preferences.ts");
   assert.deepEqual(
     aiProviders.map((provider) => provider.id),
-    ["codex", "openrouter", "antigravity"],
+    ["codex", "claude", "openrouter", "antigravity"],
   );
   const props = {
     open: false,
@@ -1841,6 +1841,44 @@ test("Antigravity can be selected and uses the model picker without a separate e
     assert.match(html, /<option value="antigravity" selected="">Antigravity<\/option>/);
     assert.match(html, /data-setting="git-aiModel"/);
     assert.doesNotMatch(html, /data-setting="git-ai(?:OpenrouterKey|Reasoning)"/);
+  } finally {
+    if (storage) Object.defineProperty(globalThis, "localStorage", storage);
+    else delete globalThis.localStorage;
+  }
+});
+
+test("Claude Code can be selected, keeps the effort row and asks for no key", async () => {
+  const { default: ThemeSettings } = await server.ssrLoadModule("/src/app/ThemeSettings.tsx");
+  const props = {
+    open: false,
+    onClose() {},
+    selected: "forktail",
+    onChange() {},
+    editorPreferences: {
+      syntaxHighlighting: true,
+      lineNumbers: true,
+      fontFamily: "JetBrains Mono",
+      fontSize: 12,
+      tabWidth: 4,
+      wordWrap: false,
+    },
+    onEditorPreferencesChange() {},
+  };
+  const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  try {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem(key) {
+          return key === "forktail.aiProvider" ? "claude" : null;
+        },
+      },
+    });
+    const html = renderToStaticMarkup(createElement(ThemeSettings, { ...props, initialSection: "git" }));
+    assert.match(html, /<option value="claude" selected="">Claude Code<\/option>/);
+    assert.match(html, /data-setting="git-aiModel"/);
+    assert.match(html, /data-setting="git-aiReasoning"/);
+    assert.doesNotMatch(html, /data-setting="git-aiOpenrouterKey"/);
   } finally {
     if (storage) Object.defineProperty(globalThis, "localStorage", storage);
     else delete globalThis.localStorage;

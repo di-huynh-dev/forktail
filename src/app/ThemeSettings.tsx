@@ -1009,7 +1009,7 @@ export default function ThemeSettings({
         )}
       </span>,
     ),
-    ...(gitOptions.aiProvider === "codex"
+    ...(gitOptions.aiProvider === "codex" || gitOptions.aiProvider === "claude"
       ? [
           aiRow(
             "aiReasoning",

@@ -51,6 +51,7 @@ pub struct GeneratedMessage {
 
 const DIFF_LIMIT: usize = 60_000;
 const TIMEOUT: Duration = Duration::from_secs(180);
+const CLAUDE_SYSTEM_PROMPT: &str = "You write texts for a Git client. Follow the instructions in the message and reply with only the text they ask for.";
 const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 // Appended after the editable instructions so the reply can always be parsed.
 const OUTPUT_RULES: &str = "Your whole reply is used verbatim as the commit message: the summary on the first line, then a blank line and the description. Do not add code fences, quotes, notes about what you checked or skipped, risks or next steps. Do not run commands or edit files; everything you need is below.";
@@ -154,6 +155,7 @@ pub(crate) fn provider_name(provider: &str) -> &'static str {
     match provider {
         "openrouter" => "OpenRouter",
         "antigravity" => "Antigravity",
+        "claude" => "Claude Code",
         _ => "Codex",
     }
 }
@@ -343,6 +345,10 @@ fn antigravity_command() -> Result<Command, String> {
     cli_command("agy").ok_or_else(|| app_error!("commitMessage.error.antigravityMissing"))
 }
 
+fn claude_command() -> Result<Command, String> {
+    cli_command("claude").ok_or_else(|| app_error!("commitMessage.error.claudeMissing"))
+}
+
 fn unsupported(provider: &str) -> String {
     app_error!("commitMessage.error.unsupportedProvider", provider = provider)
 }
@@ -354,6 +360,7 @@ pub(crate) fn run_provider(
 ) -> Result<String, String> {
     match choice.provider.as_str() {
         "" | "codex" => run_codex(prompt, choice, cancelled),
+        "claude" => run_claude(prompt, choice, cancelled),
         "openrouter" => run_openrouter(prompt, choice, cancelled),
         "antigravity" => run_antigravity(prompt, choice, cancelled),
         other => Err(unsupported(other)),
@@ -364,6 +371,7 @@ pub(crate) fn run_provider(
 pub fn list_models(provider: &str) -> Result<Vec<AiModel>, String> {
     match provider {
         "" | "codex" => list_codex_models(),
+        "claude" => list_claude_models(),
         "openrouter" => list_openrouter_models(),
         "antigravity" => list_antigravity_models(),
         other => Err(unsupported(other)),
@@ -565,6 +573,101 @@ fn wait_for_cli(
     }
 }
 
+fn run_claude(prompt: &str, choice: &AiChoice, cancelled: &AtomicBool) -> Result<String, String> {
+    run_claude_with(claude_command()?, prompt, choice, cancelled)
+}
+
+fn run_claude_with(
+    mut command: Command,
+    prompt: &str,
+    choice: &AiChoice,
+    cancelled: &AtomicBool,
+) -> Result<String, String> {
+    command.args([
+        "--print",
+        "--safe-mode",
+        "--tools",
+        "",
+        "--no-session-persistence",
+        "--output-format",
+        "json",
+        "--system-prompt",
+        CLAUDE_SYSTEM_PROMPT,
+    ]);
+    if !choice.model.is_empty() {
+        command.args(["--model", &choice.model]);
+    }
+    if !choice.reasoning.is_empty() {
+        command.args(["--effort", &choice.reasoning]);
+    }
+    let output = cli_output(
+        provider_name("claude"),
+        command,
+        Some(prompt.as_bytes()),
+        cancelled,
+        TIMEOUT,
+    )?;
+    let reply = output.stdout.as_deref().unwrap_or_default();
+    if reply.trim().is_empty() && !output.status.success() {
+        return Err(app_error!(
+            "commitMessage.error.claudeFailed",
+            detail = output.failure()
+        ));
+    }
+    parse_claude_reply(reply)
+}
+
+fn parse_claude_reply(output: &str) -> Result<String, String> {
+    let unrecognized = || app_error!("commitMessage.error.claudeReplyUnrecognized");
+    let reply: serde_json::Value = serde_json::from_str(output).map_err(|_| unrecognized())?;
+    let result = match &reply {
+        serde_json::Value::Array(events) => events
+            .iter()
+            .rfind(|event| event["type"].as_str() == Some("result"))
+            .ok_or_else(unrecognized)?,
+        result => result,
+    };
+    let text = result["result"].as_str();
+    let failed = result["is_error"].as_bool().ok_or_else(unrecognized)?;
+    if !failed {
+        return text.map(str::to_owned).ok_or_else(unrecognized);
+    }
+    if result["api_error"].as_str() == Some("no_credential")
+        || result["api_error_status"].as_u64() == Some(401)
+    {
+        return Err(app_error!("commitMessage.error.claudeSignedOut"));
+    }
+    let detail = text.or(result["subtype"].as_str()).unwrap_or_default();
+    Err(app_error!(
+        "commitMessage.error.claudeFailed",
+        detail = detail.chars().take(400).collect::<String>()
+    ))
+}
+
+fn list_claude_models() -> Result<Vec<AiModel>, String> {
+    claude_command()?;
+    Ok(claude_models())
+}
+
+fn claude_models() -> Vec<AiModel> {
+    [
+        ("haiku", "Haiku"),
+        ("sonnet", "Sonnet"),
+        ("opus", "Opus"),
+        ("fable", "Fable"),
+    ]
+    .map(|(slug, name)| AiModel {
+        slug: slug.to_owned(),
+        name: name.to_owned(),
+        description: String::new(),
+        default_reasoning: String::new(),
+        reasoning: ["low", "medium", "high", "xhigh", "max"]
+            .map(str::to_owned)
+            .into(),
+    })
+    .into()
+}
+
 fn run_antigravity(
     prompt: &str,
     choice: &AiChoice,
@@ -639,16 +742,58 @@ fn parse_antigravity_models(output: &str) -> Vec<AiModel> {
 }
 
 fn antigravity_output(
-    mut command: Command,
+    command: Command,
     input: Option<&[u8]>,
     cancelled: &AtomicBool,
     timeout: Duration,
 ) -> Result<String, String> {
-    const PROVIDER: &str = "Antigravity";
-    with_cli_workspace(PROVIDER, |workspace| {
+    let output = cli_output(
+        provider_name("antigravity"),
+        command,
+        input,
+        cancelled,
+        timeout,
+    )?;
+    if !output.status.success() {
+        return Err(app_error!(
+            "commitMessage.error.antigravityFailed",
+            detail = output.failure()
+        ));
+    }
+    output
+        .stdout
+        .ok_or_else(|| app_error!("commitMessage.error.antigravityReplyUnrecognized"))
+}
+
+struct CliOutput {
+    status: ExitStatus,
+    stdout: Option<String>,
+    stderr: String,
+}
+
+impl CliOutput {
+    fn failure(&self) -> String {
+        self.stderr
+            .lines()
+            .rev()
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+            .map(|line| line.chars().take(400).collect::<String>())
+            .unwrap_or_else(|| self.status.to_string())
+    }
+}
+
+fn cli_output(
+    provider: &str,
+    mut command: Command,
+    input: Option<&[u8]>,
+    cancelled: &AtomicBool,
+    timeout: Duration,
+) -> Result<CliOutput, String> {
+    with_cli_workspace(provider, |workspace| {
         let output = workspace.join("output");
         let log = workspace.join("stderr");
-        let start_error = |error| cli_start_error(PROVIDER, error);
+        let start_error = |error| cli_start_error(provider, error);
         command
             .current_dir(workspace)
             .stdout(File::create(&output).map_err(start_error)?)
@@ -665,23 +810,12 @@ fn antigravity_output(
         std::os::unix::process::CommandExt::process_group(&mut command, 0);
         let mut child = command.spawn().map_err(start_error)?;
         drop(command);
-        let status = wait_for_cli(&mut child, PROVIDER, cancelled, timeout)?;
-        if !status.success() {
-            let log = fs::read_to_string(log).unwrap_or_default();
-            let detail = log
-                .lines()
-                .rev()
-                .map(str::trim)
-                .find(|line| !line.is_empty())
-                .map(|line| line.chars().take(400).collect::<String>())
-                .unwrap_or_else(|| status.to_string());
-            return Err(app_error!(
-                "commitMessage.error.antigravityFailed",
-                detail = detail
-            ));
-        }
-        fs::read_to_string(output)
-            .map_err(|_| app_error!("commitMessage.error.antigravityReplyUnrecognized"))
+        let status = wait_for_cli(&mut child, provider, cancelled, timeout)?;
+        Ok(CliOutput {
+            status,
+            stdout: fs::read_to_string(output).ok(),
+            stderr: fs::read_to_string(log).unwrap_or_default(),
+        })
     })
 }
 
@@ -1028,6 +1162,109 @@ mod tests {
         .unwrap_err();
         assert_eq!(error, app_error!("commitMessage.error.cancelled"));
         assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn claude_offers_the_newest_models_with_their_effort_levels() {
+        let models = claude_models();
+        assert_eq!(
+            models.iter().map(|m| m.slug.as_str()).collect::<Vec<_>>(),
+            ["haiku", "sonnet", "opus", "fable"]
+        );
+        for model in &models {
+            assert!(valid_name(&model.slug));
+            assert_eq!(model.reasoning, ["low", "medium", "high", "xhigh", "max"]);
+        }
+        assert_eq!(provider_name("claude"), "Claude Code");
+    }
+
+    #[test]
+    fn claude_replies_are_read_and_failures_are_named() {
+        let read = |reply: serde_json::Value| parse_claude_reply(&reply.to_string());
+        let reply = serde_json::json!({"type": "result", "is_error": false, "result": "Add a feature\n\nExplain it."});
+        assert_eq!(read(reply.clone()).unwrap(), "Add a feature\n\nExplain it.");
+        assert_eq!(
+            read(serde_json::json!([{"type": "system"}, {"type": "assistant"}, reply])).unwrap(),
+            "Add a feature\n\nExplain it."
+        );
+        for signed_out in [
+            serde_json::json!({"type": "result", "is_error": true, "api_error": "no_credential", "result": "Not logged in"}),
+            serde_json::json!({"type": "result", "is_error": true, "api_error_status": 401, "result": "Invalid key"}),
+        ] {
+            assert_eq!(
+                read(signed_out).unwrap_err(),
+                app_error!("commitMessage.error.claudeSignedOut")
+            );
+        }
+        assert_eq!(
+            read(serde_json::json!({"type": "result", "is_error": true, "api_error_status": 429, "result": "You've hit your session limit"}))
+                .unwrap_err(),
+            app_error!("commitMessage.error.claudeFailed", detail = "You've hit your session limit")
+        );
+        assert_eq!(
+            read(serde_json::json!({"type": "result", "is_error": true, "subtype": "error_during_execution"}))
+                .unwrap_err(),
+            app_error!("commitMessage.error.claudeFailed", detail = "error_during_execution")
+        );
+        for unknown in ["", "not json", "{}", "[]"] {
+            assert_eq!(
+                parse_claude_reply(unknown).unwrap_err(),
+                app_error!("commitMessage.error.claudeReplyUnrecognized")
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn claude_gets_the_prompt_on_stdin_and_runs_without_tools_or_saved_conversations() {
+        let dir = std::env::temp_dir().join(format!("forktail-fake-claude-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("claude");
+        let fake = |body: &str| {
+            fs::write(&script, body).unwrap();
+            let mut command = Command::new("sh");
+            command.arg(&script);
+            command
+        };
+        let choice = AiChoice {
+            provider: "claude".into(),
+            model: "haiku".into(),
+            reasoning: "low".into(),
+        };
+        let running = AtomicBool::new(false);
+        let command = fake(
+            r#"printf '[%s]' "$@" > "$0.arguments"
+cat > "$0.input"
+echo '{"type":"result","is_error":false,"result":"Round the tax"}'
+"#,
+        );
+        let reply = run_claude_with(command, "the prompt", &choice, &running);
+        let arguments = fs::read_to_string(dir.join("claude.arguments")).unwrap();
+        let input = fs::read_to_string(dir.join("claude.input")).unwrap();
+        let outdated = fake("echo \"error: unknown option '--safe-mode'\" >&2\nexit 1\n");
+        let refused = run_claude_with(outdated, "the prompt", &choice, &running);
+        fs::remove_dir_all(&dir).unwrap();
+
+        assert_eq!(reply.unwrap(), "Round the tax");
+        assert_eq!(input, "the prompt");
+        assert!(!arguments.contains("the prompt"), "{arguments}");
+        for expected in [
+            "[--print]",
+            "[--safe-mode]",
+            "[--tools][]",
+            "[--no-session-persistence]",
+            "[--model][haiku]",
+            "[--effort][low]",
+        ] {
+            assert!(arguments.contains(expected), "{expected} in {arguments}");
+        }
+        assert_eq!(
+            refused.unwrap_err(),
+            app_error!(
+                "commitMessage.error.claudeFailed",
+                detail = "error: unknown option '--safe-mode'"
+            )
+        );
     }
 
     #[test]
