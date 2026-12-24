@@ -1,6 +1,6 @@
 [package]
 name = "forktail"
-version = "1.0.0"
+version = "1.1.0"
 license = "GPL-3.0-only"
 description = "A local-first desktop Git client for managing multiple repositories, reviewing changes and following GitHub Actions and GitLab CI."
 authors = ["Forktail Contributors"]
