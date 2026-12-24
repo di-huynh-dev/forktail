@@ -33,9 +33,9 @@
 
 ## Product tour
 
-![Workspace, environment comparisons, commit history, line staging, a failed CI job and a workflow preview](docs/media/forktail-tour.gif)
+[![Slideshow of nine features: Workspace, bulk pull, environments, commit graph, line staging, conflict resolution, GitLab review, CI pipelines and workflows](docs/media/forktail-tour.gif)](https://di-huynh-dev.github.io/forktail/#tour)
 
-[Open the 24-second MP4](docs/media/forktail-tour.mp4) · [Explore the sample data](tests/showcase-preview.tsx)
+[Watch the 39-second tour](https://di-huynh-dev.github.io/forktail/#tour) · [Open the MP4](website/assets/forktail-tour.mp4) · [Explore the sample data](tests/showcase-preview.tsx)
 
 ### Update a group of repositories
 

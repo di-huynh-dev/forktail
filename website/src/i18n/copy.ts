@@ -22,8 +22,7 @@ export type Copy = {
   toDark: string;
   headline: string;
   lead: string;
-  tour: string;
-  tourTitle: string;
+  tour: { watch: string; video: string; title: string; text: string };
   freeOpen: string;
   get: { any: string; phone: string; macos: string; windows: string; linux: string };
   meta: { any: string; macos: string; windows: string; linux: string };

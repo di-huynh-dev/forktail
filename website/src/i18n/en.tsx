@@ -21,8 +21,12 @@ export const en: Copy = {
   toDark: "Switch to dark mode",
   headline: "See which repos need you today.",
   lead: "Forktail is a desktop Git client that puts local changes, unsynced branches, failed pipelines and merge requests from all your repositories in one list.",
-  tour: "Watch the tour",
-  tourTitle: "Forktail tour",
+  tour: {
+    watch: "Watch the tour",
+    video: "Forktail tour",
+    title: "Nine features in 39 seconds",
+    text: "Follow one release across a group of sample repositories. There’s only music, so you can watch it on mute.",
+  },
   freeOpen: "Free and open source.",
   get: {
     any: "Download Forktail",
