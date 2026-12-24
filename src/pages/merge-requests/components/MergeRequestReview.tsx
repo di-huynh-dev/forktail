@@ -6,15 +6,24 @@ import type { ProjectProfile } from "@/core/environments/project-profiles";
 import { useI18n } from "@/core/i18n/i18n";
 import type { EditorPreferences } from "@/core/preferences/editor-preferences";
 import { formatRelativeTime } from "@/core/utils/relative-time";
+import { useAiReview } from "../hooks/use-ai-review";
 import { useMergeRequestActions } from "../hooks/use-merge-request-actions";
 import { useMergeRequestDetail } from "../hooks/use-merge-request-detail";
-import type { InboxProject, LineFocus, MergeRequest } from "../types/merge-requests.types";
+import { useSendFindings } from "../hooks/use-send-findings";
+import type { InboxProject, LineFocus, MergeRequest, SelectedRequest } from "../types/merge-requests.types";
+import type { RuleGroup } from "../types/review.types";
+import { checkIds } from "../utils/findings";
 import { approvalOf, mergeBlock } from "../utils/merge";
 import { viewedKey } from "../utils/viewed";
+import AiReview from "./AiReview";
 import ClosePage from "./ClosePage";
 import MergeRequestChanges from "./MergeRequestChanges";
 import MergeRequestMergeDialog from "./MergeRequestMergeDialog";
 import MergeRequestOverview from "./MergeRequestOverview";
+import ReviewAi from "./ReviewAi";
+import ReviewPreview from "./ReviewPreview";
+import ReviewRules from "./ReviewRules";
+import SendFindings from "./SendFindings";
 import "./MergeRequestReview.css";
 
 export default function MergeRequestReview({
@@ -22,10 +31,12 @@ export default function MergeRequestReview({
   titleId,
   project,
   iid,
-  reviewedSha,
-  url,
+  selected,
+  groups,
   profile,
   preferences,
+  onShow,
+  onSettings,
   onBack,
   onOpenUrl,
   onMerged,
@@ -35,10 +46,12 @@ export default function MergeRequestReview({
   titleId: string;
   project: InboxProject;
   iid: number;
-  reviewedSha?: string;
-  url?: string;
+  selected: SelectedRequest;
+  groups: RuleGroup[];
   profile: ProjectProfile | null;
   preferences: EditorPreferences;
+  onShow: (selected: SelectedRequest) => void;
+  onSettings: () => void;
   onBack: () => void;
   onOpenUrl: (url: string | null) => void;
   onMerged: (request: MergeRequest, sourceKept: boolean) => void;
@@ -46,9 +59,29 @@ export default function MergeRequestReview({
 }) {
   const { t, locale } = useI18n();
   const { target, username, name } = project;
+  const { sha: reviewedSha, url } = selected;
   const { detail, error, refresh } = useMergeRequestDetail(target, iid, active);
-  const { comment, approve, merge, ...actions } = useMergeRequestActions(target, iid, refresh);
-  const [view, setView] = useState<"overview" | "changes">("overview");
+  const { comment, post, approve, merge, ...actions } = useMergeRequestActions(target, iid, refresh);
+  const [view, setView] = useState<"overview" | "changes" | "review">("overview");
+  const [reviewing, setReviewing] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const reviewBody = useRef<HTMLDivElement>(null);
+  const left = useRef<{ top: number; from: HTMLElement | null }>({ top: 0, from: null });
+  useEffect(() => {
+    if (view !== "review" || !reviewBody.current) return;
+    reviewBody.current.scrollTop = left.current.top;
+    left.current.from?.focus({ preventScroll: true });
+  }, [view]);
+  const show = (next: typeof view, from: HTMLElement | null = null) => {
+    if (view === "review") left.current = { top: reviewBody.current?.scrollTop ?? 0, from };
+    if (next === "review") setReviewing(true);
+    setView(next);
+  };
+  useEffect(() => {
+    if (selected.view !== "review") return;
+    setReviewing(true);
+    setView("review");
+  }, [selected]);
   const [focus, setFocus] = useState<LineFocus | null>(null);
   const [version, setVersion] = useState<MergeRequest | null>(null);
   const [seen, setSeen] = useState(reviewedSha ?? null);
@@ -63,6 +96,20 @@ export default function MergeRequestReview({
   const changed = !!seen && !!request?.sha && request.sha !== seen;
   const outdated = changed || (!!request && !!version && request.sha !== version.sha);
   const reviewed = version ?? request;
+  const refs = reviewed?.diff_refs ?? null;
+  const ai = useAiReview({
+    project,
+    iid,
+    reviewed,
+    discussions: detail?.discussions,
+    groups,
+    opened: reviewing,
+    visible: active && view === "review",
+    onShow: () => onShow({ path: project.path, iid, view: "review" }),
+  });
+  const sending = useSendFindings({ target, iid, refs, post, onMark: ai.mark, refresh });
+  const lock = request && request.state !== "opened" ? "closed" : outdated ? "outdated" : null;
+  const openRows = ai.rows.filter(({ state }) => state === "open" || state === "unsure").length;
   const block = request && mergeBlock(request, outdated);
   const approval = detail && approvalOf(detail, username, target.provider);
   const canUnapprove = !!approval?.approved && !approval.reason;
@@ -108,10 +155,11 @@ export default function MergeRequestReview({
         </div>
         {request && (
           <div className="dialog-segments" role="group" aria-label={t("mergeRequests.view")}>
-            {(["overview", "changes"] as const).map((item) => (
-              <button key={item} type="button" aria-pressed={item === view} onClick={() => setView(item)}>
+            {(["overview", "changes", "review"] as const).map((item) => (
+              <button key={item} type="button" aria-pressed={item === view} onClick={() => show(item)}>
                 {t(`mergeRequests.view.${item}`)}
                 {item === "changes" && request.changes_count && ` ${request.changes_count}`}
+                {item === "review" && ai.report && ` ${openRows}`}
               </button>
             ))}
           </div>
@@ -142,7 +190,7 @@ export default function MergeRequestReview({
           </button>
         </div>
       )}
-      <div className="merge-request-body" data-view={view}>
+      <div className="merge-request-body" data-view={view} hidden={view === "review"}>
         {!detail && !error && <Skeleton rows={8} label={t("common.loading")} />}
         {detail && view === "overview" && (
           <MergeRequestOverview
@@ -152,19 +200,19 @@ export default function MergeRequestReview({
             onComment={(body) => comment(body, null)}
             onShowFile={(next) => {
               setFocus(next);
-              setView("changes");
+              show("changes");
             }}
           />
         )}
         {detail &&
           view === "changes" &&
-          (reviewed?.diff_refs ? (
+          (refs ? (
             <MergeRequestChanges
               active={active}
               viewedKey={viewedKey(target, project.project, iid)}
               target={target}
               iid={iid}
-              refs={reviewed.diff_refs}
+              refs={refs}
               discussions={detail.discussions}
               preferences={preferences}
               focus={focus}
@@ -176,6 +224,49 @@ export default function MergeRequestReview({
             <p className="merge-request-empty">{t("mergeRequests.noFiles")}</p>
           ))}
       </div>
+      {reviewing && (
+        <div ref={reviewBody} className="merge-request-body" hidden={view !== "review"}>
+          {refs ? (
+            <AiReview
+              report={ai.report}
+              error={ai.error}
+              rows={ai.rows}
+              gone={ai.gone}
+              checksOn={ai.review.checksOff.length < checkIds.length}
+              reviewedAgain={ai.run?.head === ai.head}
+              lock={lock}
+              rules={<ReviewRules review={ai.review} sets={ai.sets} onChange={ai.change} onSettings={onSettings} />}
+              ai={
+                <ReviewAi
+                  on={ai.review.ai}
+                  ai={ai.ai}
+                  ready={!!ai.request}
+                  run={ai.run}
+                  head={ai.head}
+                  setup={ai.setup}
+                  onTurnOn={() => ai.change({ ai: true })}
+                  onSettings={onSettings}
+                  onReview={() => setPreviewing(true)}
+                  onAgain={ai.again}
+                  onStop={ai.stop}
+                />
+              }
+              onRetry={ai.retry}
+              onMark={ai.mark}
+              onSilence={ai.silence}
+              onForget={ai.forget}
+              onSend={sending.open}
+              onShowCode={(path, line, from) => {
+                from.focus({ preventScroll: true });
+                setFocus({ path, key: `new:${line}` });
+                show("changes", from);
+              }}
+            />
+          ) : (
+            <p className="merge-request-empty">{t("mergeRequests.noFiles")}</p>
+          )}
+        </div>
+      )}
       <footer>
         <p className="merge-request-block" id={`${titleId}-block`} role="status">
           {block && t(block)}
@@ -208,6 +299,27 @@ export default function MergeRequestReview({
           </button>
         )}
       </footer>
+      {previewing && ai.request && (
+        <ReviewPreview
+          request={ai.request}
+          onSend={(prepared) => {
+            setPreviewing(false);
+            void ai.start(prepared);
+          }}
+          onClose={() => setPreviewing(false)}
+        />
+      )}
+      {sending.opened && (
+        <SendFindings
+          iid={iid}
+          items={sending.items}
+          error={sending.error}
+          lock={lock}
+          onLoad={sending.onLoad}
+          onSend={sending.onSend}
+          onClose={sending.onClose}
+        />
+      )}
       {merging && detail && (
         <MergeRequestMergeDialog
           provider={target.provider}

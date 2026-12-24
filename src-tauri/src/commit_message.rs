@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
     fs::{self, DirBuilder, File},
-    io::Write,
+    io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::{
@@ -22,7 +22,7 @@ pub struct CommitMessages {
 
 /// The AI provider, model and reasoning effort chosen in Forktail's settings.
 /// Empty model and reasoning keep the provider's own configuration.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiChoice {
     #[serde(default)]
@@ -361,10 +361,41 @@ pub(crate) fn run_provider(
     match choice.provider.as_str() {
         "" | "codex" => run_codex(prompt, choice, cancelled),
         "claude" => run_claude(prompt, choice, cancelled),
-        "openrouter" => run_openrouter(prompt, choice, cancelled),
-        "antigravity" => run_antigravity(prompt, choice, cancelled),
+        "openrouter" => run_openrouter(prompt, choice, cancelled, TIMEOUT),
+        "antigravity" => run_antigravity(prompt, choice, cancelled, TIMEOUT),
         other => Err(unsupported(other)),
     }
+}
+
+pub(crate) struct Ask<'a> {
+    pub system: &'a str,
+    pub prompt: &'a str,
+    pub timeout: Duration,
+}
+
+pub(crate) fn refuse_codex(choice: &AiChoice) -> Result<(), String> {
+    if matches!(choice.provider.as_str(), "" | "codex") {
+        return Err(app_error!("review.error.codex"));
+    }
+    Ok(())
+}
+
+pub(crate) fn ask_provider(
+    ask: &Ask,
+    choice: &AiChoice,
+    cancelled: &AtomicBool,
+    on_text: &mut dyn FnMut(&str),
+) -> Result<String, String> {
+    refuse_codex(choice)?;
+    let whole = || format!("{}\n\n{}", ask.system, ask.prompt);
+    let reply = match choice.provider.as_str() {
+        "claude" => return ask_claude(claude_command()?, ask, choice, cancelled, on_text),
+        "openrouter" => run_openrouter(&whole(), choice, cancelled, ask.timeout),
+        "antigravity" => run_antigravity(&whole(), choice, cancelled, ask.timeout),
+        other => return Err(unsupported(other)),
+    }?;
+    on_text(&reply);
+    Ok(reply)
 }
 
 /// The models a provider offers in its own picker, for the settings menu.
@@ -516,7 +547,7 @@ fn run_codex_in(
         .stdin
         .take()
         .map(|mut stdin| stdin.write_all(prompt.as_bytes()));
-    let status = wait_for_cli(&mut child, "Codex", cancelled, TIMEOUT)?;
+    let status = wait_for_cli(&mut child, "Codex", cancelled, TIMEOUT, &mut || {})?;
     if !status.success() {
         let log = fs::read_to_string(workspace.join("codex.log")).unwrap_or_default();
         let detail = log
@@ -545,9 +576,11 @@ fn wait_for_cli(
     provider: &str,
     cancelled: &AtomicBool,
     timeout: Duration,
+    tick: &mut dyn FnMut(),
 ) -> Result<ExitStatus, String> {
     let started = Instant::now();
     loop {
+        tick();
         match child.try_wait() {
             Ok(Some(status)) => return Ok(status),
             Ok(None) => {}
@@ -577,22 +610,13 @@ fn run_claude(prompt: &str, choice: &AiChoice, cancelled: &AtomicBool) -> Result
     run_claude_with(claude_command()?, prompt, choice, cancelled)
 }
 
-fn run_claude_with(
-    mut command: Command,
-    prompt: &str,
-    choice: &AiChoice,
-    cancelled: &AtomicBool,
-) -> Result<String, String> {
+fn claude_arguments(command: &mut Command, choice: &AiChoice) {
     command.args([
         "--print",
         "--safe-mode",
         "--tools",
         "",
         "--no-session-persistence",
-        "--output-format",
-        "json",
-        "--system-prompt",
-        CLAUDE_SYSTEM_PROMPT,
     ]);
     if !choice.model.is_empty() {
         command.args(["--model", &choice.model]);
@@ -600,6 +624,21 @@ fn run_claude_with(
     if !choice.reasoning.is_empty() {
         command.args(["--effort", &choice.reasoning]);
     }
+}
+
+fn run_claude_with(
+    mut command: Command,
+    prompt: &str,
+    choice: &AiChoice,
+    cancelled: &AtomicBool,
+) -> Result<String, String> {
+    claude_arguments(&mut command, choice);
+    command.args([
+        "--output-format",
+        "json",
+        "--system-prompt",
+        CLAUDE_SYSTEM_PROMPT,
+    ]);
     let output = cli_output(
         provider_name("claude"),
         command,
@@ -608,6 +647,52 @@ fn run_claude_with(
         TIMEOUT,
     )?;
     let reply = output.stdout.as_deref().unwrap_or_default();
+    claude_reply(&output, reply)
+}
+
+pub(crate) fn ask_claude(
+    mut command: Command,
+    ask: &Ask,
+    choice: &AiChoice,
+    cancelled: &AtomicBool,
+    on_text: &mut dyn FnMut(&str),
+) -> Result<String, String> {
+    let provider = provider_name("claude");
+    claude_arguments(&mut command, choice);
+    command.args([
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--include-partial-messages",
+    ]);
+    let mut streamed = false;
+    let mut result = String::new();
+    let output = with_cli_workspace(provider, |workspace| {
+        let system = workspace.join("system");
+        fs::write(&system, ask.system).map_err(|error| cli_start_error(provider, error))?;
+        command.arg("--system-prompt-file").arg(system);
+        let mut on_line = |line: &str| {
+            let Ok(event) = serde_json::from_str::<serde_json::Value>(line) else {
+                return;
+            };
+            if event["type"].as_str() == Some("result") {
+                result = line.to_owned();
+            } else if let Some(text) = event["event"]["delta"]["text"].as_str() {
+                streamed = true;
+                on_text(text);
+            }
+        };
+        let prompt = Some(ask.prompt.as_bytes());
+        cli_output_in(workspace, provider, command, prompt, cancelled, ask.timeout, &mut on_line)
+    })?;
+    let reply = claude_reply(&output, &result)?;
+    if !streamed {
+        on_text(&reply);
+    }
+    Ok(reply)
+}
+
+fn claude_reply(output: &CliOutput, reply: &str) -> Result<String, String> {
     if reply.trim().is_empty() && !output.status.success() {
         return Err(app_error!(
             "commitMessage.error.claudeFailed",
@@ -672,6 +757,7 @@ fn run_antigravity(
     prompt: &str,
     choice: &AiChoice,
     cancelled: &AtomicBool,
+    timeout: Duration,
 ) -> Result<String, String> {
     let mut command = antigravity_command()?;
     command.args([
@@ -695,7 +781,7 @@ fn run_antigravity(
         "{}\n",
         serde_json::json!({"event": "user", "message": {"role": "user", "content": prompt}})
     );
-    let output = antigravity_output(command, Some(input.as_bytes()), cancelled, TIMEOUT)?;
+    let output = antigravity_output(command, Some(input.as_bytes()), cancelled, timeout)?;
     parse_antigravity_reply(&output)
         .ok_or_else(|| app_error!("commitMessage.error.antigravityReplyUnrecognized"))
 }
@@ -785,37 +871,61 @@ impl CliOutput {
 
 fn cli_output(
     provider: &str,
-    mut command: Command,
+    command: Command,
     input: Option<&[u8]>,
     cancelled: &AtomicBool,
     timeout: Duration,
 ) -> Result<CliOutput, String> {
     with_cli_workspace(provider, |workspace| {
-        let output = workspace.join("output");
-        let log = workspace.join("stderr");
-        let start_error = |error| cli_start_error(provider, error);
-        command
-            .current_dir(workspace)
-            .stdout(File::create(&output).map_err(start_error)?)
-            .stderr(File::create(&log).map_err(start_error)?);
-        if let Some(input) = input {
-            // File-backed stdin keeps timeout and cancellation responsive during CLI startup.
-            let path = workspace.join("input");
-            fs::write(&path, input).map_err(start_error)?;
-            command.stdin(File::open(path).map_err(start_error)?);
-        } else {
-            command.stdin(Stdio::null());
+        cli_output_in(workspace, provider, command, input, cancelled, timeout, &mut |_| {})
+    })
+}
+
+fn cli_output_in(
+    workspace: &Path,
+    provider: &str,
+    mut command: Command,
+    input: Option<&[u8]>,
+    cancelled: &AtomicBool,
+    timeout: Duration,
+    on_line: &mut dyn FnMut(&str),
+) -> Result<CliOutput, String> {
+    let output = workspace.join("output");
+    let log = workspace.join("stderr");
+    let start_error = |error| cli_start_error(provider, error);
+    command
+        .current_dir(workspace)
+        .stdout(File::create(&output).map_err(start_error)?)
+        .stderr(File::create(&log).map_err(start_error)?);
+    if let Some(input) = input {
+        // File-backed stdin keeps timeout and cancellation responsive during CLI startup.
+        let path = workspace.join("input");
+        fs::write(&path, input).map_err(start_error)?;
+        command.stdin(File::open(path).map_err(start_error)?);
+    } else {
+        command.stdin(Stdio::null());
+    }
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut lines = BufReader::new(File::open(&output).map_err(start_error)?);
+    let mut line = Vec::new();
+    let mut read_lines = || {
+        while lines.read_until(b'\n', &mut line).is_ok_and(|read| read > 0) && line.ends_with(b"\n") {
+            on_line(String::from_utf8_lossy(&line).trim_end());
+            line.clear();
         }
-        #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(&mut command, 0);
-        let mut child = command.spawn().map_err(start_error)?;
-        drop(command);
-        let status = wait_for_cli(&mut child, provider, cancelled, timeout)?;
-        Ok(CliOutput {
-            status,
-            stdout: fs::read_to_string(output).ok(),
-            stderr: fs::read_to_string(log).unwrap_or_default(),
-        })
+    };
+    let mut child = command.spawn().map_err(start_error)?;
+    drop(command);
+    let status = wait_for_cli(&mut child, provider, cancelled, timeout, &mut read_lines)?;
+    read_lines();
+    if !line.is_empty() {
+        on_line(String::from_utf8_lossy(&line).trim_end());
+    }
+    Ok(CliOutput {
+        status,
+        stdout: fs::read_to_string(output).ok(),
+        stderr: fs::read_to_string(log).unwrap_or_default(),
     })
 }
 
@@ -826,9 +936,9 @@ const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_MODELS_URL: &str = "https://openrouter.ai/api/v1/models";
 const OPENROUTER_DEFAULT_MODEL: &str = "openrouter/auto";
 
-fn openrouter_agent() -> ureq::Agent {
+fn openrouter_agent(timeout: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
-        .timeout_global(Some(TIMEOUT))
+        .timeout_global(Some(timeout))
         .max_redirects(0)
         .http_status_as_error(false)
         .tls_config(
@@ -882,6 +992,7 @@ fn run_openrouter(
     prompt: &str,
     choice: &AiChoice,
     cancelled: &AtomicBool,
+    timeout: Duration,
 ) -> Result<String, String> {
     let key = crate::ai_secrets::openrouter_key()?.ok_or_else(|| openrouter_missing())?;
     if cancelled.load(Ordering::SeqCst) {
@@ -900,7 +1011,7 @@ fn run_openrouter(
     let payload =
         serde_json::to_vec(&body).map_err(|_| app_error!("commitMessage.error.openrouterInvalidRequest"))?;
     let text = with_cancellation(cancelled, move || {
-        let response = openrouter_agent()
+        let response = openrouter_agent(timeout)
             .post(OPENROUTER_URL)
             .header("Authorization", &format!("Bearer {key}"))
             .header("Content-Type", "application/json")
@@ -927,7 +1038,7 @@ fn run_openrouter(
 
 fn list_openrouter_models() -> Result<Vec<AiModel>, String> {
     let key = crate::ai_secrets::openrouter_key()?.ok_or_else(|| openrouter_missing())?;
-    let response = openrouter_agent()
+    let response = openrouter_agent(TIMEOUT)
         .get(OPENROUTER_MODELS_URL)
         .header("Authorization", &format!("Bearer {key}"))
         .call()
@@ -1264,6 +1375,111 @@ echo '{"type":"result","is_error":false,"result":"Round the tax"}'
                 "commitMessage.error.claudeFailed",
                 detail = "error: unknown option '--safe-mode'"
             )
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn claude_streams_its_reply_while_it_runs_and_reads_the_system_prompt_from_a_file() {
+        let dir = std::env::temp_dir().join(format!("forktail-stream-claude-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("claude");
+        let fake = |body: &str| {
+            fs::write(&script, body).unwrap();
+            let mut command = Command::new("sh");
+            command.arg(&script);
+            command
+        };
+        let choice = AiChoice {
+            provider: "claude".into(),
+            model: "sonnet".into(),
+            reasoning: "low".into(),
+        };
+        let ask = |timeout| Ask {
+            system: "the rules",
+            prompt: "the code",
+            timeout,
+        };
+        let minute = Duration::from_secs(60);
+        let running = AtomicBool::new(false);
+        let delta = |text: &str| {
+            serde_json::json!({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text}}})
+        };
+        let streaming = format!(
+            r#"printf '[%s]' "$@" > "$0.arguments"
+cat > "$0.input"
+while [ "$1" != "--system-prompt-file" ]; do shift; done
+cat "$2" > "$0.system"
+echo '{{"type":"system","subtype":"init"}}'
+echo '{}'
+while [ ! -e "$0.seen" ]; do sleep 0.05; done
+echo '{}'
+echo '{}'
+"#,
+            delta("first "),
+            delta("second"),
+            r#"{"type":"result","is_error":false,"result":"first second"}"#
+        );
+        let mut pieces = Vec::new();
+        let reply = ask_claude(fake(&streaming), &ask(minute), &choice, &running, &mut |text| {
+            pieces.push(text.to_owned());
+            fs::write(dir.join("claude.seen"), "").unwrap();
+        });
+        let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
+        let (arguments, input, system) = (read("claude.arguments"), read("claude.input"), read("claude.system"));
+        let mut silent = Vec::new();
+        let whole = ask_claude(
+            fake("echo '{\"type\":\"result\",\"is_error\":false,\"result\":\"all at once\"}'\n"),
+            &ask(minute),
+            &choice,
+            &running,
+            &mut |text| silent.push(text.to_owned()),
+        );
+        let signed_out = ask_claude(
+            fake("echo '{\"type\":\"result\",\"is_error\":true,\"api_error\":\"no_credential\"}'\nexit 1\n"),
+            &ask(minute),
+            &choice,
+            &running,
+            &mut |_| {},
+        );
+        let slow = ask_claude(fake("sleep 30\n"), &ask(Duration::from_millis(200)), &choice, &running, &mut |_| {});
+        let stopped = ask_claude(fake("sleep 30\n"), &ask(minute), &choice, &AtomicBool::new(true), &mut |_| {});
+        fs::remove_dir_all(&dir).unwrap();
+
+        assert_eq!(reply.unwrap(), "first second");
+        assert_eq!(pieces, ["first ", "second"]);
+        assert_eq!((input.as_str(), system.as_str()), ("the code", "the rules"));
+        assert!(!arguments.contains("the code") && !arguments.contains("the rules"), "{arguments}");
+        for expected in ["[--safe-mode]", "[--tools][]", "[--output-format][stream-json]", "[--effort][low]"] {
+            assert!(arguments.contains(expected), "{expected} in {arguments}");
+        }
+        assert_eq!(whole.unwrap(), "all at once");
+        assert_eq!(silent, ["all at once"]);
+        assert_eq!(signed_out.unwrap_err(), app_error!("commitMessage.error.claudeSignedOut"));
+        assert_eq!(slow.unwrap_err(), app_error!("commitMessage.error.timeout", provider = "Claude Code"));
+        assert_eq!(stopped.unwrap_err(), app_error!("commitMessage.error.cancelled"));
+    }
+
+    #[test]
+    fn a_review_is_never_sent_to_codex_or_an_unknown_provider() {
+        let ask = Ask {
+            system: "",
+            prompt: "",
+            timeout: TIMEOUT,
+        };
+        let refused = |provider: &str| {
+            let choice = AiChoice {
+                provider: provider.into(),
+                ..AiChoice::default()
+            };
+            ask_provider(&ask, &choice, &AtomicBool::new(false), &mut |_| {}).unwrap_err()
+        };
+        for codex in ["", "codex"] {
+            assert_eq!(refused(codex), app_error!("review.error.codex"));
+        }
+        assert_eq!(
+            refused("other"),
+            app_error!("commitMessage.error.unsupportedProvider", provider = "other")
         );
     }
 

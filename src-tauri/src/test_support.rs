@@ -78,7 +78,9 @@ impl Fixture {
             .into()
     }
     pub fn write(&self, path: &str, contents: &str) {
-        fs::write(self.0.join(path), contents).unwrap();
+        let path = self.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, contents).unwrap();
     }
     pub fn commit(&self, summary: &str) -> String {
         self.run(&["add", "--all"]);

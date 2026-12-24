@@ -11,9 +11,18 @@ import type {
   NewPosition,
   PushedBranch,
 } from "../types/merge-requests.types";
+import type { MachineReport } from "../types/review.types";
 
 type OnServer = { target: HostTarget };
 type MergeRequestRef = OnServer & { iid: number };
+type LocalRequest = {
+  path: string;
+  remote: string;
+  provider: HostProvider;
+  iid: number;
+  base: string;
+  head: string;
+};
 
 const commands = {
   gitlab: {
@@ -69,14 +78,9 @@ const mergeRequestsApi = {
   pushedBranch: onServer<OnServer & { sourceBranch: string }, PushedBranch>("pushedBranch"),
   prepare: onServer<OnServer & { sourceBranch: string; targetBranch: string }, Preview>("prepare"),
   create: onServer<OnServer & { request: NewRequest }, CreateOutcome>("create"),
-  files: (args: {
-    path: string;
-    remote: string;
-    provider: HostProvider;
-    iid: number;
-    base: string;
-    head: string;
-  }): Promise<ChangedFile[]> => invoke("repository_merge_request_files", args),
+  files: (args: LocalRequest): Promise<ChangedFile[]> => invoke("repository_merge_request_files", args),
+  checks: (args: LocalRequest & { targetBranch: string }): Promise<MachineReport> =>
+    invoke("repository_merge_request_checks", args),
   diff: (args: {
     path: string;
     base: string;

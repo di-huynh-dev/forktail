@@ -2296,9 +2296,9 @@ test("settings show one section at a time with a selected navigation tab", async
     ],
   };
   const all = Object.values(rows).flat();
-  for (const section of [...Object.keys(rows), "accounts", "credentials", "gitlab"]) {
+  for (const section of [...Object.keys(rows), "accounts", "credentials", "gitlab", "review"]) {
     const html = renderToStaticMarkup(createElement(ThemeSettings, { ...props, initialSection: section }));
-    assert.equal((html.match(/role="tab"/g) ?? []).length, 9);
+    assert.equal((html.match(/role="tab"/g) ?? []).length, 10);
     assert.deepEqual(
       [...html.matchAll(/class="settings-nav-group"[^>]*>([^<]+)</g)].map((match) => match[1]),
       ["Whole app", "Repository", "Git"],

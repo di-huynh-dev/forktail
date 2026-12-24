@@ -3,6 +3,9 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { GitAccount, RepositoryGitAccount } from "@/pages/settings/utils/git-accounts";
 import GitAccountSettings from "@/pages/settings/components/GitAccountSettings";
 import PipelineSettings from "@/pages/pipelines/components/PipelineSettings";
+import ReviewSettingsSection from "@/pages/merge-requests/components/ReviewSettingsSection";
+import type { InboxProject } from "@/pages/merge-requests/types/merge-requests.types";
+import type { RuleGroup } from "@/pages/merge-requests/types/review.types";
 import GitCredentialSettings from "@/pages/settings/components/GitCredentialSettings";
 import AboutSettings from "@/pages/settings/components/AboutSettings";
 import { languages, useI18n } from "@/core/i18n/i18n";
@@ -96,6 +99,8 @@ export default function ThemeSettings({
   onGitAccountsChange = () => {},
   currentGitAccount = null,
   repositoryPaths = [],
+  reviewGroups = [],
+  reviewProjects = null,
   initialSection = "general",
   zoom = defaultZoom,
   onZoomChange = () => {},
@@ -112,6 +117,8 @@ export default function ThemeSettings({
   onGitAccountsChange?: (accounts: GitAccount[]) => void;
   currentGitAccount?: RepositoryGitAccount | null;
   repositoryPaths?: string[];
+  reviewGroups?: RuleGroup[];
+  reviewProjects?: InboxProject[] | null;
   initialSection?: SettingsSection;
   zoom?: number;
   onZoomChange?: (value: number) => void;
@@ -363,6 +370,25 @@ export default function ThemeSettings({
           }}
         >
           {t("settings.pipelines.manage")}
+        </button>
+      ),
+    },
+    {
+      id: "review",
+      section: "review",
+      title: "settings.review.label",
+      description: "settings.review.description",
+      keywords: "settings.review.keywords",
+      control: (
+        <button
+          type="button"
+          className="settings-button"
+          onClick={() => {
+            setQuery("");
+            setSection("review");
+          }}
+        >
+          {t("settings.review.manage")}
         </button>
       ),
     },
@@ -1342,6 +1368,10 @@ export default function ThemeSettings({
           ) : section === "gitlab" ? (
             open ? (
               <PipelineSettings />
+            ) : null
+          ) : section === "review" ? (
+            open ? (
+              <ReviewSettingsSection groups={reviewGroups} projects={reviewProjects} />
             ) : null
           ) : section === "credentials" ? (
             open ? (

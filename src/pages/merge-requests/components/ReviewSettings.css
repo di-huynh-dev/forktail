@@ -1,0 +1,123 @@
+.review-settings {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 20px;
+}
+.review-settings h3,
+.review-settings h4 {
+  margin: 0;
+}
+.review-settings h3 {
+  font-size: 17px;
+}
+.review-settings h4 {
+  font-size: 13px;
+}
+.review-settings p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.review-settings p.review-settings-error {
+  color: var(--red-text);
+}
+.review-settings button:not(.dialog-segments button, .search-select button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.review-ai-settings,
+.review-rule-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.review-ai-settings {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--divider);
+}
+:is(.review-ai-settings, .review-rule-form) label,
+.review-ai-model {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 12px;
+}
+.review-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.review-rule-sets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-rule-sets li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--divider);
+}
+.review-rule-sets li > div {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+}
+.review-rule-sets span,
+.review-settings small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.review-settings code {
+  min-width: 0;
+  color: var(--muted);
+  font: 11px var(--mono);
+  overflow-wrap: anywhere;
+}
+.review-rule-form {
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+}
+.review-rule-form > :is(h4, .dialog-segments, .review-rule-file, .review-rule-actions, label:has(textarea)) {
+  grid-column: 1 / -1;
+}
+.review-rule-form .dialog-segments {
+  justify-self: start;
+}
+.review-rule-form :is(input, textarea) {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.review-rule-form textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+.review-rule-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.review-rule-file p {
+  flex-basis: 100%;
+}
+.review-rule-actions {
+  display: flex;
+  gap: 8px;
+}
