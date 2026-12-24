@@ -1,3 +1,6 @@
+pub mod new_pull_request;
+pub mod pull_requests;
+use crate::hosting::{ApiError, Result};
 use crate::repository::git;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
@@ -31,26 +34,6 @@ impl GitHub {
         }
     }
 }
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ApiError {
-    code: String,
-    retry_after: Option<u64>,
-    reason: Option<String>,
-}
-
-impl ApiError {
-    fn new(code: &str) -> Self {
-        Self {
-            code: code.into(),
-            retry_after: None,
-            reason: None,
-        }
-    }
-}
-
-type Result<T> = std::result::Result<T, ApiError>;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Target {
@@ -281,6 +264,7 @@ pub struct JobLog {
 }
 
 const LOG_LIMIT: usize = 2 * 1024 * 1024;
+const RESPONSE_LIMIT: usize = 16 * 1024 * 1024;
 
 #[derive(Debug)]
 struct Response {
@@ -340,6 +324,15 @@ fn endpoint(instance: &Url, segments: &[&str]) -> Url {
     url
 }
 
+fn graphql_url(instance: &Url) -> Url {
+    let mut url = api_base_url(instance);
+    url.path_segments_mut()
+        .expect("HTTPS API base URL")
+        .pop()
+        .push("graphql");
+    url
+}
+
 fn read_bounded(mut reader: impl Read) -> std::io::Result<(Vec<u8>, bool)> {
     let mut prefix = Vec::new();
     let mut tail: VecDeque<u8> = VecDeque::new();
@@ -354,8 +347,8 @@ fn read_bounded(mut reader: impl Read) -> std::io::Result<(Vec<u8>, bool)> {
         let head = count.min(65536usize.saturating_sub(prefix.len()));
         prefix.extend_from_slice(&buffer[..head]);
         tail.extend(&buffer[head..count]);
-        if tail.len() > LOG_LIMIT {
-            tail.drain(..tail.len() - LOG_LIMIT);
+        if tail.len() > RESPONSE_LIMIT {
+            tail.drain(..tail.len() - RESPONSE_LIMIT);
         }
     }
     let truncated = total > prefix.len() + tail.len();
@@ -612,46 +605,45 @@ fn validation_reason(body: &[u8]) -> Option<String> {
     (!reason.is_empty()).then_some(reason)
 }
 
-fn check_response(response: Response, state: &GitHub, instance: &Url) -> Result<Response> {
-    if (200..300).contains(&response.status) {
-        return Ok(response);
+fn quota_spent(headers: &HashMap<String, String>) -> bool {
+    headers.get("x-ratelimit-remaining").map(String::as_str) == Some("0")
+        || headers.contains_key("retry-after")
+}
+
+fn pause(state: &GitHub, instance: &Url, headers: &HashMap<String, String>) -> ApiError {
+    let now = SystemTime::now();
+    let seconds = retry_seconds(headers, now);
+    let until = now
+        .checked_add(Duration::from_secs(seconds))
+        .unwrap_or(now + Duration::from_secs(86400));
+    let Ok(mut cooldowns) = state.cooldowns.lock() else {
+        return ApiError::new("internal");
+    };
+    cooldowns.insert(instance.to_string(), until);
+    ApiError {
+        retry_after: Some(seconds),
+        ..ApiError::new("rate_limit")
     }
-    let rate_limited = response.status == 429
-        || (response.status == 403
-            && (response
-                .headers
-                .get("x-ratelimit-remaining")
-                .map(String::as_str)
-                == Some("0")
-                || response.headers.contains_key("retry-after")));
-    let code = if rate_limited {
-        "rate_limit"
-    } else {
-        match response.status {
-            401 => "unauthorized",
-            403 => "forbidden",
-            404 => "not_found",
-            409 => "conflict",
-            400 | 422 => "invalid_request",
-            300..=399 => "redirect",
-            _ => "server",
+}
+
+fn check_response(response: Response, state: &GitHub, instance: &Url) -> Result<Response> {
+    let code = match response.status {
+        200..=299 => return Ok(response),
+        429 => return Err(pause(state, instance, &response.headers)),
+        403 if quota_spent(&response.headers) => {
+            return Err(pause(state, instance, &response.headers));
         }
+        401 => "unauthorized",
+        403 => "forbidden",
+        404 => "not_found",
+        405 => "not_mergeable",
+        409 => "conflict",
+        400 | 422 => "invalid_request",
+        300..=399 => "redirect",
+        _ => "server",
     };
     let mut error = ApiError::new(code);
-    if code == "rate_limit" {
-        let now = SystemTime::now();
-        let seconds = retry_seconds(&response.headers, now);
-        error.retry_after = Some(seconds);
-        let until = now
-            .checked_add(Duration::from_secs(seconds))
-            .unwrap_or(now + Duration::from_secs(86400));
-        state
-            .cooldowns
-            .lock()
-            .map_err(|_| ApiError::new("internal"))?
-            .insert(instance.to_string(), until);
-    }
-    if matches!(code, "invalid_request" | "forbidden") {
+    if matches!(code, "invalid_request" | "forbidden" | "not_mergeable") {
         error.reason = validation_reason(&response.body);
     }
     Err(error)
@@ -717,28 +709,36 @@ fn direct_request(
     let agent = http_agent(state);
     let authorization = format!("Bearer {token}");
     let response = match (method, body) {
-        ("GET", None) => agent
-            .get(url.as_str())
+        ("GET" | "DELETE", None) => {
+            let request = if method == "GET" {
+                agent.get(url.as_str())
+            } else {
+                agent.delete(url.as_str())
+            };
+            request
+                .header("Authorization", &authorization)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .header("User-Agent", "Forktail")
+                .call()
+        }
+        ("POST" | "PUT", body) => {
+            let request = if method == "POST" {
+                agent.post(url.as_str())
+            } else {
+                agent.put(url.as_str())
+            }
             .header("Authorization", &authorization)
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "Forktail")
-            .call(),
-        ("POST", Some(body)) => agent
-            .post(url.as_str())
-            .header("Authorization", &authorization)
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "Forktail")
-            .header("Content-Type", "application/json")
-            .send(&serde_json::to_vec(body).map_err(|_| ApiError::new("invalid_request"))?[..]),
-        ("POST", None) => agent
-            .post(url.as_str())
-            .header("Authorization", &authorization)
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "Forktail")
-            .send_empty(),
+            .header("User-Agent", "Forktail");
+            match body {
+                Some(body) => request.header("Content-Type", "application/json").send(
+                    &serde_json::to_vec(body).map_err(|_| ApiError::new("invalid_request"))?[..],
+                ),
+                None => request.send_empty(),
+            }
+        }
         _ => return Err(ApiError::new("invalid_request")),
     };
     let mut response = response.map_err(|_| ApiError::new("network"))?;
@@ -1041,6 +1041,59 @@ impl<'a> RepoApi<'a> {
         segments.extend_from_slice(tail);
         let url = endpoint(&self.instance, &segments);
         send_raw(self.state, &self.instance, method, &url, None)
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct GraphError {
+    #[serde(rename = "type")]
+    kind: Option<String>,
+    #[serde(default)]
+    message: String,
+    path: Option<Vec<serde_json::Value>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GraphAnswer {
+    data: Option<serde_json::Value>,
+    #[serde(default)]
+    errors: Vec<GraphError>,
+}
+
+fn graph_error(errors: &[GraphError]) -> ApiError {
+    let Some(error) = errors.first() else {
+        return ApiError::new("invalid_response");
+    };
+    let code = match error.kind.as_deref() {
+        Some("FORBIDDEN" | "INSUFFICIENT_SCOPES") => "forbidden",
+        Some("UNPROCESSABLE") => "invalid_request",
+        Some("NOT_FOUND") => "not_found",
+        _ => "server",
+    };
+    let explained = matches!(code, "forbidden" | "invalid_request") && !error.message.is_empty();
+    ApiError {
+        reason: explained.then(|| error.message.clone()),
+        ..ApiError::new(code)
+    }
+}
+
+fn graphql(
+    api: &RepoApi,
+    query: &str,
+    variables: &serde_json::Value,
+) -> Result<(serde_json::Value, Vec<GraphError>)> {
+    let body = serde_json::json!({ "query": query, "variables": variables });
+    let url = graphql_url(&api.instance);
+    let response = send(api.state, &api.instance, "POST", &url, Some(&body))?;
+    let headers = response.headers.clone();
+    let answer: GraphAnswer = decode(response)?;
+    let limited = |error: &GraphError| error.kind.as_deref() == Some("RATE_LIMITED");
+    if answer.errors.iter().any(limited) || answer.data.is_none() && quota_spent(&headers) {
+        return Err(pause(api.state, &api.instance, &headers));
+    }
+    match answer.data {
+        Some(data) => Ok((data, answer.errors)),
+        None => Err(graph_error(&answer.errors)),
     }
 }
 
@@ -1965,6 +2018,227 @@ pub async fn github_job_action(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    use serde_json::Value;
+    use serde_json::json;
+
+    #[cfg(unix)]
+    pub(super) fn mock_routes(
+        routes: Vec<(&str, u16, &str, String)>,
+    ) -> (crate::test_support::Fixture, GitHub) {
+        let fixture = crate::test_support::Fixture::folder("gh");
+        let patterns: Vec<_> = routes.iter().map(|route| route.0).collect();
+        for (index, (pattern, status, headers, body)) in routes.into_iter().enumerate() {
+            fixture.write(&format!("pattern-{index:02}"), pattern);
+            if patterns[index + 1..].contains(&pattern) {
+                fixture.write(&format!("once-{index:02}"), "");
+            }
+            fixture.write(
+                &format!("response-{index:02}"),
+                &format!("HTTP/2.0 {status} Mock\r\n{headers}\r\n{body}"),
+            );
+            fixture.write(
+                &format!("exit-{index:02}"),
+                if status < 400 { "0" } else { "1" },
+            );
+        }
+        let executable = fixture.0.join("gh");
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/src/github/fake-gh.sh");
+        std::os::unix::fs::symlink(script, &executable).unwrap();
+        (
+            fixture,
+            GitHub {
+                executable: Some(executable),
+                ..GitHub::default()
+            },
+        )
+    }
+
+    #[cfg(unix)]
+    pub(super) fn calls(fixture: &crate::test_support::Fixture) -> Vec<(String, Value)> {
+        (1..)
+            .map(|call| fixture.0.join(format!("call-{call}")))
+            .take_while(|folder| folder.exists())
+            .map(|folder| {
+                let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
+                let args = read("args");
+                let args: Vec<_> = args.lines().collect();
+                let url = args[1].trim_start_matches("https://api.github.com/");
+                (
+                    format!("{} {url}", args[5]),
+                    serde_json::from_str(&read("input")).unwrap_or(Value::Null),
+                )
+            })
+            .collect()
+    }
+
+    #[cfg(unix)]
+    pub(super) fn api(state: &GitHub) -> RepoApi<'_> {
+        RepoApi {
+            state,
+            instance: instance_url("https://github.com").unwrap(),
+            owner: "acme".into(),
+            repo: "app".into(),
+        }
+    }
+
+    #[test]
+    fn a_refused_method_keeps_the_reason_github_gives() {
+        let response = Response {
+            status: 405,
+            headers: HashMap::new(),
+            body: br#"{"message":"Squash merges are not allowed on this repository."}"#.to_vec(),
+            truncated: false,
+        };
+        let instance = instance_url("https://github.com").unwrap();
+        let error = check_response(response, &GitHub::default(), &instance).unwrap_err();
+        assert_eq!(error.code, "not_mergeable");
+        assert_eq!(
+            error.reason.as_deref(),
+            Some("Squash merges are not allowed on this repository.")
+        );
+    }
+
+    #[test]
+    fn an_answer_larger_than_a_job_log_is_read_whole() {
+        let answer = vec![b'x'; LOG_LIMIT + LOG_LIMIT / 2];
+        let (body, truncated) = read_bounded(&answer[..]).unwrap();
+        assert!(!truncated && body == answer);
+        let (body, truncated) = read_bounded(&vec![b'x'; RESPONSE_LIMIT * 2][..]).unwrap();
+        assert!(truncated && body.len() < RESPONSE_LIMIT * 2);
+    }
+
+    #[test]
+    fn direct_requests_can_replace_and_delete_with_the_token_only_in_a_header() {
+        use std::io::{BufRead, BufReader};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let mut seen = Vec::new();
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let (mut head, mut length) = (String::new(), 0);
+                loop {
+                    let mut line = String::new();
+                    reader.read_line(&mut line).unwrap();
+                    if line == "\r\n" || line.is_empty() {
+                        break;
+                    }
+                    let line = line.to_ascii_lowercase();
+                    if let Some(value) = line.strip_prefix("content-length:") {
+                        length = value.trim().parse().unwrap();
+                    }
+                    head.push_str(&line);
+                }
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+                )
+                .unwrap();
+                seen.push((head, String::from_utf8(body).unwrap()));
+            }
+            seen
+        });
+        let url = Url::parse(&format!("http://{address}/repos/acme/app/pulls/7/merge")).unwrap();
+        let state = GitHub::new();
+        let body = json!({"sha":"abc"});
+        for (method, body) in [("PUT", Some(&body)), ("DELETE", None)] {
+            let answer = direct_request(&state, "secret-token", method, &url, body).unwrap();
+            assert_eq!(answer.status, 200);
+        }
+        assert!(direct_request(&state, "secret-token", "PATCH", &url, None).is_err());
+        let seen = server.join().unwrap();
+        for ((head, _), method) in seen.iter().zip(["put", "delete"]) {
+            assert!(
+                head.starts_with(&format!("{method} /repos/acme/app/pulls/7/merge http")),
+                "{head}"
+            );
+            assert!(head.contains("authorization: bearer secret-token"));
+        }
+        assert_eq!(
+            (seen[0].1.as_str(), seen[1].1.as_str()),
+            (r#"{"sha":"abc"}"#, "")
+        );
+    }
+
+    #[test]
+    fn graphql_has_its_own_address_on_every_instance() {
+        for (instance, expected) in [
+            ("https://github.com", "https://api.github.com/graphql"),
+            (
+                "https://github.acme.test:8443",
+                "https://github.acme.test:8443/api/graphql",
+            ),
+        ] {
+            let instance = instance_url(instance).unwrap();
+            assert_eq!(graphql_url(&instance).as_str(), expected);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn graphql_sends_the_query_as_a_body_and_returns_partial_answers_with_their_errors() {
+        let answer = json!({
+            "data": {"repository": {"name": "app", "checks": null}},
+            "errors": [{"type": "FORBIDDEN", "message": "Resource not accessible", "path": ["repository", "checks"]}],
+        });
+        let (fixture, state) = mock_routes(vec![("graphql ", 200, "", answer.to_string())]);
+        let variables = json!({"owner": "acme"});
+        let (data, errors) = graphql(&api(&state), "query { viewer { login } }", &variables).unwrap();
+        assert_eq!(data["repository"]["name"], "app");
+        assert_eq!(graph_error(&errors).code, "forbidden");
+        assert_eq!(
+            calls(&fixture),
+            [(
+                "POST graphql".to_owned(),
+                json!({"query": "query { viewer { login } }", "variables": {"owner": "acme"}})
+            )]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_graphql_answer_without_data_is_an_error_even_with_status_200() {
+        for (kind, code, reason) in [
+            (json!("NOT_FOUND"), "not_found", false),
+            (json!("FORBIDDEN"), "forbidden", true),
+            (json!("INSUFFICIENT_SCOPES"), "forbidden", true),
+            (json!("UNPROCESSABLE"), "invalid_request", true),
+            (Value::Null, "server", false),
+        ] {
+            let answer = json!({"data": null, "errors": [{"type": kind, "message": "Because"}]});
+            let (_fixture, state) = mock_routes(vec![("graphql ", 200, "", answer.to_string())]);
+            let error = graphql(&api(&state), "query", &Value::Null).unwrap_err();
+            assert_eq!(error.code, code);
+            assert_eq!(error.reason.as_deref(), reason.then_some("Because"));
+        }
+        let (_fixture, state) = mock_routes(vec![("graphql ", 200, "", "{}".into())]);
+        let error = graphql(&api(&state), "query", &Value::Null).unwrap_err();
+        assert_eq!(error.code, "invalid_response");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_graphql_rate_limit_pauses_every_request_like_a_rest_one() {
+        let spent = |kind: Value| json!({"data": null, "errors": [{"type": kind, "message": "API rate limit exceeded"}]}).to_string();
+        for (headers, body) in [
+            ("Retry-After: 42\r\n", spent(json!("RATE_LIMITED"))),
+            ("Retry-After: 42\r\n", spent(Value::Null)),
+        ] {
+            let (fixture, state) = mock_routes(vec![("graphql ", 200, headers, body)]);
+            let error = graphql(&api(&state), "query", &Value::Null).unwrap_err();
+            assert_eq!(
+                (error.code.as_str(), error.retry_after),
+                ("rate_limit", Some(42))
+            );
+            let paused = api(&state).request("GET", &["branches"], &[], None);
+            assert_eq!(paused.unwrap_err().code, "rate_limit");
+            assert_eq!(calls(&fixture).len(), 1);
+        }
+    }
 
     #[test]
     fn instance_and_api_base_urls_validate_strictly() {

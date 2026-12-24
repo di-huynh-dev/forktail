@@ -6,6 +6,7 @@ import { openInExternalEditor, openInExternalTerminal } from "@/core/services/ex
 import { openLink } from "@/core/links/open-link";
 import { staleStashes, useStashReminders } from "@/core/git/stale-stashes";
 import { worktreeFamily } from "@/core/git/worktrees";
+import { HostScope } from "@/core/hosting/wording";
 import { useGitPreferences } from "@/core/preferences/git-preferences";
 import gitApi from "@/core/services/git.api";
 import type { RepositoryView } from "@/core/types/git.types";
@@ -236,15 +237,17 @@ export function WorkspacePanel({
         />
       ),
       review: (
-        <ReviewCell
-          repository={name}
-          reviews={review}
-          expanded={expanded}
-          controls={id}
-          onToggle={() =>
-            setToggled((open) => (open.includes(path) ? open.filter((entry) => entry !== path) : [...open, path]))
-          }
-        />
+        <HostScope wording={review?.provider ?? inbox.wording}>
+          <ReviewCell
+            repository={name}
+            reviews={review}
+            expanded={expanded}
+            controls={id}
+            onToggle={() =>
+              setToggled((open) => (open.includes(path) ? open.filter((entry) => entry !== path) : [...open, path]))
+            }
+          />
+        </HostScope>
       ),
       details: expanded ? (
         <MergeRequestRows id={id} label={t("dashboard.requestsOf", { name })} entries={entries} onOpen={openRequest} />

@@ -6,7 +6,7 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { fuzzyMatch } from "@/core/utils/fuzzy";
 import { branchColorIndex } from "@/core/git/graph";
 import { nextItemIndex } from "@/core/utils/keyboard";
-import type { GitHubError, GitHubWorkflow } from "../utils/github";
+import type { GitHubError, GitHubWorkflow } from "@/core/github/github";
 import { pipelineRefKey, type PipelineRef } from "./PipelineShared";
 
 export function RunWorkflowDialog({

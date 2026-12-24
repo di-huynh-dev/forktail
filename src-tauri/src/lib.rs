@@ -26,6 +26,7 @@ mod github;
 mod gitlab;
 mod groups;
 mod history;
+mod hosting;
 mod hunks;
 mod ignore;
 mod init;
@@ -883,13 +884,14 @@ async fn repository_local_branch(
 #[tauri::command]
 async fn repository_merge_request_files(
     path: String,
+    provider: hosting::Provider,
     remote: String,
     iid: u64,
     base: String,
     head: String,
 ) -> Result<Vec<worktree::ChangedFile>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        merge_request_diff::read_files(std::path::Path::new(&path), &remote, iid, &base, &head)
+        merge_request_diff::read_files(std::path::Path::new(&path), provider, &remote, iid, &base, &head)
     })
     .await
     .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
@@ -2202,6 +2204,18 @@ pub fn run() {
             github::github_job_log,
             github::github_run_action,
             github::github_job_action,
+            github::pull_requests::github_pull_request_inbox,
+            github::pull_requests::github_pull_request_detail,
+            github::pull_requests::github_pull_request_comment,
+            github::pull_requests::github_pull_request_reply,
+            github::pull_requests::github_pull_request_resolve,
+            github::pull_requests::github_pull_request_approve,
+            github::pull_requests::github_pull_request_merge,
+            github::new_pull_request::github_branches,
+            github::new_pull_request::github_open_requests_of_branch,
+            github::new_pull_request::github_pushed_branch,
+            github::new_pull_request::github_pull_request_prepare,
+            github::new_pull_request::github_pull_request_create,
             gitlab::gitlab_connection,
             gitlab::gitlab_remotes,
             gitlab::gitlab_project,

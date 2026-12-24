@@ -3,7 +3,9 @@ import { useI18n } from "@/core/i18n/i18n";
 import type { ComposerState } from "../hooks/use-composer";
 import type { MergeRequest } from "../types/merge-requests.types";
 
-const signIn = ["unauthorized", "glab_auth", "glab_missing", "glab_timeout", "not_connected"];
+const signIn = ["glab", "gh"]
+  .flatMap((cli) => [`${cli}_auth`, `${cli}_missing`, `${cli}_timeout`])
+  .concat("unauthorized", "not_connected");
 
 export default function ComposerNotice({
   composer,
@@ -102,7 +104,7 @@ export default function ComposerNotice({
         <span>
           {t(request.draft ? "mergeRequests.compose.existingDraft" : "mergeRequests.compose.existing", branches)}{" "}
           <strong>
-            !{request.iid} {request.title}
+            {t("mergeRequests.number", { iid: request.iid })} {request.title}
           </strong>
           {request.author && ` · ${request.author.name || request.author.username}`}
         </span>

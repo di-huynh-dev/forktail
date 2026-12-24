@@ -13,13 +13,12 @@ import type {
 } from "@/core/gitlab/gitlab";
 import type {
   GitHubProject,
-  GitHubRemote,
   GitHubRunDetail,
   GitHubRunPage,
   GitHubTarget,
   GitHubUser,
   GitHubWorkflow,
-} from "../utils/github";
+} from "@/core/github/github";
 
 const pipelinesApi = {
   gitlabConnection: (args: { instance: string }): Promise<GitLabUser> => invoke("gitlab_connection", args),
@@ -44,8 +43,6 @@ const pipelinesApi = {
     invoke("gitlab_job_action", args),
   gitlabJobLog: (args: { target: GitLabTarget; jobId: number }): Promise<JobLog> => invoke("gitlab_job_log", args),
   githubConnection: (args: { instance: string }): Promise<GitHubUser> => invoke("github_connection", args),
-  githubRemotes: (args: { path: string; instances: string[] }): Promise<GitHubRemote[]> =>
-    invoke("github_remotes", args),
   githubProject: (args: { target: GitHubTarget }): Promise<GitHubProject> => invoke("github_project", args),
   githubWorkflows: (args: { target: GitHubTarget }): Promise<GitHubWorkflow[]> => invoke("github_workflows", args),
   githubRuns: (args: {

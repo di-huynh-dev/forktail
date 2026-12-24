@@ -1,35 +1,82 @@
 import type { FileDiff } from "@/core/diff/diff";
 import type { ChangedFile } from "@/core/git/worktree";
-import type { GitLabTarget } from "@/core/gitlab/gitlab";
+import type { HostProvider, HostTarget } from "@/core/hosting/hosting";
 import { invoke } from "@/libs/tauri/tauri-core";
 import type { CreateOutcome, LocalBranch, NewRequest, Preview, ServerBranch } from "../types/compose.types";
 import type {
-  Discussion,
   InboxRequest,
+  MergeMethod,
   MergeRequest,
   MergeRequestDetail,
   NewPosition,
-  Note,
   PushedBranch,
 } from "../types/merge-requests.types";
 
-type MergeRequestRef = { target: GitLabTarget; iid: number };
+type OnServer = { target: HostTarget };
+type MergeRequestRef = OnServer & { iid: number };
+
+const commands = {
+  gitlab: {
+    inbox: "gitlab_merge_request_inbox",
+    detail: "gitlab_merge_request_detail",
+    comment: "gitlab_merge_request_comment",
+    reply: "gitlab_merge_request_reply",
+    resolve: "gitlab_merge_request_resolve",
+    approve: "gitlab_merge_request_approve",
+    merge: "gitlab_merge_request_merge",
+    branches: "gitlab_branches",
+    openRequestsOf: "gitlab_open_requests_of_branch",
+    pushedBranch: "gitlab_pushed_branch",
+    prepare: "gitlab_merge_request_prepare",
+    create: "gitlab_merge_request_create",
+  },
+  github: {
+    inbox: "github_pull_request_inbox",
+    detail: "github_pull_request_detail",
+    comment: "github_pull_request_comment",
+    reply: "github_pull_request_reply",
+    resolve: "github_pull_request_resolve",
+    approve: "github_pull_request_approve",
+    merge: "github_pull_request_merge",
+    branches: "github_branches",
+    openRequestsOf: "github_open_requests_of_branch",
+    pushedBranch: "github_pushed_branch",
+    prepare: "github_pull_request_prepare",
+    create: "github_pull_request_create",
+  },
+};
+
+const onServer =
+  <Args extends OnServer, Result>(action: keyof typeof commands.gitlab) =>
+  (args: Args): Promise<Result> =>
+    invoke(commands[args.target.provider][action], args);
 
 const mergeRequestsApi = {
-  inbox: (args: { target: GitLabTarget }): Promise<InboxRequest[]> => invoke("gitlab_merge_request_inbox", args),
-  detail: (args: MergeRequestRef): Promise<MergeRequestDetail> => invoke("gitlab_merge_request_detail", args),
-  comment: (args: MergeRequestRef & { body: string; position: NewPosition | null }): Promise<Discussion> =>
-    invoke("gitlab_merge_request_comment", args),
-  reply: (args: MergeRequestRef & { discussion: string; body: string }): Promise<Note> =>
-    invoke("gitlab_merge_request_reply", args),
-  resolve: (args: MergeRequestRef & { discussion: string; resolved: boolean }): Promise<Discussion> =>
-    invoke("gitlab_merge_request_resolve", args),
-  approve: (args: MergeRequestRef & { sha: string | null }): Promise<void> =>
-    invoke("gitlab_merge_request_approve", args),
-  merge: (args: MergeRequestRef & { sha: string; removeSource: boolean }): Promise<MergeRequest> =>
-    invoke("gitlab_merge_request_merge", args),
-  files: (args: { path: string; remote: string; iid: number; base: string; head: string }): Promise<ChangedFile[]> =>
-    invoke("repository_merge_request_files", args),
+  inbox: onServer<OnServer, InboxRequest[]>("inbox"),
+  detail: onServer<MergeRequestRef, MergeRequestDetail>("detail"),
+  comment: onServer<MergeRequestRef & { body: string; position: NewPosition | null }, unknown>("comment"),
+  reply: onServer<MergeRequestRef & { discussion: string; body: string }, unknown>("reply"),
+  resolve: onServer<MergeRequestRef & { discussion: string; resolved: boolean }, unknown>("resolve"),
+  approve: onServer<MergeRequestRef & { sha: string | null }, void>("approve"),
+  merge: onServer<
+    MergeRequestRef & { sha: string; removeSource: boolean; method: MergeMethod | null },
+    { sourceKept?: boolean }
+  >("merge"),
+  branches: onServer<OnServer, ServerBranch[]>("branches"),
+  openRequestsOf: onServer<OnServer & { sourceBranch: string; targetBranch: string | null }, MergeRequest[]>(
+    "openRequestsOf",
+  ),
+  pushedBranch: onServer<OnServer & { sourceBranch: string }, PushedBranch>("pushedBranch"),
+  prepare: onServer<OnServer & { sourceBranch: string; targetBranch: string }, Preview>("prepare"),
+  create: onServer<OnServer & { request: NewRequest }, CreateOutcome>("create"),
+  files: (args: {
+    path: string;
+    remote: string;
+    provider: HostProvider;
+    iid: number;
+    base: string;
+    head: string;
+  }): Promise<ChangedFile[]> => invoke("repository_merge_request_files", args),
   diff: (args: {
     path: string;
     base: string;
@@ -37,18 +84,6 @@ const mergeRequestsApi = {
     filePath: string;
     ignoreWhitespace: boolean;
   }): Promise<FileDiff> => invoke("repository_merge_request_diff", args),
-  branches: (args: { target: GitLabTarget }): Promise<ServerBranch[]> => invoke("gitlab_branches", args),
-  openRequestsOf: (args: {
-    target: GitLabTarget;
-    sourceBranch: string;
-    targetBranch: string | null;
-  }): Promise<MergeRequest[]> => invoke("gitlab_open_requests_of_branch", args),
-  pushedBranch: (args: { target: GitLabTarget; sourceBranch: string }): Promise<PushedBranch> =>
-    invoke("gitlab_pushed_branch", args),
-  prepare: (args: { target: GitLabTarget; sourceBranch: string; targetBranch: string }): Promise<Preview> =>
-    invoke("gitlab_merge_request_prepare", args),
-  create: (args: { target: GitLabTarget; request: NewRequest }): Promise<CreateOutcome> =>
-    invoke("gitlab_merge_request_create", args),
   localBranch: (args: {
     path: string;
     remote: string;

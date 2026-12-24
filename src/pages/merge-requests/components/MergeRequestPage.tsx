@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Skeleton from "@/core/components/feedback/Skeleton";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { profileOf, type ProjectProfiles } from "@/core/environments/project-profiles";
+import { HostScope } from "@/core/hosting/wording";
 import { useI18n } from "@/core/i18n/i18n";
 import type { EditorPreferences } from "@/core/preferences/editor-preferences";
 import { formatRelativeTime } from "@/core/utils/relative-time";
@@ -34,7 +35,7 @@ export default function MergeRequestPage({
   onSelect: (selected: SelectedRequest | null) => void;
   onOpenUrl: (project: InboxProject, iid: number, url: string | null) => void;
   onSettings: () => void;
-  onMerged: (project: InboxProject, request: MergeRequest) => void;
+  onMerged: (project: InboxProject, request: MergeRequest, sourceKept: boolean) => void;
   onCreate: () => void;
   onClose: () => void;
 }) {
@@ -62,24 +63,26 @@ export default function MergeRequestPage({
   return (
     <section ref={page} className="merge-request-page" aria-labelledby={titleId} tabIndex={-1} hidden={!active}>
       {selected && project ? (
-        <MergeRequestReview
-          key={JSON.stringify([project.path, selected.iid, selected.sha])}
-          active={active}
-          titleId={titleId}
-          project={project}
-          iid={selected.iid}
-          reviewedSha={selected.sha}
-          url={selected.url}
-          profile={profileOf(profiles, project.path)}
-          preferences={preferences}
-          onBack={() => {
-            returning.current = `${project.path} ${selected.iid}`;
-            onSelect(null);
-          }}
-          onOpenUrl={(url) => onOpenUrl(project, selected.iid, url)}
-          onMerged={(request) => onMerged(project, request)}
-          onClose={onClose}
-        />
+        <HostScope wording={project.target.provider}>
+          <MergeRequestReview
+            key={JSON.stringify([project.path, selected.iid, selected.sha])}
+            active={active}
+            titleId={titleId}
+            project={project}
+            iid={selected.iid}
+            reviewedSha={selected.sha}
+            url={selected.url}
+            profile={profileOf(profiles, project.path)}
+            preferences={preferences}
+            onBack={() => {
+              returning.current = `${project.path} ${selected.iid}`;
+              onSelect(null);
+            }}
+            onOpenUrl={(url) => onOpenUrl(project, selected.iid, url)}
+            onMerged={(request, sourceKept) => onMerged(project, request, sourceKept)}
+            onClose={onClose}
+          />
+        </HostScope>
       ) : (
         <>
           <header className="merge-request-page-header">

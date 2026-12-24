@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import type { PipelineProvider } from "../components/PipelineShared";
-import { choosePipelineRemote, unifyRemotes } from "../utils/pipeline-remotes";
-import { readSavedSelection } from "../utils/pipeline-selection";
+import type { HostProvider } from "@/core/hosting/hosting";
+import { chooseRemote, unifyRemotes } from "@/core/hosting/remotes";
+import { readSavedSelection } from "@/core/hosting/selection";
 import { gitLabError, type GitLabError, type GitLabPreferences, type GitLabRemote } from "@/core/gitlab/gitlab";
-import type { GitHubPreferences, GitHubRemote } from "../utils/github";
+import type { GitHubPreferences, GitHubRemote } from "@/core/github/github";
 import gitApi from "@/core/services/git.api";
-import pipelinesApi from "../services/api";
 import type { PipelineJumpTarget } from "../types/pipelines.types";
 
 export function usePipelineRemotes({
@@ -25,7 +24,7 @@ export function usePipelineRemotes({
 }) {
   const saved = preferences.repositories[repositoryPath];
   const savedGh = ghPreferences.repositories[repositoryPath];
-  const [pickedRemote, setPickedRemote] = useState<{ provider: PipelineProvider; remote: string } | null>(() =>
+  const [pickedRemote, setPickedRemote] = useState<{ provider: HostProvider; remote: string } | null>(() =>
     readSavedSelection(repositoryPath),
   );
   const [remotes, setRemotes] = useState<GitLabRemote[] | null>(null);
@@ -41,7 +40,7 @@ export function usePipelineRemotes({
     let current = true;
     Promise.allSettled([
       gitApi.gitlabRemotes({ path: repositoryPath, instances: JSON.parse(instancesKey) }),
-      pipelinesApi.githubRemotes({ path: repositoryPath, instances: JSON.parse(ghInstancesKey) }),
+      gitApi.githubRemotes({ path: repositoryPath, instances: JSON.parse(ghInstancesKey) }),
     ]).then(([glRes, ghRes]) => {
       if (!current) return;
       if (glRes.status === "fulfilled") setRemotes(glRes.value);
@@ -74,7 +73,7 @@ export function usePipelineRemotes({
     ? (unifiedRemotes.find((u) => u.provider === "gitlab" && u.name === (saved?.remote ?? "origin")) ??
       unifiedRemotes.find((u) => u.provider === "gitlab"))
     : undefined;
-  const activeRemote = jumpRemote ?? choosePipelineRemote(unifiedRemotes, savedRemotes, pickedRemote);
+  const activeRemote = jumpRemote ?? chooseRemote(unifiedRemotes, savedRemotes, pickedRemote);
 
   const isGitHubActive = activeRemote?.provider === "github";
   const isGitLabActive = activeRemote?.provider === "gitlab";

@@ -69,13 +69,16 @@ test("on the Workspace the plus still opens a repository and no tab looks chosen
   assert.match(header(null), /aria-selected="true"/);
 });
 
-test("the merge request button counts what waits and is left out without GitLab", () => {
-  const button = (waiting) => header(null, true, { waiting, onOpen: nothing });
+test("the review button counts what waits and is left out without an account", () => {
+  const button = (waiting, wording = "gitlab") => header(null, true, { waiting, wording, onOpen: nothing });
   assert.doesNotMatch(header(null), /merge-requests-button/);
   assert.match(button(2), /aria-label="2 merge requests waiting for you"/);
   assert.match(button(1), /aria-label="1 merge request waiting for you"/);
-  assert.match(button(0), /aria-label="Merge requests"/);
-  const open = header("reviews", true, { waiting: 0, onOpen: nothing });
+  assert.match(button(0), /aria-label="Merge requests" title="Merge requests"/);
+  assert.match(button(2, "github"), /aria-label="2 pull requests waiting for you"/);
+  assert.match(button(0, "github"), /aria-label="Pull requests"/);
+  assert.match(button(1, "both"), /aria-label="1 request waiting for you"/);
+  const open = header("reviews", true, { waiting: 0, wording: "gitlab", onOpen: nothing });
   assert.match(open, /merge-requests-button"[^>]*aria-pressed="true"/);
   assert.match(workspaceButton(open), /aria-pressed="false"/);
   assert.doesNotMatch(open, /aria-selected="true"/);

@@ -2,33 +2,39 @@ import { useId, useState } from "react";
 import { useModalDialog } from "@/core/components/dialog/use-modal-dialog";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import type { ProjectProfile } from "@/core/environments/project-profiles";
+import type { HostProvider } from "@/core/hosting/hosting";
 import { useI18n } from "@/core/i18n/i18n";
-import type { MergeRequestDetail } from "../types/merge-requests.types";
-import { deployEffect, mergeWarnings } from "../utils/merge";
+import type { MergeMethod, MergeRequestDetail } from "../types/merge-requests.types";
+import { deployEffect, fromFork, mergeWarnings } from "../utils/merge";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./MergeRequestReview.css";
 
 export default function MergeRequestMergeDialog({
+  provider,
   project,
   detail,
   profile,
   onMerge,
   onClose,
 }: {
+  provider: HostProvider;
   project: string;
   detail: MergeRequestDetail;
   profile: ProjectProfile | null;
-  onMerge: (removeSource: boolean) => Promise<string | null>;
+  onMerge: (removeSource: boolean, method: MergeMethod | null) => Promise<string | null>;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const id = useId();
   const dialog = useModalDialog();
-  const [{ request, commits }] = useState(detail);
+  const [{ request, commits, merge: options }] = useState(detail);
   const [warnings] = useState(() => mergeWarnings(detail));
+  const [method, setMethod] = useState(options?.preferred ?? null);
   const [removeSource, setRemoveSource] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const locked = busy || !!error;
+  const inFork = provider === "github" && fromFork(request);
   const deploy = deployEffect(profile, request.target_branch);
   const deployNote = deploy && (
     <p className={`dialog-note${deploy.warning ? " is-warning" : ""}`}>
@@ -39,7 +45,7 @@ export default function MergeRequestMergeDialog({
   async function merge() {
     if (busy || error) return;
     setBusy(true);
-    const failure = await onMerge(removeSource);
+    const failure = await onMerge(removeSource, method);
     setBusy(false);
     if (failure) setError(failure);
     else onClose();
@@ -83,6 +89,32 @@ export default function MergeRequestMergeDialog({
         </ul>
       )}
       {request.squash && <p className="merge-request-muted">{t("mergeRequests.squash")}</p>}
+      {options && options.methods.length > 1 && (
+        <div className="reset-modes" role="radiogroup" aria-label={t("pullRequests.method")}>
+          {options.methods.map((item) => (
+            <label key={item} className="reset-mode">
+              <input
+                type="radio"
+                name={`${id}-method`}
+                value={item}
+                checked={item === method}
+                disabled={locked}
+                onChange={() => setMethod(item)}
+              />
+              <span>
+                <strong>{t(`pullRequests.method.${item}`)}</strong>
+                <small>{t(`pullRequests.method.${item}.hint`)}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+      {options?.methods.length === 1 && (
+        <p className="merge-request-muted">
+          <strong>{t(`pullRequests.method.${options.methods[0]}`)}</strong>{" "}
+          {t(`pullRequests.method.${options.methods[0]}.hint`)}
+        </p>
+      )}
       {request.force_remove_source_branch ? (
         <p className="merge-request-muted">
           {t("mergeRequests.deleteSourceForced", { branch: request.source_branch })}
@@ -92,14 +124,24 @@ export default function MergeRequestMergeDialog({
           <input
             type="checkbox"
             checked={removeSource}
-            disabled={busy || !!error}
+            disabled={locked || inFork}
+            aria-describedby={inFork ? `${id}-fork` : undefined}
             onChange={(event) => setRemoveSource(event.target.checked)}
           />
-          <span>{t("mergeRequests.deleteSource", { branch: request.source_branch })}</span>
+          <span>
+            {t("mergeRequests.deleteSource", { branch: request.source_branch })}
+            {inFork && (
+              <small id={`${id}-fork`}>{t("pullRequests.deleteSourceFork", { branch: request.source_branch })}</small>
+            )}
+          </span>
         </label>
       )}
       {error && (
-        <p className="merge-request-error" role="alert">
+        <p
+          ref={(element) => element?.scrollIntoView({ block: "nearest" })}
+          className="merge-request-error"
+          role="alert"
+        >
           {error}
         </p>
       )}

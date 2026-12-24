@@ -1,5 +1,6 @@
 import { stageOf, type ProjectProfile } from "@/core/environments/project-profiles";
 import { activeStatus, type Pipeline } from "@/core/gitlab/gitlab";
+import type { HostProvider } from "@/core/hosting/hosting";
 import type { MergeRequest, MergeRequestDetail } from "../types/merge-requests.types";
 import { isOpen } from "./discussions";
 
@@ -21,6 +22,11 @@ const mergeable = ["mergeable", "can_be_merged"];
 
 export const isChecking = ({ state, detailed_merge_status, merge_status }: MergeRequest) =>
   state === "opened" && checking.includes(detailed_merge_status ?? merge_status ?? "");
+
+export const fromFork = ({
+  source_project_id,
+  target_project_id,
+}: Pick<MergeRequest, "source_project_id" | "target_project_id">) => source_project_id !== target_project_id;
 
 export function mergeBlock(request: MergeRequest, outdated: boolean): string | null {
   const block = (reason: string) => `mergeRequests.block.${reason}`;
@@ -55,11 +61,26 @@ export function mergeWarnings(detail: MergeRequestDetail): MergeWarning[] {
   if (head?.pipeline.status === "failed") add("pipelineFailed");
   else if (head && activeStatus(head.pipeline.status)) add("pipelineRunning");
   else if (head?.earlier) add("pipelineEarlier");
-  else if (detail.pipelines && !head) add("pipelineMissing");
+  else if (!head) add(detail.pipelines ? "pipelineMissing" : "pipelineUnreadable");
+  if (detail.approvals?.changes_requested_by?.length) add("changesRequested");
   if (detail.approvals && !detail.approvals.approved_by.length) add("notApproved");
   const unresolved = detail.discussions.filter(isOpen).length;
   if (unresolved) add("unresolved", unresolved);
   return warnings;
+}
+
+export function approvalOf({ request, approvals }: MergeRequestDetail, username: string, provider: HostProvider) {
+  const approved =
+    approvals?.user_has_approved ?? !!approvals?.approved_by.some(({ user }) => user.username === username);
+  const refusal = approved
+    ? "pullRequests.alreadyApproved"
+    : request.author?.username === username
+      ? "pullRequests.ownRequest"
+      : null;
+  const reason = provider === "github" ? refusal : null;
+  const shown =
+    request.state === "opened" && !!approvals && (approved || !!reason || approvals.user_can_approve !== false);
+  return { shown, approved, reason };
 }
 
 export type DeployEffect = { key: string; stage: "development" | "staging" | "production"; warning: boolean };

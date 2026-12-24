@@ -1,5 +1,5 @@
 import { ProviderLink, Status, formatDuration } from "./PipelineShared";
-import { canCancelGitHubRun, canRerunFailedGitHubRun, canRerunGitHubRun, type GitHubRun } from "../utils/github";
+import { canCancelGitHubRun, canRerunFailedGitHubRun, canRerunGitHubRun, type GitHubRun } from "@/core/github/github";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { formatRelativeTime } from "@/core/utils/relative-time";
 import { PipelineProgress } from "./PipelineProgress";

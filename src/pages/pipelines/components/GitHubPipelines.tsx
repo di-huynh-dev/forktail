@@ -4,7 +4,7 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import ResizeHandle from "@/core/components/layout/ResizeHandle";
 import { useLayoutValue } from "@/core/preferences/LayoutPreferences";
 import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
-import { durationSeconds, isGitHubActiveStatus, normalizeGitHubStatus, type GitHubJob } from "../utils/github";
+import { durationSeconds, isGitHubActiveStatus, normalizeGitHubStatus, type GitHubJob } from "@/core/github/github";
 import { pipelineRefs, ProviderBadge } from "./PipelineShared";
 import type { GitRef } from "@/core/types/git.types";
 import { RunWorkflowDialog } from "./GitHubRunDialog";

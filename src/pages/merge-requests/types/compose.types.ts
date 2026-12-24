@@ -1,4 +1,5 @@
-import type { GitLabError, GitLabTarget, Pipeline } from "@/core/gitlab/gitlab";
+import type { Pipeline } from "@/core/gitlab/gitlab";
+import type { HostError, HostTarget } from "@/core/hosting/hosting";
 import type { MergeRequest, MergeRequestCommit } from "./merge-requests.types";
 
 export type ServerBranch = { name: string; sha: string; default: boolean; protected: boolean };
@@ -26,7 +27,7 @@ export type Preview = {
   target: ServerBranch;
   existing: MergeRequest[];
   comparison: Comparison | null;
-  comparisonError: GitLabError | null;
+  comparisonError: HostError | null;
   pipeline: Pipeline | null;
 };
 export type LocalBranch = {
@@ -59,7 +60,7 @@ export type ComposeStart = {
   push?: () => void;
 };
 export type ComposeOpen = {
-  target: GitLabTarget;
+  target: HostTarget;
   project: string;
   request: Pick<MergeRequest, "iid" | "web_url">;
   sha: string | null;

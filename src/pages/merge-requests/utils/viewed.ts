@@ -1,9 +1,9 @@
-import type { GitLabTarget } from "@/core/gitlab/gitlab";
+import type { HostTarget } from "@/core/hosting/hosting";
 
 type Viewed = { head: string; files: string[] };
 const limit = 100;
 
-export const viewedKey = ({ instance }: Pick<GitLabTarget, "instance">, project: string, iid: number) =>
+export const viewedKey = ({ instance }: Pick<HostTarget, "instance">, project: string, iid: number) =>
   `${instance}|${project}!${iid}`;
 
 function readAll(raw: string | null): Record<string, Viewed> {

@@ -1,11 +1,11 @@
 import { type Dispatch, type RefObject, type SetStateAction, useEffect, useRef, useState } from "react";
-import type { PipelineProvider, UnifiedRemote } from "../components/PipelineShared";
+import type { HostProvider, HostRemote } from "@/core/hosting/hosting";
 import { gitLabError, normalizeInstance } from "@/core/gitlab/gitlab";
 import pipelinesApi from "../services/api";
-import { updateGitHubPreferences } from "../utils/github-preferences";
+import { updateGitHubPreferences } from "@/core/github/github-preferences";
 import { updateGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import { saveSelection } from "../utils/pipeline-selection";
-import { gitHubError } from "../utils/github";
+import { saveSelection } from "@/core/hosting/selection";
+import { gitHubError } from "@/core/github/github";
 
 export function useProviderConnect({
   detectedProvider,
@@ -20,11 +20,11 @@ export function useProviderConnect({
   ghConnected,
   focused,
 }: {
-  detectedProvider: PipelineProvider | null;
-  activeRemote: UnifiedRemote | undefined;
+  detectedProvider: HostProvider | null;
+  activeRemote: HostRemote | undefined;
   primaryRawRemote: { name: string; host: string; project: string };
   repositoryPath: string;
-  setPickedRemote: Dispatch<SetStateAction<{ provider: PipelineProvider; remote: string } | null>>;
+  setPickedRemote: Dispatch<SetStateAction<{ provider: HostProvider; remote: string } | null>>;
   mounted: RefObject<boolean>;
   visible: boolean;
   remotesLoaded: boolean;
@@ -32,7 +32,7 @@ export function useProviderConnect({
   ghConnected: boolean;
   focused: boolean;
 }) {
-  const [connectProvider, setConnectProvider] = useState<PipelineProvider>("github");
+  const [connectProvider, setConnectProvider] = useState<HostProvider>("github");
   const [connectProviderTouched, setConnectProviderTouched] = useState(false);
   const [connectUrl, setConnectUrl] = useState("https://github.com");
   const [connectUrlTouched, setConnectUrlTouched] = useState(false);
@@ -62,7 +62,7 @@ export function useProviderConnect({
     }
   })();
 
-  function switchConnectProvider(next: PipelineProvider) {
+  function switchConnectProvider(next: HostProvider) {
     setConnectProviderTouched(true);
     setConnectProvider(next);
     setConnectError(null);

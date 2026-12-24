@@ -17,7 +17,7 @@ const project = (path, requests, values = {}) => ({
   clones: [path],
   project: `acme/${path.split("/").pop()}`,
   username: "me",
-  target: { path, remote: "origin", instance: "https://gitlab.example/" },
+  target: { provider: "gitlab", path, remote: "origin", instance: "https://gitlab.example/" },
   requests,
   error: null,
   ...values,
@@ -51,6 +51,17 @@ test("not read yet, no GitLab project and an error are told apart", () => {
   assert.deepEqual(reviewsOf(null, paths, {}), {});
   const reviews = reviewsOf([project("/work/shop", null, { error: { code: "network" } })], paths, {});
   assert.equal(reviews["/work/local"], null);
-  assert.deepEqual(reviews["/work/shop"], { entries: null, error: "gitlab.error.network" });
-  assert.deepEqual(reviewsOf([project("/work/shop", null)], paths, {})["/work/shop"], { entries: null, error: null });
+  assert.deepEqual(reviews["/work/shop"], { provider: "gitlab", entries: null, error: "gitlab.error.network" });
+  assert.deepEqual(reviewsOf([project("/work/shop", null)], paths, {})["/work/shop"], {
+    provider: "gitlab",
+    entries: null,
+    error: null,
+  });
+  const github = project("/work/shop", null, { error: { code: "gh_auth" } });
+  github.target.provider = "github";
+  assert.deepEqual(reviewsOf([github], paths, {})["/work/shop"], {
+    provider: "github",
+    entries: null,
+    error: "github.error.gh_auth",
+  });
 });

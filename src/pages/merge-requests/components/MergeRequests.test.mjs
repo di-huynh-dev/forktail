@@ -36,7 +36,7 @@ const project = (requests, values = {}) => ({
   name: "shop",
   project: "acme/shop",
   username: "me",
-  target: { path: "/work/shop", remote: "origin", instance: "https://gitlab.example/" },
+  target: { provider: "gitlab", path: "/work/shop", remote: "origin", instance: "https://gitlab.example/" },
   requests,
   error: null,
   ...values,
@@ -210,6 +210,7 @@ test("the overview names approvers, the last pipeline and where a comment was wr
 test("unreadable pipelines and approvals are not presented as missing", async () => {
   const html = await overview({ pipelines: null, approvals: null });
   assert.doesNotMatch(html, /Not checked by CI|Not approved yet/);
+  assert.match(html, /Pipelines can&#x27;t be read/);
 });
 
 test("everything is translated in Vietnamese", async () => {

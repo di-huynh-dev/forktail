@@ -6,17 +6,7 @@ import { openLink } from "@/core/links/open-link";
 import { resolveLink } from "@/core/links/web-url";
 import { sortTagNames } from "@/core/git/tag-order";
 import type { GitRef } from "@/core/types/git.types";
-
-export type PipelineProvider = "github" | "gitlab";
-
-export type UnifiedRemote = {
-  provider: PipelineProvider;
-  name: string;
-  host: string;
-  project: string;
-  instance: string;
-  origin?: string | null;
-};
+import type { HostProvider } from "@/core/hosting/hosting";
 
 export type PipelineRef = { name: string; tag: boolean };
 export const pipelineRefKey = (ref: PipelineRef) => `${ref.tag ? "tag" : "branch"}:${ref.name}`;
@@ -181,7 +171,7 @@ export function Status({ status, compact = false, size }: { status: string; comp
   );
 }
 
-export function ProviderBadge({ provider }: { provider: PipelineProvider }) {
+export function ProviderBadge({ provider }: { provider: HostProvider }) {
   return (
     <span
       className="pipeline-provider-badge"
@@ -202,7 +192,7 @@ export function ProviderLink({
   className,
   children,
 }: {
-  provider: PipelineProvider;
+  provider: HostProvider;
   url: string | null;
   instance: string;
   project?: string | null;

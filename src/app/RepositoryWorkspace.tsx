@@ -34,6 +34,8 @@ import type { FileSelection, WorktreeChanges } from "@/core/git/worktree";
 import { worktreeFamily } from "@/core/git/worktrees";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import ErrorBoundary from "@/core/components/feedback/ErrorBoundary";
+import { useRepositoryHost } from "@/core/hosting/use-repository-host";
+import { wordingKey, type HostWording } from "@/core/hosting/wording";
 import { NavigationRail } from "@/app/components/NavigationRail";
 import CommandPalette, {
   modifierKey,
@@ -81,6 +83,7 @@ import { useSidebarLayout } from "@/app/hooks/use-sidebar-layout";
 import { useRepositoryState } from "@/app/hooks/use-repository-state";
 import { useTerminalTools } from "@/app/hooks/use-terminal-tools";
 import { useWorkspaceViews } from "@/app/hooks/use-workspace-views";
+import { requestsButton } from "@/app/utils/requests-button";
 import { WorkflowQuickMenu } from "@/app/components/WorkflowQuickMenu";
 import { RepositoryMenu } from "@/app/components/RepositoryMenu";
 import { WorkspaceStatusBar } from "@/app/components/WorkspaceStatusBar";
@@ -130,6 +133,8 @@ function RepositoryWorkspaceContent({
   jump = null,
   onJumpHandled,
   onCreateRequest,
+  onShowRequests,
+  onConnectHost,
   onPushed,
 }: {
   onTerminalStateChange?: (path: string, count: number) => void;
@@ -163,6 +168,8 @@ function RepositoryWorkspaceContent({
   jump?: RepositoryJump | null;
   onJumpHandled?: () => void;
   onCreateRequest?: (start: Omit<ComposeStart, "path">) => void;
+  onShowRequests?: () => void;
+  onConnectHost?: (wording: HostWording) => void;
   onPushed?: (push: BranchPush) => void;
 }) {
   const { t, message } = useI18n();
@@ -316,6 +323,8 @@ function RepositoryWorkspaceContent({
     remoteOf,
     sync,
   } = useRepositoryState({ bare, repositoryPath, refreshRevision, active });
+  const host = useRepositoryHost({ path: repositoryPath, revision: remoteList, active });
+  const worded = (key: string) => wordingKey(host.wording, key);
   const [changes, setChanges] = useState<WorktreeChanges | null>(null);
   const [sidebarPreference, setSidebarOpen] = useLayoutValue("sidebarOpen");
   const [refTree, setRefTree] = useLayoutValue("refTree");
@@ -662,6 +671,17 @@ function RepositoryWorkspaceContent({
       push: kind === "local" && name && name === currentBranch ? click(".push-options") : undefined,
     });
   };
+  const showRequests = () => {
+    const next = requestsButton(host);
+    if (next === "dialog") setGitlabDialog("merge-requests");
+    else if (next === "page") onShowRequests?.();
+    else if (next === "noRemote") showToast({ text: t(worded("mergeRequests.compose.noRemote")) });
+    else
+      showToast({
+        text: t(worded("mergeRequests.connectHint")),
+        action: { label: worded("mergeRequests.compose.connect"), run: () => onConnectHost?.(host.wording) },
+      });
+  };
   const {
     branchTargets,
     canDelete,
@@ -704,6 +724,7 @@ function RepositoryWorkspaceContent({
     setBranchRequest,
     setDeleteBranches,
     onCompare: compareBranches,
+    createRequestLabel: t(worded("mergeRequests.compose.menu")),
     onCreateRequest: onCreateRequest && ((kind, name) => createRequest(kind, name)),
   });
   const openExternally = (open: () => Promise<unknown>) =>
@@ -713,7 +734,7 @@ function RepositoryWorkspaceContent({
       ? [
           {
             id: "create-merge-request",
-            label: t("mergeRequests.compose.menu"),
+            label: t(worded("mergeRequests.compose.menu")),
             group: branchGroup,
             icon: "git-pull-request" as const,
             disabled: !remoteList.length,
@@ -1365,7 +1386,8 @@ function RepositoryWorkspaceContent({
           setCommitPanelOpen={setCommitPanelOpen}
           commitPanelOpen={commitPanelOpen}
           bare={bare}
-          setGitlabDialog={setGitlabDialog}
+          requestsLabel={t(worded("mergeRequests.title"))}
+          onRequests={showRequests}
           pipelinesOpen={pipelinesOpen}
           showPipelines={showPipelines}
           hasFailedPipelineAlert={hasFailedPipelineAlert}
@@ -1430,7 +1452,8 @@ function RepositoryWorkspaceContent({
           groupView={groupView}
           toggleSidebar={toggleSidebar}
           bare={bare}
-          setGitlabDialog={setGitlabDialog}
+          requestsLabel={t(worded("mergeRequests.title"))}
+          onRequests={showRequests}
           history={history}
           visibility={visibility}
           showBranchMenu={showBranchMenu}
@@ -1868,7 +1891,7 @@ function RepositoryWorkspaceContent({
             onClose: () => setGitlabDialog(null),
             onRefresh,
             onDone: (text: string, error?: boolean) => showToast({ text, error }),
-            onSettings: () => onSettings?.("gitlab"),
+            onSettings: () => onConnectHost?.("gitlab"),
           };
           return gitlabDialog === "fork" ? <ForkDialog {...props} /> : <MergeRequestsDialog {...props} />;
         })()}

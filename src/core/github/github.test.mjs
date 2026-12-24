@@ -11,9 +11,8 @@ import {
   readGitHubPreferences,
   safeGitHubUrl,
   selectGitHubRemote,
-  uncertainGitHubWrite,
 } from "./github.ts";
-import { jobLogText, parseJobLog } from "../../../core/gitlab/gitlab.ts";
+import { jobLogText, parseJobLog } from "../gitlab/gitlab.ts";
 
 test("normalizes GitHub status and conclusion pairs to shared semantic states", () => {
   assert.equal(normalizeGitHubStatus("queued", null), "pending");
@@ -78,8 +77,6 @@ test("GitHub remote selection and safe URL checks work strictly", () => {
     "https://github.com/org/repo/actions/runs/1",
   );
   assert.equal(safeGitHubUrl("https://github.com.evil/org/repo", "https://github.com/"), null);
-  assert.equal(uncertainGitHubWrite({ code: "gh_timeout" }), true);
-  assert.equal(uncertainGitHubWrite({ code: "gh_missing" }), false);
 });
 
 test("parseJobLog parses GitHub Actions timestamps, collapsible groups, and annotations", () => {

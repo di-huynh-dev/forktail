@@ -1,9 +1,10 @@
-import { gitLabTargetOf, type GitLabPreferences, type GitLabRemote, type GitLabTarget } from "@/core/gitlab/gitlab";
-import { projectUrl } from "@/core/links/web-url";
+import type { HostTarget } from "@/core/hosting/hosting";
+import { hostTargetOf, type FoundRemotes, type HostPreferences, type RemotePick } from "@/core/hosting/remotes";
+import { encodedPath, projectUrl } from "@/core/links/web-url";
 import type { MergeRequest, PushedBranch } from "../types/merge-requests.types";
 
-export type GitLabPlace = { kind: "gitlab"; target: GitLabTarget; project: string; url: string | null; main: boolean };
-export type PushPlace = GitLabPlace | { kind: "github"; url: string } | { kind: "connect" };
+export type ServerPlace = { kind: "server"; target: HostTarget; project: string; url: string | null; main: boolean };
+export type PushPlace = ServerPlace | { kind: "github"; url: string } | { kind: "connect" };
 export type PushNext =
   | { kind: "none" }
   | { kind: "create" }
@@ -11,51 +12,56 @@ export type PushNext =
   | { kind: "choose"; requests: MergeRequest[] }
   | { kind: "web"; url: string; unchecked: boolean };
 
-const encodedPath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+const trimmed = (url: string) => url.replace(/\/+$/, "");
+const pages = {
+  gitlab: {
+    open: (project: string, branch: string) =>
+      `${trimmed(project)}/-/merge_requests?${new URLSearchParams({ state: "opened", source_branch: branch })}`,
+    create: (project: string, branch: string) =>
+      `${trimmed(project)}/-/merge_requests/new?${new URLSearchParams({ "merge_request[source_branch]": branch })}`,
+  },
+  github: {
+    open: (project: string, branch: string) =>
+      `${trimmed(project)}/pulls?${new URLSearchParams({ q: `is:pr is:open head:${branch}` })}`,
+    create: (project: string, branch: string) => `${trimmed(project)}/pull/new/${encodedPath(branch)}`,
+  },
+};
 
 export function pushPlace(
   path: string,
-  remotes: GitLabRemote[],
-  preferences: GitLabPreferences,
-  remoteName: string,
-  branch: string,
+  remotes: FoundRemotes,
+  preferences: HostPreferences,
+  push: { remote: string; branch: string },
+  picked: RemotePick | null,
 ): PushPlace | null {
-  const { remote, target } = gitLabTargetOf(path, remotes, preferences, remoteName);
+  const { remote, target } = hostTargetOf(path, remotes, preferences, { name: push.remote });
   if (!remote) return null;
   if (target)
     return {
-      kind: "gitlab",
+      kind: "server",
       target,
       project: remote.project,
       url: projectUrl(remote, target.instance),
-      main: gitLabTargetOf(path, remotes, preferences).remote?.name === remote.name,
+      main: hostTargetOf(path, remotes, preferences, { picked }).remote?.name === remote.name,
     };
   if (remote.host === "github.com")
-    return { kind: "github", url: `https://github.com/${encodedPath(remote.project)}/pull/new/${encodedPath(branch)}` };
+    return {
+      kind: "github",
+      url: pages.github.create(`https://github.com/${encodedPath(remote.project)}`, push.branch),
+    };
   return remote.host.includes("gitlab") ? { kind: "connect" } : null;
 }
 
-const pageUrl = (project: string, page: string, query: Record<string, string>) =>
-  `${project.replace(/\/+$/, "")}/-/merge_requests${page}?${new URLSearchParams(query)}`;
-
 export function nextAfterPush(
-  project: string | null,
+  { target, url }: Pick<ServerPlace, "target" | "url">,
   found: PushedBranch | null,
   branch: string,
   environment: boolean,
 ): PushNext {
+  const { open, create } = pages[target.provider];
   if (found?.requests.length === 1) return { kind: "view", request: found.requests[0] };
   if (found?.requests.length) return { kind: "choose", requests: found.requests };
   if (environment || found?.default) return { kind: "none" };
-  if (!found)
-    return project
-      ? { kind: "web", unchecked: true, url: pageUrl(project, "", { state: "opened", source_branch: branch }) }
-      : { kind: "none" };
-  return found.fork
-    ? {
-        kind: "web",
-        unchecked: false,
-        url: pageUrl(found.projectUrl, "/new", { "merge_request[source_branch]": branch }),
-      }
-    : { kind: "create" };
+  if (!found) return url ? { kind: "web", unchecked: true, url: open(url, branch) } : { kind: "none" };
+  return found.fork ? { kind: "web", unchecked: false, url: create(found.projectUrl, branch) } : { kind: "create" };
 }

@@ -1,4 +1,5 @@
 import { invoke } from "@/libs/tauri/tauri-core";
+import type { GitHubRemote } from "@/core/github/github";
 import type { GitLabRemote } from "@/core/gitlab/gitlab";
 import type {
   CommitDetails,
@@ -32,6 +33,8 @@ const gitApi = {
   }): Promise<PullResult | PullConfirmation> => invoke("repository_pull", args),
   gitlabRemotes: (args: { path: string; instances: string[] }): Promise<GitLabRemote[]> =>
     invoke("gitlab_remotes", args),
+  githubRemotes: (args: { path: string; instances: string[] }): Promise<GitHubRemote[]> =>
+    invoke("github_remotes", args),
   commitDetails: (args: { path: string; commitId: string }): Promise<CommitDetails> =>
     invoke("repository_commit_details", args),
   createStash: (args: { path: string; message: string; paths: string[] | null }): Promise<void> =>

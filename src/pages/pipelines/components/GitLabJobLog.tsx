@@ -3,7 +3,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { showToast } from "@/core/components/feedback/Toasts";
 import { jobLogText, parseJobLog, type GitLabError, type JobLog, type LogSpan } from "@/core/gitlab/gitlab";
-import { durationSeconds, normalizeGitHubStatus, type GitHubStep } from "../utils/github";
+import { durationSeconds, normalizeGitHubStatus, type GitHubStep } from "@/core/github/github";
 import { formatDuration, StatusGlyph } from "./PipelineShared";
 
 function LogText({ span }: { span: LogSpan }) {

@@ -2,12 +2,13 @@ import { DisclosureSummary } from "@/core/components/icon/WorkspaceControls";
 import { useState } from "react";
 import Markdown from "@/core/components/markdown/Markdown";
 import { pipelineStatusKey } from "@/core/gitlab/gitlab";
+import type { HostUser } from "@/core/hosting/hosting";
 import { useI18n } from "@/core/i18n/i18n";
 import { parseMarkdown } from "@/core/utils/markdown";
 import { formatRelativeTime } from "@/core/utils/relative-time";
 import type { Discussion, DiscussionActions, LineFocus, MergeRequestDetail } from "../types/merge-requests.types";
 import { isOpen, keyOf, positionOf, positionPath, visibleDiscussions } from "../utils/discussions";
-import { headPipeline } from "../utils/merge";
+import { fromFork, headPipeline } from "../utils/merge";
 import CommentForm from "./CommentForm";
 import MergeRequestDiscussion from "./MergeRequestDiscussion";
 import "./MergeRequestReview.css";
@@ -31,7 +32,9 @@ export default function MergeRequestOverview({
   const discussions = visibleDiscussions(detail.discussions);
   const sorted = [...discussions].sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
   const head = headPipeline(detail);
-  const approvers = approvals?.approved_by.map(({ user }) => user.name || user.username) ?? [];
+  const names = (people: { user: HostUser }[] = []) => people.map(({ user }) => user.name || user.username);
+  const approvers = names(approvals?.approved_by);
+  const objectors = names(approvals?.changes_requested_by);
   const facts = [
     approvals && {
       text: approvers.length
@@ -39,15 +42,20 @@ export default function MergeRequestOverview({
         : t("mergeRequests.notApproved"),
       tone: approvers.length ? "success" : undefined,
     },
+    objectors.length > 0 && {
+      text: t("mergeRequests.changesRequestedBy", { names: objectors.join(", ") }),
+      tone: "warning",
+    },
     head && {
       text: t(head.earlier ? "mergeRequests.pipelineOfEarlier" : "mergeRequests.pipeline", {
         status: t(pipelineStatusKey(head.pipeline.status)),
       }),
       tone: head.pipeline.status === "failed" ? "error" : undefined,
     },
-    pipelines && !head && { text: t("mergeRequests.notChecked"), tone: "warning" },
+    !head && { text: t(pipelines ? "mergeRequests.notChecked" : "mergeRequests.pipelineUnreadable"), tone: "warning" },
     request.has_conflicts && { text: t("mergeRequests.conflicts"), tone: "error" },
     request.draft && { text: t("mergeRequests.draft"), tone: undefined },
+    fromFork(request) && { text: t("mergeRequests.fromFork"), tone: undefined },
   ].filter((fact) => !!fact);
 
   const place = (discussion: Discussion) => {

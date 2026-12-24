@@ -4,13 +4,31 @@ import ConfirmDialog from "@/core/components/feedback/ConfirmDialog";
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { SearchSelect } from "@/core/components/select/SearchSelect";
 import { profileOf, type ProjectProfiles } from "@/core/environments/project-profiles";
+import type { HostTarget } from "@/core/hosting/hosting";
+import { HostScope, type HostWording } from "@/core/hosting/wording";
 import { useI18n } from "@/core/i18n/i18n";
 import type { EditorPreferences } from "@/core/preferences/editor-preferences";
 import type { ComposeOpen, ComposeStart } from "../types/compose.types";
-import ComposerBody from "./ComposerBody";
+import ComposerBody, { type ComposerStatus } from "./ComposerBody";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./MergeRequestReview.css";
 import "./MergeRequestComposer.css";
+
+function DiscardDialog({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
+  const { t } = useI18n();
+  return (
+    <ConfirmDialog
+      title={t("mergeRequests.compose.discardTitle")}
+      description={t("mergeRequests.compose.discardHint")}
+      confirm={t("mergeRequests.compose.discard")}
+      busy={false}
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
+  );
+}
+
+const untouched: ComposerStatus = { dirty: false, busy: false, wording: "both" };
 
 export default function MergeRequestComposer({
   start,
@@ -29,15 +47,15 @@ export default function MergeRequestComposer({
   preferences: EditorPreferences;
   onOpen: (request: ComposeOpen) => void;
   onCreated: (request: ComposeOpen) => void;
-  onOpenUrl: (url: string, instance: string) => void;
-  onSettings: () => void;
+  onOpenUrl: (url: string, target: HostTarget) => void;
+  onSettings: (wording: HostWording) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const titleId = useId();
   const dialog = useModalDialog();
   const [path, setPath] = useState(start.path);
-  const [state, setState] = useState({ dirty: false, busy: false });
+  const [state, setState] = useState(untouched);
   const [discard, setDiscard] = useState<{ run: () => void } | null>(null);
   const leave = (run: () => void) => {
     if (state.busy) return;
@@ -119,18 +137,16 @@ export default function MergeRequestComposer({
         </>
       )}
       {discard && (
-        <ConfirmDialog
-          title={t("mergeRequests.compose.discardTitle")}
-          description={t("mergeRequests.compose.discardHint")}
-          confirm={t("mergeRequests.compose.discard")}
-          busy={false}
-          onConfirm={() => {
-            setDiscard(null);
-            setState({ dirty: false, busy: false });
-            discard.run();
-          }}
-          onClose={() => setDiscard(null)}
-        />
+        <HostScope wording={state.wording}>
+          <DiscardDialog
+            onConfirm={() => {
+              setDiscard(null);
+              setState(untouched);
+              discard.run();
+            }}
+            onClose={() => setDiscard(null)}
+          />
+        </HostScope>
       )}
     </dialog>
   );

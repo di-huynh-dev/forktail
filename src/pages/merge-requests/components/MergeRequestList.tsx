@@ -25,14 +25,14 @@ export default function MergeRequestList({
   onRetry: () => void;
   onSettings: () => void;
 }) {
-  const { t, message } = useI18n();
+  const { t } = useI18n();
   if (!connected)
     return (
       <div className="merge-request-empty">
         <Icon name="git-pull-request" size={24} />
         <p>{t("mergeRequests.connectHint")}</p>
         <button type="button" onClick={onSettings}>
-          {t("gitlabRemotes.openSettings")}
+          {t("mergeRequests.openSettings")}
         </button>
       </div>
     );
@@ -43,7 +43,7 @@ export default function MergeRequestList({
         <Icon name="git-pull-request" size={24} />
         <p>{t("mergeRequests.noProjects")}</p>
         <button type="button" onClick={onSettings}>
-          {t("gitlabRemotes.openSettings")}
+          {t("mergeRequests.openSettings")}
         </button>
       </div>
     );
@@ -60,10 +60,10 @@ export default function MergeRequestList({
           </button>
         ))}
       </div>
-      {failed.map(({ path, name, error }) => (
+      {failed.map(({ path, name, target, error }) => (
         <div key={path} className="merge-request-failed" role="alert">
           <span>
-            <strong>{name}</strong> {message(`gitlab.error.${error?.code}`)}
+            <strong>{name}</strong> {t(`${target.provider}.error.${error?.code}`)} {error?.reason}
           </span>
           <button type="button" onClick={onRetry}>
             {t("common.retry")}

@@ -11,7 +11,7 @@ import {
   type GitHubRun,
   type GitHubRunDetail,
   type GitHubRunPage,
-} from "../utils/github";
+} from "@/core/github/github";
 import { ProviderLink, Status } from "./PipelineShared";
 import { useI18n } from "@/core/i18n/i18n";
 import type { Dispatch, SetStateAction } from "react";

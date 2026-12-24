@@ -14,14 +14,15 @@ import {
   type Pipeline,
 } from "@/core/gitlab/gitlab";
 import { updateGitLabPreferences, useGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import { updateGitHubPreferences, useGitHubPreferences } from "../utils/github-preferences";
+import { updateGitHubPreferences, useGitHubPreferences } from "@/core/github/github-preferences";
 import { setPreferredPipelineSettingsProvider } from "./PipelineSettings";
-import { ProviderBadge, pipelineRefs, type PipelineProvider } from "./PipelineShared";
+import type { HostProvider } from "@/core/hosting/hosting";
+import { ProviderBadge, pipelineRefs } from "./PipelineShared";
 import { isPipelineWatched, toggleWatchPipeline, usePipelineWatches } from "../services/gitlab-notifications";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./GitLab.css";
 import type { GitRef } from "@/core/types/git.types";
-import { saveSelection } from "../utils/pipeline-selection";
+import { saveSelection } from "@/core/hosting/selection";
 import { NewPipeline } from "./GitLabNewPipeline";
 import { type StageEntry } from "./GitLabStages";
 import type { PipelineJumpTarget } from "../types/pipelines.types";
@@ -267,7 +268,7 @@ export default function GitLabPipelines({
     setLogSelection(null);
   }
 
-  const allConnections: { provider: PipelineProvider; instance: string }[] = [
+  const allConnections: { provider: HostProvider; instance: string }[] = [
     ...ghPreferences.connections.map((c) => ({ provider: "github" as const, instance: c.instance })),
     ...preferences.connections.map((c) => ({ provider: "gitlab" as const, instance: c.instance })),
   ];
@@ -275,7 +276,7 @@ export default function GitLabPipelines({
     activeRemote &&
     (activeRemote.provider === "github" ? savedGh?.bindings[activeRemote.name] : saved?.bindings[activeRemote.name]),
   );
-  const openSettingsFor = (provider?: PipelineProvider) => {
+  const openSettingsFor = (provider?: HostProvider) => {
     if (provider) setPreferredPipelineSettingsProvider(provider);
     onSettings();
   };

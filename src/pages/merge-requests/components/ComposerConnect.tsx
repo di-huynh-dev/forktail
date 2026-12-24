@@ -1,5 +1,5 @@
 import { Icon } from "@/core/components/icon/WorkspaceControls";
-import type { GitLabRemote } from "@/core/gitlab/gitlab";
+import type { NamedRemote } from "@/core/hosting/remotes";
 import { useI18n } from "@/core/i18n/i18n";
 
 export default function ComposerConnect({
@@ -7,8 +7,8 @@ export default function ComposerConnect({
   remote,
   onSettings,
 }: {
-  remotes: GitLabRemote[];
-  remote: GitLabRemote | undefined;
+  remotes: NamedRemote[];
+  remote: NamedRemote | undefined;
   onSettings: () => void;
 }) {
   const { t } = useI18n();

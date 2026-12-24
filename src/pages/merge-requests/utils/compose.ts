@@ -1,6 +1,7 @@
 import { baseName, isCiPath, isLockfile, isMigrationPath } from "@/core/git/path-kinds";
 import { resolveMapping, stageOf, type ProjectProfile } from "@/core/environments/project-profiles";
-import { safeGitLabUrl } from "@/core/gitlab/gitlab";
+import type { HostTarget } from "@/core/hosting/hosting";
+import { encodedPath, trustedUrl } from "@/core/links/web-url";
 import type { ComposeOpen, LocalBranch, Preview, PreviewFile, ServerBranch } from "../types/compose.types";
 import type { InboxProject, MergeRequestCommit } from "../types/merge-requests.types";
 
@@ -152,14 +153,20 @@ export function lineTotals(files: PreviewFile[]): { added: number; removed: numb
   };
 }
 
-export function compareUrl({ project, source, target }: Preview, instance: string) {
-  const pair = `${encodeURIComponent(target.name)}...${encodeURIComponent(source.name)}`;
-  return safeGitLabUrl(`${project.web_url.replace(/\/+$/, "")}/-/compare/${pair}`, instance);
+export function compareUrl(
+  { project, source, target }: Preview,
+  { provider, instance }: Pick<HostTarget, "provider" | "instance">,
+) {
+  const [page, encode] =
+    provider === "github" ? (["compare", encodedPath] as const) : (["-/compare", encodeURIComponent] as const);
+  const pair = `${encode(target.name)}...${encode(source.name)}`;
+  return trustedUrl(`${project.web_url.replace(/\/+$/, "")}/${page}/${pair}`, instance);
 }
 
 export function opensInApp(projects: InboxProject[], { target, project }: Pick<ComposeOpen, "target" | "project">) {
   const shown = projects.find(({ clones }) => clones.includes(target.path));
   if (!shown || shown.target.instance !== target.instance) return false;
   const prefix = new URL(target.instance).pathname.replace(/^\/|\/$/g, "");
-  return shown.project === project || (!!prefix && shown.project === `${prefix}/${project}`);
+  const same = (other: string) => shown.project.toLowerCase() === other.toLowerCase();
+  return same(project) || (!!prefix && same(`${prefix}/${project}`));
 }

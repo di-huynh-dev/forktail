@@ -4,8 +4,10 @@ import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { SearchSelect } from "@/core/components/select/SearchSelect";
 import { stageOf, type ProjectProfile } from "@/core/environments/project-profiles";
 import { useI18n } from "@/core/i18n/i18n";
+import type { HostTarget } from "@/core/hosting/hosting";
+import { HostScope, type HostWording } from "@/core/hosting/wording";
 import type { EditorPreferences } from "@/core/preferences/editor-preferences";
-import { useComposer } from "../hooks/use-composer";
+import { useComposer, type ComposerState } from "../hooks/use-composer";
 import type { ComposeOpen, ComposeStart } from "../types/compose.types";
 import { compareUrl, composeWarnings } from "../utils/compose";
 import ComposerCommits from "./ComposerCommits";
@@ -17,44 +19,63 @@ import ComposerNotice from "./ComposerNotice";
 
 const views = ["overview", "commits", "files"] as const;
 
-export default function ComposerBody({
-  titleId,
-  path,
-  name,
-  projectField,
-  start,
-  profile,
-  preferences,
-  onState,
-  onOpen,
-  onCreated,
-  onOpenUrl,
-  onSettings,
-  onPush,
-  onCancel,
-}: {
+export type ComposerStatus = { dirty: boolean; busy: boolean; wording: HostWording };
+
+type ViewProps = {
   titleId: string;
-  path: string;
   name: string;
   projectField: ReactNode;
   start: ComposeStart;
   profile: ProjectProfile | null;
   preferences: EditorPreferences;
-  onState: (state: { dirty: boolean; busy: boolean }) => void;
   onOpen: (request: ComposeOpen) => void;
-  onCreated: (request: ComposeOpen) => void;
-  onOpenUrl: (url: string, instance: string) => void;
-  onSettings: () => void;
+  onOpenUrl: (url: string, target: HostTarget) => void;
+  onSettings: (wording: HostWording) => void;
   onPush?: () => void;
   onCancel: () => void;
+};
+
+export default function ComposerBody({
+  path,
+  onState,
+  onCreated,
+  ...view
+}: ViewProps & {
+  path: string;
+  onState: (state: ComposerStatus) => void;
+  onCreated: (request: ComposeOpen) => void;
 }) {
+  const composer = useComposer({ path, start: view.start, profile: view.profile, onCreated });
+  const { dirty, phase, wording } = composer;
+  const busy = phase === "sending";
+  useEffect(() => onState({ dirty, busy, wording }), [dirty, busy, wording, onState]);
+  return (
+    <HostScope wording={wording}>
+      <ComposerView {...view} composer={composer} />
+    </HostScope>
+  );
+}
+
+function ComposerView({
+  composer,
+  titleId,
+  name,
+  projectField,
+  start,
+  profile,
+  preferences,
+  onOpen,
+  onOpenUrl,
+  onSettings,
+  onPush,
+  onCancel,
+}: ViewProps & { composer: ComposerState }) {
   const { t } = useI18n();
-  const composer = useComposer({ path, start, profile, onCreated });
-  const { target, source, targetBranch, preview, block, phase, existing, dirty } = composer;
+  const { target, source, targetBranch, preview, block, phase, existing, wording } = composer;
   const [view, setView] = useState<(typeof views)[number]>("overview");
   const [confirming, setConfirming] = useState(false);
   const busy = phase === "sending";
-  useEffect(() => onState({ dirty, busy }), [dirty, busy, onState]);
+  const openSettings = () => onSettings(wording);
 
   const comparison = preview?.comparison ?? null;
   const warnings = preview ? composeWarnings(preview, profile, composer.local) : [];
@@ -73,8 +94,8 @@ export default function ComposerBody({
             ? "existing"
             : (block ?? (composer.failure ? "failed" : "ready"));
   const openCompare = () => {
-    const url = preview && target && compareUrl(preview, target.instance);
-    if (url && target) onOpenUrl(url, target.instance);
+    const url = preview && target && compareUrl(preview, target);
+    if (url && target) onOpenUrl(url, target);
   };
   const branchField = (kind: "source" | "target", value: string | null, onChange: (branch: string) => void) => {
     const label = t(`mergeRequests.compose.${kind}`);
@@ -155,7 +176,7 @@ export default function ComposerBody({
       {!composer.remotes && !composer.error && <Skeleton rows={6} label={t("common.loading")} />}
       {composer.remotes && !target && (
         <div className="merge-request-body">
-          <ComposerConnect remotes={composer.remotes} remote={composer.remote} onSettings={onSettings} />
+          <ComposerConnect remotes={composer.remotes} remote={composer.remote} onSettings={openSettings} />
         </div>
       )}
       {(target || composer.error) && (
@@ -163,7 +184,7 @@ export default function ComposerBody({
           composer={composer}
           promotion={!!start.promotion}
           onPush={onPush}
-          onSettings={onSettings}
+          onSettings={openSettings}
           onCompare={preview ? openCompare : undefined}
           onOpen={(request) => target && onOpen({ target, project, request, sha: null })}
         />

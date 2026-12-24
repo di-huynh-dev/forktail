@@ -158,11 +158,17 @@ test("line totals stay unknown when a file could not be counted", () => {
 });
 
 test("the compare page is only linked on the project's own instance", () => {
+  const gitlab = { provider: "gitlab", instance: "https://gitlab.example/" };
   assert.equal(
-    compose.compareUrl(preview(), "https://gitlab.example/"),
+    compose.compareUrl(preview(), gitlab),
     "https://gitlab.example/acme/shop/-/compare/dev...feature%2Flogin",
   );
-  assert.equal(compose.compareUrl(preview(), "https://other.example/"), null);
+  assert.equal(compose.compareUrl(preview(), { ...gitlab, instance: "https://other.example/" }), null);
+  const onGitHub = preview({ project: { ...preview().project, web_url: "https://github.com/acme/shop" } });
+  assert.equal(
+    compose.compareUrl(onGitHub, { provider: "github", instance: "https://github.com/" }),
+    "https://github.com/acme/shop/compare/dev...feature/login",
+  );
 });
 
 test("a created request opens in the app only when the inbox shows the same project", () => {
@@ -172,6 +178,7 @@ test("a created request opens in the app only when the inbox shows the same proj
   assert.equal(compose.opensInApp([project], open), true);
   assert.equal(compose.opensInApp([{ ...project, project: "acme/other" }], open), false);
   assert.equal(compose.opensInApp([{ ...project, project: "forks-acme/shop" }], open), false);
+  assert.equal(compose.opensInApp([{ ...project, project: "tools/Acme/Shop" }], open), true);
   assert.equal(
     compose.opensInApp([{ ...project, target: { ...target, instance: "https://gitlab.com/" } }], open),
     false,

@@ -1,5 +1,6 @@
 pub mod merge_requests;
 pub mod new_merge_request;
+use crate::hosting::{ApiError, MergeRequest, Pipeline, Project, Result, User};
 use crate::repository::git;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
@@ -34,24 +35,6 @@ impl GitLab {
     }
 }
 
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ApiError {
-    code: String,
-    retry_after: Option<u64>,
-    reason: Option<String>,
-}
-impl ApiError {
-    fn new(code: &str) -> Self {
-        Self {
-            code: code.into(),
-            retry_after: None,
-            reason: None,
-        }
-    }
-}
-type Result<T> = std::result::Result<T, ApiError>;
-
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Target {
     pub path: String,
@@ -67,18 +50,6 @@ pub struct Remote {
     // Scheme, host and port only: never credentials or a path.
     origin: Option<String>,
 }
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct User {
-    pub name: String,
-    pub username: String,
-}
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Project {
-    id: u64,
-    name: String,
-    path_with_namespace: String,
-    web_url: String,
-}
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Namespace {
     path: String,
@@ -92,65 +63,6 @@ pub struct ProjectRemote {
     ssh_url_to_repo: String,
     web_url: String,
     namespace: Namespace,
-}
-#[derive(Debug, Deserialize, Serialize)]
-pub struct MergeRequest {
-    iid: u64,
-    title: String,
-    source_branch: String,
-    target_branch: String,
-    source_project_id: u64,
-    target_project_id: u64,
-    author: Option<User>,
-    web_url: String,
-    #[serde(default)]
-    draft: bool,
-    updated_at: Option<String>,
-    created_at: Option<String>,
-    description: Option<String>,
-    state: Option<String>,
-    sha: Option<String>,
-    #[serde(default)]
-    has_conflicts: bool,
-    merge_status: Option<String>,
-    #[serde(default)]
-    user_notes_count: u64,
-    changes_count: Option<String>,
-    diff_refs: Option<DiffRefs>,
-    detailed_merge_status: Option<String>,
-    #[serde(default)]
-    squash: bool,
-    force_remove_source_branch: Option<bool>,
-    user: Option<MergeRights>,
-}
-#[derive(Debug, Deserialize, Serialize)]
-pub struct MergeRights {
-    #[serde(default)]
-    can_merge: bool,
-}
-#[derive(Debug, Deserialize, Serialize)]
-pub struct DiffRefs {
-    base_sha: String,
-    head_sha: String,
-    start_sha: String,
-}
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct Pipeline {
-    id: u64,
-    iid: Option<u64>,
-    name: Option<String>,
-    status: String,
-    #[serde(rename = "ref")]
-    reference: String,
-    sha: String,
-    source: Option<String>,
-    created_at: String,
-    web_url: String,
-    duration: Option<f64>,
-    user: Option<User>,
-    // Subject of the triggering commit, read from the local repository when it has that commit.
-    #[serde(default, skip_deserializing)]
-    title: Option<String>,
 }
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Downstream {

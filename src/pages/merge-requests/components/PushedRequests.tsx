@@ -42,7 +42,7 @@ export default function PushedRequests({
           <li key={`${request.target_project_id} ${request.iid}`}>
             <button type="button" data-autofocus={index === 0 || undefined} onClick={() => onOpen(request)}>
               <strong>
-                !{request.iid} {request.title}
+                {t("mergeRequests.number", { iid: request.iid })} {request.title}
               </strong>
               <code>
                 {request.source_branch} → {request.target_branch}

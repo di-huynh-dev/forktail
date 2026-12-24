@@ -64,6 +64,7 @@
 }
 .composer-description-bar .dialog-segments button {
   padding: 3px 10px;
+  white-space: nowrap;
 }
 .composer-preview {
   min-height: 200px;

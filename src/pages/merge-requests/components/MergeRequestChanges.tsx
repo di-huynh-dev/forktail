@@ -4,7 +4,7 @@ import { DiffModeSwitch, FileBrowser } from "@/core/components/files/FileBrowser
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { parsePatch } from "@/core/diff/diff";
 import { highlightDiff } from "@/core/diff/syntax";
-import type { GitLabTarget } from "@/core/gitlab/gitlab";
+import type { HostTarget } from "@/core/hosting/hosting";
 import { useI18n } from "@/core/i18n/i18n";
 import type { EditorPreferences } from "@/core/preferences/editor-preferences";
 import { useMergeRequestDiff, useMergeRequestFiles } from "../hooks/use-merge-request-changes";
@@ -35,7 +35,7 @@ export default function MergeRequestChanges({
 }: {
   active: boolean;
   viewedKey: string;
-  target: GitLabTarget;
+  target: HostTarget;
   iid: number;
   refs: DiffRefs;
   discussions: Discussion[];
@@ -210,7 +210,7 @@ export default function MergeRequestChanges({
                 <CommentForm
                   key={open}
                   autoFocus
-                  draftKey={`line:${target.path}!${iid}:${refs.head_sha}:${file.path}:${open}`}
+                  draftKey={`line:${target.instance}${target.path}!${iid}:${refs.head_sha}:${file.path}:${open}`}
                   label={t("mergeRequests.commentLine", { line: line.newLine ?? line.oldLine ?? 0 })}
                   submit={t("mergeRequests.comment")}
                   onSend={(body) => onComment(body, linePosition(line, refs, file))}

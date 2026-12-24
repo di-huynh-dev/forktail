@@ -1,91 +1,10 @@
-use super::{ApiError, GitLab, MergeRequest, Page, Pipeline, ProjectApi, Result, Target, User, decode, page};
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use super::{GitLab, Page, ProjectApi, Target, decode, page};
+use crate::hosting::{
+    ApiError, Detail, Discussion, InboxItem, MergeRequest, NewPosition, Note, Pipeline, Result,
+};
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::thread;
-
-#[derive(Debug, Serialize)]
-pub struct InboxItem {
-    #[serde(flatten)]
-    request: MergeRequest,
-    unresolved: Option<usize>,
-    pipeline: Option<Pipeline>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Position {
-    position_type: Option<String>,
-    head_sha: Option<String>,
-    old_path: Option<String>,
-    new_path: Option<String>,
-    old_line: Option<u32>,
-    new_line: Option<u32>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Note {
-    id: u64,
-    body: String,
-    author: Option<User>,
-    created_at: String,
-    #[serde(default)]
-    system: bool,
-    #[serde(default)]
-    resolvable: bool,
-    #[serde(default)]
-    resolved: bool,
-    position: Option<Position>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Discussion {
-    id: String,
-    notes: Vec<Note>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Commit {
-    pub(super) id: String,
-    title: String,
-    author_name: String,
-    created_at: String,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Approver {
-    user: User,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Approvals {
-    #[serde(default)]
-    approved_by: Vec<Approver>,
-    approvals_left: Option<u32>,
-    user_can_approve: Option<bool>,
-    user_has_approved: Option<bool>,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct NewPosition {
-    base_sha: String,
-    start_sha: String,
-    head_sha: String,
-    old_path: String,
-    new_path: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    old_line: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    new_line: Option<u32>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Detail {
-    request: MergeRequest,
-    commits: Vec<Commit>,
-    discussions: Vec<Discussion>,
-    pipelines: Option<Vec<Pipeline>>,
-    approvals: Option<Approvals>,
-}
 
 pub(super) fn all_pages<T: DeserializeOwned>(api: &ProjectApi, tail: &[&str], query: &[(&str, &str)]) -> Result<Vec<T>> {
     let mut items = Vec::new();
@@ -159,6 +78,7 @@ fn detail(api: &ProjectApi, iid: u64) -> Result<Detail> {
             discussions: discussions?,
             pipelines,
             approvals,
+            merge: None,
         })
     })
 }

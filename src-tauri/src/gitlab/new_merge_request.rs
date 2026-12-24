@@ -1,11 +1,12 @@
-use super::merge_requests::{Commit, all_pages, run};
-use super::{ApiError, MergeRequest, Pipeline, Project, ProjectApi, Result, Target, decode};
-use serde::{Deserialize, Serialize};
+use super::merge_requests::{all_pages, run};
+use super::{ProjectApi, Target, decode};
+use crate::hosting::{
+    ApiError, Branch, Commit, Comparison, MergeRequest, NewRequest, Outcome, PATCH_LIMIT,
+    PATCHES_LIMIT, Pipeline, Preview, PreviewFile, Project, PushedBranch, Result,
+};
+use serde::Deserialize;
 use serde_json::json;
 use std::thread;
-
-const PATCH_LIMIT: usize = 400 * 1024;
-const PATCHES_LIMIT: usize = 4 * 1024 * 1024;
 
 #[derive(Debug, Deserialize)]
 struct BranchCommit {
@@ -20,14 +21,6 @@ struct BranchAnswer {
     #[serde(default)]
     protected: bool,
     commit: BranchCommit,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Branch {
-    name: String,
-    sha: String,
-    default: bool,
-    protected: bool,
 }
 
 impl From<BranchAnswer> for Branch {
@@ -73,63 +66,6 @@ struct CompareAnswer {
     compare_timeout: bool,
 }
 
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PreviewFile {
-    path: String,
-    original_path: Option<String>,
-    status: &'static str,
-    added: Option<usize>,
-    removed: Option<usize>,
-    binary: bool,
-    limited: bool,
-    patch: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Comparison {
-    base: String,
-    commits: Vec<Commit>,
-    target_only: Vec<Commit>,
-    files: Vec<PreviewFile>,
-    partial: bool,
-    identical: bool,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Preview {
-    project: Project,
-    source: Branch,
-    target: Branch,
-    existing: Vec<MergeRequest>,
-    comparison: Option<Comparison>,
-    comparison_error: Option<ApiError>,
-    pipeline: Option<Pipeline>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(tag = "state", rename_all = "camelCase")]
-pub enum Outcome {
-    Created { request: Box<MergeRequest> },
-    Existing { requests: Vec<MergeRequest> },
-    Stale,
-    Unknown,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NewRequest {
-    source_branch: String,
-    target_branch: String,
-    source_sha: String,
-    target_sha: String,
-    title: String,
-    description: String,
-    draft: bool,
-}
-
 #[derive(Debug, Deserialize)]
 struct ParentProject {
     id: u64,
@@ -143,15 +79,6 @@ struct PushedProject {
     default_branch: Option<String>,
     #[serde(default)]
     forked_from_project: Option<ParentProject>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PushedBranch {
-    project_url: String,
-    default: bool,
-    fork: bool,
-    requests: Vec<MergeRequest>,
 }
 
 fn branches(api: &ProjectApi) -> Result<Vec<Branch>> {

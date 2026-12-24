@@ -8,10 +8,10 @@ import { perHost } from "@/core/utils/per-host";
 import { runLimited } from "@/core/utils/run-limited";
 import { useActiveRefresh } from "@/core/utils/use-active-refresh";
 import { usePolling } from "@/core/utils/use-polling";
-import type { PipelineProvider, UnifiedRemote } from "../components/PipelineShared";
+import type { HostProvider, HostRemote } from "@/core/hosting/hosting";
 import pipelinesApi from "../services/api";
-import { gitHubError } from "../utils/github";
-import { useGitHubPreferences } from "../utils/github-preferences";
+import { gitHubError } from "@/core/github/github";
+import { useGitHubPreferences } from "@/core/github/github-preferences";
 import {
   collectPipelines,
   gitHubPipelines,
@@ -20,14 +20,14 @@ import {
   watchedBranches,
   type BranchPipeline,
 } from "../utils/pipeline-overview";
-import { choosePipelineRemote, unifyRemotes } from "../utils/pipeline-remotes";
-import { readSavedSelection } from "../utils/pipeline-selection";
+import { chooseRemote, unifyRemotes } from "@/core/hosting/remotes";
+import { readSavedSelection } from "@/core/hosting/selection";
 
 const parallelReads = 4;
 const overviewDelay = 180_000;
 
 export type ProjectPipelines = {
-  provider: PipelineProvider;
+  provider: HostProvider;
   instance: string;
   url: string | null;
   newest: BranchPipeline[] | null;
@@ -36,7 +36,7 @@ export type ProjectPipelines = {
 type ProjectAnswer = Omit<ProjectPipelines, "newest"> & { remote: string; pipelines: BranchPipeline[] | null };
 export type OverviewRepository = { path: string; branch: string | null; upstream: string | null };
 
-const listPipelines = (path: string, { provider, name, instance }: UnifiedRemote, reference: string) => {
+const listPipelines = (path: string, { provider, name, instance }: HostRemote, reference: string) => {
   const target = { path, remote: name, instance };
   return provider === "gitlab"
     ? pipelinesApi
@@ -75,13 +75,11 @@ export function usePipelineOverview({
     async (path: string) => {
       const [gitlabRemotes, githubRemotes] = await Promise.all([
         gitApi.gitlabRemotes({ path, instances: gitlab.connections.map(({ instance }) => instance) }).catch(() => []),
-        pipelinesApi
-          .githubRemotes({ path, instances: github.connections.map(({ instance }) => instance) })
-          .catch(() => []),
+        gitApi.githubRemotes({ path, instances: github.connections.map(({ instance }) => instance) }).catch(() => []),
       ]);
       const saved = { gitlab: gitlab.repositories[path], github: github.repositories[path] };
       const remotes = unifyRemotes({ gitlab: gitlabRemotes, github: githubRemotes }, saved);
-      const remote = choosePipelineRemote(remotes, saved, readSavedSelection(path));
+      const remote = chooseRemote(remotes, saved, readSavedSelection(path));
       const { connections } = remote?.provider === "github" ? github : gitlab;
       return remote && connections.some(({ instance }) => instance === remote.instance) ? remote : null;
     },

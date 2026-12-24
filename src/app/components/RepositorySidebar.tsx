@@ -29,7 +29,8 @@ export function RepositorySidebar({
   groupView,
   toggleSidebar,
   bare,
-  setGitlabDialog,
+  requestsLabel,
+  onRequests,
   history,
   visibility,
   showBranchMenu,
@@ -75,7 +76,8 @@ export function RepositorySidebar({
   groupView: ReactNode;
   toggleSidebar: () => void;
   bare: boolean;
-  setGitlabDialog: Dispatch<SetStateAction<"fork" | "merge-requests" | null>>;
+  requestsLabel: string;
+  onRequests: () => void;
   history: History | null;
   visibility: GraphVisibility;
   showBranchMenu: (event: MouseEvent, kind: "local" | "remote", name: string) => void;
@@ -167,14 +169,9 @@ export function RepositorySidebar({
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            className="sidebar-row"
-            disabled={bare}
-            onClick={() => setGitlabDialog("merge-requests")}
-          >
+          <button type="button" className="sidebar-row" disabled={bare} onClick={onRequests}>
             <Icon name="git-pull-request" size={14} />
-            <span>{t("mergeRequests.title")}</span>
+            <span>{requestsLabel}</span>
           </button>
           {pinned.length > 0 && (
             <LayoutDetails section="refs:pinned" className="reference-section">

@@ -1,8 +1,8 @@
 import { loadProjectProfiles, projectProfilesKey, writeProjectProfiles } from "@/core/environments/project-profiles";
 import { moveReminders, updateStashReminders } from "@/core/git/stale-stashes";
 import { updateGitLabPreferences } from "@/core/gitlab/gitlab-preferences";
-import { updateGitHubPreferences } from "@/pages/pipelines/utils/github-preferences";
-import { readSavedSelection, saveSelection } from "@/pages/pipelines/utils/pipeline-selection";
+import { updateGitHubPreferences } from "@/core/github/github-preferences";
+import { readSavedSelection, saveSelection } from "@/core/hosting/selection";
 import { movePins, updatePins } from "@/pages/branches/utils/pinned-branches";
 import { moveEntry } from "./saved-projects";
 
