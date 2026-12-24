@@ -95,8 +95,8 @@ export const en: Copy = {
       alt: "Split diff of a tax calculation with three lines selected and buttons to stage or discard them",
     },
     review: {
-      title: "Review merge requests next to your code",
-      text: "Read the diff, reply on a line, approve and merge GitLab requests without opening a browser. Forktail always asks before it merges, and tells you if new commits arrived while you were reading.",
+      title: "Review pull and merge requests next to your code",
+      text: "Read the diff, reply on a line, approve and merge on GitHub or GitLab without opening a browser. Forktail always asks before it merges, and tells you if new commits arrived while you were reading.",
       alt: "GitLab merge request open in Forktail with a discussion under a changed line and buttons to approve and merge",
     },
   },
@@ -149,7 +149,7 @@ export const en: Copy = {
       },
       {
         title: "AI, only when you ask",
-        text: "It runs only when you press the button. It can draft commit messages and explain commits.",
+        text: "It runs only when you press the button. It can draft commit messages, explain commits and review code against your team’s rules. Before a review you see the exact text that will be sent.",
       },
     ],
   },
@@ -163,7 +163,7 @@ export const en: Copy = {
       ["Browse history", "GitHub or Gravatar, to load author photos"],
       ["Fetch, pull or push", "Your own Git remote"],
       [
-        "Follow GitHub Actions",
+        "Follow GitHub Actions or review pull requests",
         <>
           GitHub, through your <code>gh</code> sign-in
         </>,
@@ -184,14 +184,14 @@ export const en: Copy = {
         title: "Choose Forktail if",
         items: [
           "you work across several repositories every day",
-          "your team uses GitLab merge requests",
+          "your team reviews code on GitHub or GitLab",
           "you want the same free app on macOS, Windows and Linux",
         ],
       },
       {
         title: "Choose something else if",
         items: [
-          "you need to review GitHub pull requests in the app",
+          "your team reviews code on Bitbucket or Azure DevOps",
           "your company only allows signed installers",
           "you need a support contract",
         ],
@@ -261,8 +261,8 @@ export const en: Copy = {
         title: "Connect GitHub or GitLab",
         text: (
           <>
-            Only if you use them. Sign in with <code>gh</code> or <code>glab</code> to see pipelines, and merge requests
-            from GitLab.
+            Only if you use them. Sign in with <code>gh</code> or <code>glab</code> to follow pipelines and review pull or
+            merge requests.
           </>
         ),
       },
@@ -313,11 +313,11 @@ export const en: Copy = {
       ],
       [
         "Do I need an account?",
-        "No. Forktail uses the Git and the credentials already on your computer, and it has no telemetry. Pipelines and merge requests use your own GitHub or GitLab sign-in.",
+        "No. Forktail uses the Git and the credentials already on your computer, and it has no telemetry. Pipelines and reviews use your own GitHub or GitLab sign-in.",
       ],
       [
         "Which Git hosts does it work with?",
-        "Any remote your Git can reach, including self-hosted ones. Pipelines work with GitHub Actions and GitLab CI. Reviewing and creating merge requests works with GitLab. GitHub pull requests can’t be reviewed in the app yet.",
+        "Any remote your Git can reach, including self-hosted ones. Pipelines work with GitHub Actions and GitLab CI. You can create, review and merge GitHub pull requests and GitLab merge requests.",
       ],
       [
         "Is it built on Electron?",
@@ -494,6 +494,10 @@ export const en: Copy = {
         <code>dev → staging → main + Tag</code>) shared via <code>.forktail/workflows.json</code>.
       </>,
       <>
+        <strong>Code review in the app:</strong> create GitHub pull requests and GitLab merge requests, comment on a line,
+        approve and merge. An optional AI review follows your team’s rules, and you choose which findings to post.
+      </>,
+      <>
         <strong>GitHub Actions &amp; GitLab CI visibility:</strong> job and stage flow graphs, live steps and ANSI logs,
         workflow triggers/reruns, GitLab merge request checkout, and desktop alerts for GitLab pipelines.
       </>,
@@ -503,10 +507,6 @@ export const en: Copy = {
       <>
         <strong>Enterprise-notarized installers immediately:</strong> Forktail does not yet have paid Apple Developer ID
         / Windows Authenticode certificates.
-      </>,
-      <>
-        <strong>In-app GitHub Pull Request review UI:</strong> GitHub remotes and GitHub Actions workflow runs work out
-        of the box, while dedicated PR review screens are not built in yet.
       </>,
       <>
         <strong>Pure terminal TUI workflow:</strong> if you never leave the terminal, tools like <code>lazygit</code> or{" "}

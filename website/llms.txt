@@ -15,6 +15,7 @@ Forktail is a local-first, open-source desktop Git client for developers working
 - Browse commit history, stage individual lines and resolve merge conflicts.
 - Preview repository workflows before promoting branches or creating tags.
 - Inspect GitHub Actions and GitLab CI jobs through authenticated CLI sessions.
+- Create, review and merge GitHub pull requests and GitLab merge requests. An optional AI review shows the exact text before it is sent.
 
 Local Git operations require no Forktail account. Remote operations and optional AI providers can send data off the machine.
 

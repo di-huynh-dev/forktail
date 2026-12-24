@@ -95,8 +95,8 @@ export const vi: Copy = {
       alt: "Diff hai cột của phần tính thuế, có ba dòng đang chọn cùng nút để stage hoặc bỏ các dòng đó",
     },
     review: {
-      title: "Review merge request ngay cạnh code",
-      text: "Đọc diff, trả lời trên từng dòng, duyệt và merge trên GitLab mà không cần mở trình duyệt. Forktail luôn hỏi lại trước khi merge, và báo nếu có commit mới trong lúc bạn đang đọc.",
+      title: "Review pull request và merge request ngay cạnh code",
+      text: "Đọc diff, trả lời trên từng dòng, duyệt và merge trên GitHub hoặc GitLab mà không cần mở trình duyệt. Forktail luôn hỏi lại trước khi merge, và báo nếu có commit mới trong lúc bạn đang đọc.",
       alt: "Merge request GitLab mở trong Forktail, có thảo luận dưới một dòng thay đổi và nút duyệt, merge",
     },
   },
@@ -146,7 +146,7 @@ export const vi: Copy = {
       },
       {
         title: "AI, chỉ khi bạn cần",
-        text: "Chỉ chạy khi bạn bấm nút. AI có thể viết nháp commit message và giải thích commit.",
+        text: "Chỉ chạy khi bạn bấm nút. AI có thể viết nháp commit message, giải thích commit và review code theo quy tắc của nhóm. Trước mỗi lần review, bạn xem đúng nội dung sẽ gửi.",
       },
     ],
   },
@@ -160,7 +160,7 @@ export const vi: Copy = {
       ["Xem lịch sử", "GitHub hoặc Gravatar, để tải ảnh tác giả"],
       ["Fetch, pull hoặc push", "Git remote của chính bạn"],
       [
-        "Theo dõi GitHub Actions",
+        "Theo dõi GitHub Actions hoặc review pull request",
         <>
           GitHub, qua đăng nhập <code>gh</code> của bạn
         </>,
@@ -181,14 +181,14 @@ export const vi: Copy = {
         title: "Chọn Forktail nếu",
         items: [
           "bạn làm việc với nhiều repository mỗi ngày",
-          "nhóm bạn dùng merge request của GitLab",
+          "nhóm bạn review code trên GitHub hoặc GitLab",
           "bạn muốn cùng một ứng dụng miễn phí trên macOS, Windows và Linux",
         ],
       },
       {
         title: "Chọn công cụ khác nếu",
         items: [
-          "bạn cần review pull request của GitHub ngay trong ứng dụng",
+          "nhóm bạn review code trên Bitbucket hoặc Azure DevOps",
           "công ty bạn chỉ cho phép bộ cài đã ký số",
           "bạn cần hợp đồng hỗ trợ",
         ],
@@ -258,8 +258,8 @@ export const vi: Copy = {
         title: "Kết nối GitHub hoặc GitLab",
         text: (
           <>
-            Chỉ khi bạn có dùng. Đăng nhập bằng <code>gh</code> hoặc <code>glab</code> để xem pipeline, và merge request
-            của GitLab.
+            Chỉ khi bạn có dùng. Đăng nhập bằng <code>gh</code> hoặc <code>glab</code> để xem pipeline, review pull
+            request và merge request.
           </>
         ),
       },
@@ -310,11 +310,11 @@ export const vi: Copy = {
       ],
       [
         "Có cần tài khoản không?",
-        "Không. Forktail dùng Git và thông tin đăng nhập đã có trên máy bạn, và không thu thập dữ liệu sử dụng. Pipeline và merge request dùng chính đăng nhập GitHub hoặc GitLab của bạn.",
+        "Không. Forktail dùng Git và thông tin đăng nhập đã có trên máy bạn, và không thu thập dữ liệu sử dụng. Pipeline và phần review dùng chính đăng nhập GitHub hoặc GitLab của bạn.",
       ],
       [
         "Forktail dùng được với những dịch vụ Git nào?",
-        "Mọi remote mà Git của bạn kết nối được, kể cả máy chủ tự vận hành. Pipeline dùng được với GitHub Actions và GitLab CI. Tạo và review merge request dùng được với GitLab. Hiện chưa review được pull request của GitHub trong ứng dụng.",
+        "Mọi remote mà Git của bạn kết nối được, kể cả máy chủ tự vận hành. Pipeline dùng được với GitHub Actions và GitLab CI. Bạn tạo, review và merge được pull request của GitHub và merge request của GitLab.",
       ],
       [
         "Forktail có dùng Electron không?",
@@ -484,6 +484,10 @@ export const vi: Copy = {
         <code>dev → staging → main + Tag</code>), chia sẻ qua <code>.forktail/workflows.json</code>.
       </>,
       <>
+        <strong>Review code ngay trong ứng dụng:</strong> tạo pull request trên GitHub và merge request trên GitLab, bình
+        luận trên từng dòng, duyệt và merge. Có thể nhờ AI review theo quy tắc của nhóm, và bạn chọn nhận xét nào được gửi.
+      </>,
+      <>
         <strong>Theo dõi GitHub Actions và GitLab CI:</strong> đồ thị job và stage, các bước trực tiếp và log ANSI, kích
         hoạt và chạy lại, checkout merge request của GitLab và thông báo trên máy khi pipeline GitLab xong hoặc thất
         bại.
@@ -494,10 +498,6 @@ export const vi: Copy = {
       <>
         <strong>Bộ cài đã được ký số ngay bây giờ:</strong> Forktail chưa có chứng chỉ trả phí Apple Developer ID và
         Windows Authenticode.
-      </>,
-      <>
-        <strong>Review pull request của GitHub trong ứng dụng:</strong> remote GitHub và GitHub Actions dùng được ngay,
-        nhưng chưa có màn hình review PR.
       </>,
       <>
         <strong>Làm việc hoàn toàn trong terminal:</strong> nếu bạn không rời terminal, các công cụ như{" "}
