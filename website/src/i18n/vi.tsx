@@ -21,8 +21,12 @@ export const vi: Copy = {
   toDark: "Chuyển sang chế độ tối",
   headline: "Biết ngay repo nào đang cần bạn.",
   lead: "Forktail là ứng dụng Git trên máy tính, gom thay đổi chưa commit, nhánh chưa đồng bộ, pipeline thất bại và merge request của mọi repository vào một danh sách.",
-  tour: "Xem giới thiệu",
-  tourTitle: "Video giới thiệu Forktail",
+  tour: {
+    watch: "Xem giới thiệu",
+    video: "Video giới thiệu Forktail",
+    title: "Chín tính năng trong 39 giây",
+    text: "Xem một đợt phát hành đi qua nhóm repository mẫu. Chỉ có nhạc nền và phụ đề tiếng Việt, tắt tiếng vẫn xem được.",
+  },
   freeOpen: "Miễn phí và mã nguồn mở.",
   get: {
     any: "Tải Forktail",

@@ -1,6 +1,5 @@
-import { useState, type CSSProperties } from "react";
-import { Button, ButtonLink } from "../components/button";
-import { Dialog } from "../components/dialog";
+import type { CSSProperties } from "react";
+import { ButtonLink } from "../components/button";
 import { Icon } from "../components/icons";
 import type { Copy } from "../i18n/copy";
 import { assetSize, useRelease, useVisitor, type Release, type Visitor } from "../lib/releases";
@@ -26,11 +25,10 @@ function primaryDownload({ get, meta }: Copy, visitor: Visitor | null, { assets 
   return everywhere;
 }
 
-export function Hero() {
-  const { base, t } = useSite();
+export function Hero({ onWatch }: { onWatch: () => void }) {
+  const { t } = useSite();
   const release = useRelease();
   const download = primaryDownload(t, useVisitor(), release);
-  const [tour, setTour] = useState(false);
 
   return (
     <section className="pb-[clamp(24px,3vw,40px)]">
@@ -51,10 +49,10 @@ export function Hero() {
             <ButtonLink look="primary" href={download.href} className="max-sm:w-full">
               {download.label}
             </ButtonLink>
-            <Button onClick={() => setTour(true)} aria-haspopup="dialog" className="needs-js bg-panel max-sm:w-full">
+            <ButtonLink href="#tour" onClick={onWatch} className="bg-panel max-sm:w-full">
               <Icon name="play" />
-              {t.tour}
-            </Button>
+              {t.tour.watch}
+            </ButtonLink>
           </div>
           <p className="mt-3 text-base text-muted">
             {download.meta}. {t.freeOpen}
@@ -64,16 +62,6 @@ export function Hero() {
       <div className="wrap">
         <Workspace />
       </div>
-      <Dialog label={t.tourTitle} open={tour} onClose={() => setTour(false)} className="w-[min(94vw,1120px)]">
-        <video
-          className="max-h-[76vh] w-full rounded-lg"
-          src={`${base}assets/forktail-tour.mp4`}
-          controls
-          autoPlay
-          muted
-          playsInline
-        />
-      </Dialog>
     </section>
   );
 }
