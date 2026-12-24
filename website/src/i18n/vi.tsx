@@ -53,7 +53,7 @@ export const vi: Copy = {
       failed: "Pipeline thất bại",
       review: "Cần review",
     },
-    columns: ["Repository", "Nhánh", "Thay đổi", "Đồng bộ", "Pipeline", "Merge request"],
+    columns: ["Repository", "Nhánh", "Thay đổi", "Đồng bộ", "Pipeline", "Review"],
     changes: (count) => `${count} thay đổi`,
     noChanges: "Không đổi",
     toPull: (count) => `${count} cần pull`,

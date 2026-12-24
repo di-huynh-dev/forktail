@@ -53,7 +53,7 @@ export const en: Copy = {
       failed: "Failed pipelines",
       review: "To review",
     },
-    columns: ["Repository", "Branch", "Changes", "Sync", "Pipeline", "Merge requests"],
+    columns: ["Repository", "Branch", "Changes", "Sync", "Pipeline", "Reviews"],
     changes: (count) => plural(count, "change"),
     noChanges: "No changes",
     toPull: (count) => `${count} to pull`,
