@@ -1,0 +1,10 @@
+.git-dialog.open-by-number {
+  overflow: visible;
+}
+.git-dialog.open-by-number p {
+  margin: 0;
+  font-size: 11px;
+}
+.git-dialog p.open-by-number-hint {
+  color: var(--muted);
+}

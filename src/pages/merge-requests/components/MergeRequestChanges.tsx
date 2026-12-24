@@ -77,9 +77,13 @@ export default function MergeRequestChanges({
   useEffect(() => setOpen(null), [file?.path]);
   useEffect(() => {
     if (!scroll.current || !diff?.value) return;
-    const row = wanted && scroll.current.querySelector(`[data-notes="${wanted}"]`);
+    const line = wanted && scroll.current.querySelector<HTMLElement>(`[data-line="${wanted}"]`);
+    const row = (wanted && scroll.current.querySelector(`[data-notes="${wanted}"]`)) || line;
     if (row) row.scrollIntoView({ block: "center" });
     else scroll.current.scrollTop = 0;
+    const focused = document.activeElement;
+    if (line && (!focused || focused.contains(line) || focused.closest("[hidden]")))
+      line.focus({ preventScroll: true });
   }, [diff?.value, wanted]);
 
   if (!files) return <Skeleton rows={6} label={t("mergeRequests.readingChanges")} />;

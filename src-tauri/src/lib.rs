@@ -40,6 +40,7 @@ mod push;
 mod repository;
 mod restore;
 mod remotes;
+mod review;
 mod reword;
 mod sequencer;
 mod squash;
@@ -711,6 +712,21 @@ async fn select_clone_directory(
 }
 
 #[tauri::command]
+async fn select_rule_file(app: tauri::AppHandle, language: Option<String>) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let title = match language.as_deref() {
+            Some("vi") => "Chọn file quy tắc review",
+            _ => "Select a file with review rules",
+        };
+        let picked = app.dialog().file().set_title(title).add_filter("Markdown", &["md", "mdc", "txt"]).blocking_pick_file();
+        let path = picked.map(|file| file.into_path().map_err(|error| error.to_string())).transpose()?;
+        Ok(path.map(|path| path.to_string_lossy().into_owned()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn select_ssh_key(
     app: tauri::AppHandle,
     language: Option<String>,
@@ -895,6 +911,74 @@ async fn repository_merge_request_files(
     })
     .await
     .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
+}
+
+#[tauri::command]
+async fn repository_merge_request_checks(
+    path: String,
+    provider: hosting::Provider,
+    remote: String,
+    iid: u64,
+    base: String,
+    head: String,
+    target_branch: String,
+) -> Result<review::MachineReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        review::check(std::path::Path::new(&path), provider, &remote, iid, &base, &head, &target_branch)
+    })
+    .await
+    .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
+}
+
+#[tauri::command]
+async fn review_prepare(
+    reviews: tauri::State<'_, std::sync::Arc<review::Reviews>>,
+    request: review::Request,
+) -> Result<review::Prepared, String> {
+    let reviews = reviews.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || reviews.prepare(&request))
+        .await
+        .map_err(|error| app_error!("commitDetails.error.diffReadFailed", error = error))?
+}
+
+#[tauri::command]
+fn review_part(
+    reviews: tauri::State<'_, std::sync::Arc<review::Reviews>>,
+    id: String,
+    part: usize,
+) -> Result<review::PartText, String> {
+    reviews.part(&id, part)
+}
+
+#[tauri::command]
+async fn review_run(
+    reviews: tauri::State<'_, std::sync::Arc<review::Reviews>>,
+    id: String,
+    parts: Option<Vec<usize>>,
+    on_event: tauri::ipc::Channel<review::Event>,
+) -> Result<(), String> {
+    let reviews = reviews.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        reviews.run(&id, parts.as_deref(), &|event| {
+            let _ = on_event.send(event);
+        })
+    })
+    .await
+    .map_err(|error| app_error!("commitMessage.error.generateFailed", error = error))?
+}
+
+#[tauri::command]
+fn review_locate(
+    reviews: tauri::State<'_, std::sync::Arc<review::Reviews>>,
+    id: String,
+    places: Vec<review::Place>,
+) -> Result<Vec<Option<u32>>, String> {
+    reviews.locate(&id, &places)
+}
+
+#[tauri::command]
+fn review_cancel(reviews: tauri::State<'_, std::sync::Arc<review::Reviews>>, id: String) {
+    reviews.cancel(&id);
 }
 
 #[tauri::command]
@@ -2171,6 +2255,7 @@ pub fn run() {
         .manage(undo::Journal::default())
         .manage(std::sync::Arc::new(workflows::WorkflowRunner::default()))
         .manage(std::sync::Arc::new(commit_message::CommitMessages::default()))
+        .manage(std::sync::Arc::new(review::Reviews::default()))
         .manage(std::sync::Arc::new(commit_composer::CommitComposer::default()))
         .manage(std::sync::Arc::new(
             commit_explanation::CommitExplanations::default(),
@@ -2258,6 +2343,7 @@ pub fn run() {
             diagnostics_export,
             open_repository,
             select_ssh_key,
+            select_rule_file,
             repository_branch,
             repository_rename_remote,
             repository_remotes,
@@ -2298,6 +2384,12 @@ pub fn run() {
             repository_commit_diff,
             repository_local_branch,
             repository_merge_request_files,
+            repository_merge_request_checks,
+            review_prepare,
+            review_part,
+            review_run,
+            review_cancel,
+            review_locate,
             repository_merge_request_diff,
             repository_compare,
             repository_compare_files,

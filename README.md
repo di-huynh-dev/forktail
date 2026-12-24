@@ -29,7 +29,7 @@
   <img width="100%" src="website/assets/screenshots/workspace-light.png" alt="Forktail Workspace with nine repositories grouped under Commerce and Platform, one failed pipeline and three reviews" />
 </picture>
 
-**Which repositories need attention?** Open Workspace to see uncommitted changes, branches waiting to sync, failed pipelines and GitLab merge requests in one place. Filter the list, then open the repository, your editor or a terminal directly from its row.
+**Which repositories need attention?** Open Workspace to see uncommitted changes, branches waiting to sync, failed pipelines and the pull or merge requests you need to review in one place. Filter the list, then open the repository, your editor or a terminal directly from its row.
 
 ## Product tour
 
@@ -139,9 +139,10 @@ Forktail uses your installed Git and requires no Forktail account. Repository gr
 | --- | --- |
 | Browse local history, review diffs, stage and commit | Local Git |
 | Fetch, pull or push | Your configured Git remote |
-| Monitor GitHub Actions | Authenticate with `gh auth login` |
-| Review GitLab merge requests and pipelines | Authenticate with `glab auth login` for your GitLab host |
+| Review GitHub pull requests and follow GitHub Actions | Authenticate with `gh auth login` |
+| Review GitLab merge requests and follow pipelines | Authenticate with `glab auth login` for your GitLab host |
 | Generate commit messages or explanations | Optional AI providers may receive code and diffs. Check the provider settings before using private code. |
+| Review a pull or merge request with AI | Off for every project until you turn it on. You see the exact text and confirm before it goes to the provider you chose. Checks that need no AI run on your computer. |
 
 ## Contributing
 

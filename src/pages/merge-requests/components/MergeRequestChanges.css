@@ -29,7 +29,7 @@
   text-indent: 0;
 }
 .readable-diff tr:hover > .diff-code > .merge-request-comment,
-.readable-diff .merge-request-comment:focus-visible {
+.readable-diff .merge-request-comment:focus {
   opacity: 1;
 }
 .readable-diff td.merge-request-notes {

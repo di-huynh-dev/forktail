@@ -2,7 +2,7 @@ use crate::{
     commit_details::{changed_file_diff, changed_files, is_commit_id},
     diff::FileDiff,
     hosting::Provider,
-    pull::fetch_one,
+    pull::{fetch_one, remote_has_ref},
     repository::{git, inspect_repository},
     worktree::ChangedFile,
 };
@@ -24,6 +24,36 @@ fn has_commits(root: &Path, commits: [&str; 2]) -> Result<bool, String> {
     Ok(true)
 }
 
+fn fetch_request(root: &Path, provider: Provider, remote: &str, iid: u64, commits: [&str; 2]) -> Result<(), String> {
+    let (published, kept) = match provider {
+        Provider::Github => ("pull", "pull-requests"),
+        Provider::Gitlab => ("merge-requests", "merge-requests"),
+    };
+    let published = format!("refs/{published}/{iid}/head");
+    let fetch = |from: &str| {
+        let refspec = format!("+{from}:refs/forktail/{kept}/{remote}/{iid}");
+        fetch_one(root, remote, &["--no-tags", "--no-prune", "--no-write-fetch-head"], Some(&refspec))
+    };
+    let newest = fetch(&published);
+    if let Err(detail) = &newest {
+        if detail.contains("credentials.error.") {
+            return Err(detail.clone());
+        }
+        if remote_has_ref(root, remote, &published)? {
+            return Err(app_error!("fetch.error.failedWithDetail", detail = detail));
+        }
+    }
+    if has_commits(root, commits)? || (fetch(commits[1]).is_ok() && has_commits(root, commits)?) {
+        return Ok(());
+    }
+    Err(match (provider, newest.is_ok()) {
+        (Provider::Github, true) => app_error!("pullRequests.error.versionMissing"),
+        (Provider::Gitlab, true) => app_error!("mergeRequests.error.versionMissing"),
+        (Provider::Github, false) => app_error!("pullRequests.error.codeGone"),
+        (Provider::Gitlab, false) => app_error!("mergeRequests.error.codeGone"),
+    })
+}
+
 pub fn read_files(
     path: &Path,
     provider: Provider,
@@ -38,26 +68,7 @@ pub fn read_files(
         return Err(app_error!("pull.error.unknownRemote"));
     }
     if !has_commits(&root, [base, head])? {
-        let (published, kept) = match provider {
-            Provider::Github => ("pull", "pull-requests"),
-            Provider::Gitlab => ("merge-requests", "merge-requests"),
-        };
-        let refspec = format!("+refs/{published}/{iid}/head:refs/forktail/{kept}/{remote}/{iid}");
-        fetch_one(&root, remote, &["--no-tags", "--no-prune", "--no-write-fetch-head"], Some(&refspec)).map_err(
-            |detail| {
-                if detail.contains("credentials.error.") {
-                    detail
-                } else {
-                    app_error!("fetch.error.failedWithDetail", detail = detail)
-                }
-            },
-        )?;
-        if !has_commits(&root, [base, head])? {
-            return Err(match provider {
-                Provider::Github => app_error!("pullRequests.error.versionMissing"),
-                Provider::Gitlab => app_error!("mergeRequests.error.versionMissing"),
-            });
-        }
+        fetch_request(&root, provider, remote, iid, [base, head])?;
     }
     changed_files(&root, Some(base), head)
 }
@@ -189,8 +200,31 @@ mod tests {
             assert!(read_files(&p.local.0, Provider::Gitlab, remote, 7, base, head).is_err(), "{remote} {base} {head}");
         }
         assert!(read_file_diff(&p.local.0, "HEAD", &p.head, "a.txt", false).is_err());
-        let failed = read_files(&p.local.0, Provider::Gitlab, "origin", 99, &p.base, &p.head).unwrap_err();
+        let nowhere = format!("{}/nowhere", p.server.0.display());
+        p.local.run(&["remote", "set-url", "origin", &nowhere]);
+        let failed = read_files(&p.local.0, Provider::Gitlab, "origin", 7, &p.base, &p.head).unwrap_err();
         assert!(failed.contains("fetch.error.failedWithDetail"), "{failed}");
-        assert!(!failed.contains(p.server.0.to_str().unwrap()), "{failed}");
+        assert!(!failed.contains(&nowhere), "{failed}");
+    }
+
+    #[test]
+    fn opens_a_merged_request_whose_ref_is_gone() {
+        let p = project();
+        p.server.run(&["update-ref", "-d", "refs/merge-requests/7/head"]);
+        let files = read_files(&p.local.0, Provider::Gitlab, "origin", 7, &p.base, &p.head).unwrap();
+        assert_eq!(files.len(), 3);
+        assert_eq!(p.local.run(&["rev-parse", "refs/forktail/merge-requests/origin/7"]), p.head);
+    }
+
+    #[test]
+    fn says_when_the_server_no_longer_has_the_code() {
+        let p = project();
+        p.server.run(&["update-ref", "-d", "refs/merge-requests/7/head"]);
+        p.local.run(&["config", "protocol.version", "0"]);
+        let read = |provider| read_files(&p.local.0, provider, "origin", 7, &p.base, &p.head).unwrap_err();
+        let gone = read(Provider::Gitlab);
+        assert!(gone.contains("mergeRequests.error.codeGone"), "{gone}");
+        let gone = read(Provider::Github);
+        assert!(gone.contains("pullRequests.error.codeGone"), "{gone}");
     }
 }

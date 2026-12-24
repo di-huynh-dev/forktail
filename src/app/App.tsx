@@ -965,6 +965,8 @@ function App() {
             ...new Set([...session.tabs.map((tab) => tab.repository.path), ...recent.map((entry) => entry.path)]),
           ]}
           initialSection={settingsSection}
+          reviewGroups={groups.groups}
+          reviewProjects={inbox.projects}
           zoom={zoom}
           onZoomChange={setZoom}
         />
@@ -1064,8 +1066,10 @@ function App() {
               inbox={inbox}
               profiles={profiles}
               preferences={editorPreferences}
+              groups={groups.groups}
               selected={reviewed}
               onSelect={setReviewed}
+              onShow={showMergeRequest}
               onOpenUrl={({ url: projectUrl, target: { provider, instance } }, iid, url) =>
                 openLink({
                   provider,
@@ -1077,6 +1081,7 @@ function App() {
               }
               onCreate={() => setComposing({ path: null })}
               onSettings={() => connectHost(inbox.wording)}
+              onReviewSettings={() => openSettings("review")}
               onMerged={({ path, target: { provider } }, { iid, source_branch, target_branch }, sourceKept) => {
                 const local = session.tabs.some((tab) => tab.repository.path === path);
                 const merged = t(wordingKey(provider, "mergeRequests.merged"), { iid, target: target_branch });

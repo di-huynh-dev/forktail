@@ -574,6 +574,15 @@ pub(crate) fn fetch_one(root: &Path, name: &str, options: &[&str], refspec: Opti
     Err(details.trim().to_owned())
 }
 
+pub(crate) fn remote_has_ref(root: &Path, name: &str, reference: &str) -> Result<bool, String> {
+    let mut command = git_command(root);
+    command.args(["ls-remote", "--exit-code", "--", name, reference]);
+    prepare_network_command(root, &mut command)?;
+    let output = crate::credentials::output(root, &mut command)
+        .map_err(|e| app_error!("fetch.error.runFailed", error = e))?;
+    Ok(output.status.code() != Some(2))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

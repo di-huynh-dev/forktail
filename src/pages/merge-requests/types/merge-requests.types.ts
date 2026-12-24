@@ -86,4 +86,4 @@ export type DiscussionActions = {
   onReply: (discussion: string, body: string) => Promise<string | null>;
   onResolve: (discussion: string, resolved: boolean) => Promise<string | null>;
 };
-export type SelectedRequest = { path: string; iid: number; sha?: string; url?: string };
+export type SelectedRequest = { path: string; iid: number; sha?: string; url?: string; view?: "review" };

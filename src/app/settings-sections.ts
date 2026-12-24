@@ -1,5 +1,5 @@
 export type SettingsSection =
-  "general" | "about" | "layout" | "graph" | "editor" | "git" | "accounts" | "credentials" | "gitlab";
+  "general" | "about" | "layout" | "graph" | "editor" | "git" | "accounts" | "credentials" | "gitlab" | "review";
 
 // Sections go from the whole app, to the repository window from top to bottom, to Git.
 export const settingsSections: {
@@ -57,6 +57,13 @@ export const settingsSections: {
     label: "settings.pipelines.label",
     description: "settings.pipelines.description",
     icon: "workflow",
+  },
+  {
+    id: "review",
+    group: "settings.group.git",
+    label: "settings.review.label",
+    description: "settings.review.description",
+    icon: "sparkles",
   },
   {
     id: "accounts",

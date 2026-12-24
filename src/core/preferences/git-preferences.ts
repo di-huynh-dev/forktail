@@ -5,10 +5,11 @@ import { stashReminderDays } from "@/core/git/stale-stashes";
 // commit form and the push menu don't need to pass it around.
 // The AI that writes commit messages. Empty model and reasoning keep the provider's own
 // configuration; the choice only applies to Forktail.
-export type AiProvider = "codex" | "openrouter" | "antigravity";
+export type AiProvider = "codex" | "claude" | "openrouter" | "antigravity";
 export type AiRequest = { provider: AiProvider; model: string; reasoning: string };
 export const aiProviders: { id: AiProvider; name: string }[] = [
   { id: "codex", name: "Codex" },
+  { id: "claude", name: "Claude Code" },
   { id: "openrouter", name: "OpenRouter" },
   { id: "antigravity", name: "Antigravity" },
 ];

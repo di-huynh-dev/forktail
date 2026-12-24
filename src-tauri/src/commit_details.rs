@@ -163,6 +163,18 @@ pub(crate) fn changed_file_diff(
     file: ChangedFile,
     ignore_whitespace: bool,
 ) -> Result<FileDiff, String> {
+    changed_file_diff_around(root, from, to, file, ignore_whitespace, 3)
+}
+
+pub(crate) fn changed_file_diff_around(
+    root: &Path,
+    from: Option<&str>,
+    to: &str,
+    file: ChangedFile,
+    ignore_whitespace: bool,
+    lines_around: usize,
+) -> Result<FileDiff, String> {
+    let unified = format!("--unified={lines_around}");
     let mut args = vec![
         "--literal-pathspecs",
         "-c",
@@ -177,7 +189,7 @@ pub(crate) fn changed_file_diff(
         "--no-textconv",
         "--no-color",
         "--no-relative",
-        "--unified=3",
+        &unified,
         "--src-prefix=a/",
         "--dst-prefix=b/",
         "--submodule=short",

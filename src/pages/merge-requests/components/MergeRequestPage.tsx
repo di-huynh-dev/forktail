@@ -8,9 +8,11 @@ import type { EditorPreferences } from "@/core/preferences/editor-preferences";
 import { formatRelativeTime } from "@/core/utils/relative-time";
 import type { MergeRequestInboxState } from "../hooks/use-merge-request-inbox";
 import type { InboxFilter, InboxProject, MergeRequest, SelectedRequest } from "../types/merge-requests.types";
+import type { RuleGroup } from "../types/review.types";
 import ClosePage from "./ClosePage";
 import MergeRequestList from "./MergeRequestList";
 import MergeRequestReview from "./MergeRequestReview";
+import OpenByNumber from "./OpenByNumber";
 import "@/core/components/dialog/RepositoryDialogs.css";
 import "./MergeRequestReview.css";
 
@@ -19,10 +21,13 @@ export default function MergeRequestPage({
   inbox,
   profiles,
   preferences,
+  groups,
   selected,
   onSelect,
+  onShow,
   onOpenUrl,
   onSettings,
+  onReviewSettings,
   onMerged,
   onCreate,
   onClose,
@@ -31,10 +36,13 @@ export default function MergeRequestPage({
   inbox: MergeRequestInboxState;
   profiles: ProjectProfiles;
   preferences: EditorPreferences;
+  groups: RuleGroup[];
   selected: SelectedRequest | null;
   onSelect: (selected: SelectedRequest | null) => void;
+  onShow: (selected: SelectedRequest) => void;
   onOpenUrl: (project: InboxProject, iid: number, url: string | null) => void;
   onSettings: () => void;
+  onReviewSettings: () => void;
   onMerged: (project: InboxProject, request: MergeRequest, sourceKept: boolean) => void;
   onCreate: () => void;
   onClose: () => void;
@@ -43,6 +51,7 @@ export default function MergeRequestPage({
   const titleId = useId();
   const page = useRef<HTMLElement>(null);
   const [filter, setFilter] = useState<InboxFilter>("waiting");
+  const [choosing, setChoosing] = useState(false);
   const returning = useRef<string | null>(null);
   const project = selected && inbox.projects?.find(({ clones }) => clones.includes(selected.path));
   const missing = active && !!selected && !project && !inbox.loading && inbox.projects !== null;
@@ -70,10 +79,12 @@ export default function MergeRequestPage({
             titleId={titleId}
             project={project}
             iid={selected.iid}
-            reviewedSha={selected.sha}
-            url={selected.url}
+            selected={selected}
+            groups={groups}
             profile={profileOf(profiles, project.path)}
             preferences={preferences}
+            onShow={onShow}
+            onSettings={onReviewSettings}
             onBack={() => {
               returning.current = `${project.path} ${selected.iid}`;
               onSelect(null);
@@ -95,10 +106,25 @@ export default function MergeRequestPage({
             </p>
             <div className="merge-request-commands">
               {inbox.connected && (
-                <button type="button" onClick={onCreate}>
-                  <Icon name="plus" size={14} />
-                  {t("mergeRequests.compose.new")}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    aria-disabled={!inbox.projects?.length}
+                    title={
+                      inbox.projects?.length
+                        ? undefined
+                        : t(inbox.projects ? "mergeRequests.noProjects" : "common.loading")
+                    }
+                    onClick={() => inbox.projects?.length && setChoosing(true)}
+                  >
+                    <Icon name="search" size={14} />
+                    {t("mergeRequests.openByNumber")}
+                  </button>
+                  <button type="button" onClick={onCreate}>
+                    <Icon name="plus" size={14} />
+                    {t("mergeRequests.compose.new")}
+                  </button>
+                </>
               )}
               <button
                 type="button"
@@ -127,6 +153,16 @@ export default function MergeRequestPage({
               />
             )}
           </div>
+          {choosing && inbox.projects && (
+            <OpenByNumber
+              projects={inbox.projects}
+              onOpen={(next) => {
+                setChoosing(false);
+                onSelect(next);
+              }}
+              onClose={() => setChoosing(false)}
+            />
+          )}
         </>
       )}
     </section>
