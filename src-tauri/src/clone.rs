@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Component, Path};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -62,22 +62,12 @@ impl Drop for ActiveCloneGuard {
 fn kill_process_tree(pid: u32) {
     #[cfg(unix)]
     {
-        let _ = Command::new("kill")
-            .args(["-TERM", &format!("-{pid}")])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-        let _ = Command::new("kill")
-            .args(["-KILL", &format!("-{pid}")])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+        crate::repository::signal_group(pid, "-TERM");
+        crate::repository::signal_group(pid, "-KILL");
     }
     #[cfg(windows)]
     {
-        let mut command = Command::new("taskkill");
+        let mut command = std::process::Command::new("taskkill");
         crate::repository::hide_console_window(&mut command);
         let _ = command
             .args(["/PID", &pid.to_string(), "/T", "/F"])

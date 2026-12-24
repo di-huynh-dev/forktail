@@ -53,6 +53,16 @@ pub(crate) fn hide_console_window(command: &mut Command) -> &mut Command {
     command
 }
 
+#[cfg(unix)]
+pub(crate) fn signal_group(pid: u32, signal: &str) {
+    let _ = Command::new("kill")
+        .args([signal, "--", &format!("-{pid}")])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
 pub(crate) fn git_command(path: &Path) -> Command {
     let mut command = Command::new("git");
     hide_console_window(&mut command);
@@ -327,6 +337,27 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_signal_reaches_the_whole_group_and_nothing_outside_it() {
+        use std::io::Read;
+        use std::os::unix::process::{CommandExt, ExitStatusExt};
+        let started = std::time::Instant::now();
+        let mut child = Command::new("sh")
+            .args(["-c", "sleep 30 & echo up; wait"])
+            .stdout(Stdio::piped())
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let mut output = child.stdout.take().unwrap();
+        let mut ready = [0; 3];
+        output.read_exact(&mut ready).unwrap();
+        signal_group(child.id(), "-TERM");
+        output.read_to_end(&mut Vec::new()).unwrap();
+        assert_eq!(child.wait().unwrap().signal(), Some(15));
+        assert!(started.elapsed() < std::time::Duration::from_secs(20));
     }
 
     #[test]

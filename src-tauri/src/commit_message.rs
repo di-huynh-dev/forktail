@@ -1084,10 +1084,7 @@ fn stop(child: &mut Child) {
     #[cfg(unix)]
     {
         // The CLI can start helper processes. Stop its process group.
-        let _ = Command::new("kill")
-            .arg("-TERM")
-            .arg(format!("-{}", child.id()))
-            .status();
+        crate::repository::signal_group(child.id(), "-TERM");
         std::thread::sleep(Duration::from_millis(200));
     }
     let _ = child.kill();
