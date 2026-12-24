@@ -6,6 +6,8 @@ Write **Forktail** in product copy and **forktail** in package names and command
 
 The bird’s split tail traces a branch to a commit. Preserve the space between its wings and the tail when placing it beside text.
 
+When the app starts, the bird flies in from the left and lands beside the name, as in the website header. A click or a key press skips it, and it doesn’t play when the system asks for reduced motion.
+
 | Use | Source |
 | --- | --- |
 | Dark background | [Light wordmark](../public/forktail-dark.svg) |

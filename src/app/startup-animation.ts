@@ -6,13 +6,18 @@ export function playStartupAnimation() {
   overlay.setAttribute("aria-hidden", "true");
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#061e28;pointer-events:none";
-  const logo = document.createElement("img");
-  logo.src = "/forktail-dark.svg";
-  logo.alt = "";
-  logo.style.width = "min(54vw,340px)";
-  overlay.append(logo);
+  const part = (clip: string) => {
+    const image = document.createElement("img");
+    image.src = "/forktail-dark.svg";
+    image.alt = "";
+    image.style.cssText = `grid-area:1/1;width:min(54vw,340px);clip-path:inset(${clip});transform-origin:11% 50%`;
+    overlay.append(image);
+    return image;
+  };
+  const bird = part("0 76% 0 0");
+  const letters = part("0 0 0 24%");
   const controller = new AbortController();
-  const timeout = window.setTimeout(dismiss, 1050);
+  const timeout = window.setTimeout(dismiss, 2000);
   function dismiss() {
     clearTimeout(timeout);
     controller.abort();
@@ -22,14 +27,19 @@ export function playStartupAnimation() {
   window.addEventListener("pointerdown", dismiss, options);
   window.addEventListener("keydown", dismiss, options);
   reduced.addEventListener("change", dismiss, options);
-  logo.addEventListener("error", dismiss, options);
+  overlay.addEventListener("error", dismiss, options);
   document.body.append(overlay);
-  logo.animate(
+  letters.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, fill: "both" });
+  const easing = "cubic-bezier(.25,.7,.3,1)";
+  bird.animate(
     [
-      { opacity: 0, transform: "translate(-16px,8px)" },
+      { opacity: 0, transform: "translate(-38vw,12vh) rotate(18deg)", easing },
+      { opacity: 1, offset: 0.25, easing },
+      { transform: "translate(13px,-13px) rotate(-8deg)", offset: 0.72, easing },
       { opacity: 1, transform: "none" },
     ],
-    { duration: 360, easing: "cubic-bezier(.2,.75,.2,1)", fill: "both" },
+    { delay: 320, duration: 900, fill: "both" },
   );
-  overlay.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 570, duration: 200, fill: "forwards" }).onfinish = dismiss;
+  overlay.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 1290, duration: 200, fill: "forwards" }).onfinish =
+    dismiss;
 }
