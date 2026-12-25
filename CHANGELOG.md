@@ -7,20 +7,20 @@
 ### Added
 
 - Review GitHub pull requests in Forktail, the same way as GitLab merge requests. Read the changes file by file, comment on a line, reply, resolve and approve without opening a browser. It uses the same `gh` sign-in as GitHub Actions.
+- **AI review** in every merge and pull request. Forktail first checks the added lines on your computer and sends nothing. It looks for things like a leftover `console.log`, the `any` type and `@ts-ignore` in JavaScript and TypeScript, and for keys and passwords in every file.
+- Ask Claude Code, OpenRouter or Antigravity to review the changes. This is off for every project until you turn it on. Before each review you see which files are sent and can open the exact text, with the keys that Forktail recognizes masked. Nothing is sent until you confirm.
 - Merge a pull request with the methods its repository allows: merge commit, squash or rebase. Forktail always asks first, and merges nothing if new commits arrived after you read it.
-- Create a GitHub pull request from a branch's context menu, after a push, from the Pull requests page or with Promote in the Environments view. You see the commits and the changed files before anything is sent.
-- The Workspace counts the GitHub pull requests that are waiting for you.
-- **AI review** in every merge and pull request. Forktail first checks the added lines on your computer for things like a leftover `console.log`, the `any` type, `@ts-ignore`, keys and passwords, and sends nothing.
-- Ask Claude Code, OpenRouter or Antigravity to review the changes. This is off for every project until you turn it on. Each time you see the exact text first, with the keys that Forktail recognizes masked, and nothing is sent until you confirm.
-- Review against your own rules: a rule file of your team, or rules you type, for all projects, a group or one project. **Do not report this again** adds a rule from a finding.
+- Create a GitHub pull request from a branch's context menu, after a push, from the Pull requests page, from the command palette or with Promote in the Environments view. You see the commits and the changed files before anything is sent. After a push to a fork, Forktail offers GitHub's own page in the browser instead.
+- The Workspace also counts GitHub pull requests: every open one by someone else that is not a draft.
+- Let the AI review against your own rules: a rule file of your team, or rules you type, for all projects, a group or one project. **Do not report this again** adds a rule from an AI finding. On a finding of the local checks, it turns that check off for the project.
 - Change the text of a finding, choose the ones you want and post them as comments. Nothing is chosen for you, you confirm the whole list first, and sending stops at the first error.
-- Findings, changed texts and what you skipped stay on your computer, also when new commits arrive. Delete them in Settings › AI review.
-- Open any merge or pull request by its number or link, also a merged or closed one.
+- Findings, changed texts and what you skipped stay on your computer, also when new commits arrive. Forktail keeps them for up to 50 requests, then drops the oldest. Delete them in Settings › AI review.
+- Open any merge or pull request of a repository in your Workspace by its number or link, also a merged or closed one.
 - Claude Code can write commit messages and explain commits.
 
 ### Changed
 
-- Repositories on GitHub use GitHub's words, such as pull request and checks. Pages that show both GitHub and GitLab say merge and pull requests.
+- Repositories on GitHub use GitHub's words, such as pull request and checks. Pages that show both GitHub and GitLab say merge and pull requests, and the Workspace column is now called Reviews.
 - When the pipeline or the checks of a request can't be read, Forktail says so.
 - When Forktail opens, the bird flies in and lands beside the name. Click or press a key to skip it.
 

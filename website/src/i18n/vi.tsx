@@ -101,7 +101,7 @@ export const vi: Copy = {
     },
     ai: {
       title: "Nhờ AI review theo quy tắc của nhóm bạn",
-      text: "Code debug còn sót, khoá và mật khẩu được kiểm tra ngay trên máy bạn. Khi bạn bật AI cho một dự án, Claude Code, OpenRouter hoặc Antigravity có thể review các thay đổi theo quy tắc bạn đưa ra. Bạn xem đúng nội dung trước khi gửi, và chỉ những nhận xét bạn chọn mới được đăng.",
+      text: "Bước kiểm tra đầu tiên chạy ngay trên máy bạn, tìm console.log, khoá và mật khẩu còn sót trong code. Khi bạn bật AI cho một dự án, Claude Code, OpenRouter hoặc Antigravity có thể review các thay đổi theo quy tắc bạn đưa ra. Bạn xem trước được đúng nội dung sẽ gửi, không có gì gửi đi khi bạn chưa xác nhận, và chỉ những nhận xét bạn chọn mới được đăng.",
       alt: "AI review của một pull request GitHub, nhận xét chia mức bắt buộc, nên và gợi ý, hai nhận xét đang được chọn để gửi thành comment",
     },
   },
@@ -263,7 +263,7 @@ export const vi: Copy = {
         title: "Kết nối GitHub hoặc GitLab",
         text: (
           <>
-            Chỉ khi bạn có dùng. Đăng nhập bằng <code>gh</code> hoặc <code>glab</code> để xem pipeline, review pull
+            Chỉ khi bạn có dùng. Cài GitHub CLI (<code>gh</code>) hoặc GitLab CLI (<code>glab</code>) rồi đăng nhập một lần để xem pipeline, review pull
             request và merge request.
           </>
         ),
@@ -315,7 +315,7 @@ export const vi: Copy = {
       ],
       [
         "Có cần tài khoản không?",
-        "Không. Forktail dùng Git và thông tin đăng nhập đã có trên máy bạn, và không thu thập dữ liệu sử dụng. Pipeline và phần review dùng chính đăng nhập GitHub hoặc GitLab của bạn.",
+        "Không. Forktail dùng Git và thông tin đăng nhập đã có trên máy bạn, và không thu thập dữ liệu sử dụng. Pipeline và phần review dùng chính đăng nhập GitHub hoặc GitLab của bạn. Muốn dùng AI, bạn cần tự đăng nhập Claude Code, Codex hoặc Antigravity, hoặc có API key của OpenRouter.",
       ],
       [
         "Forktail dùng được với những dịch vụ Git nào?",
@@ -432,7 +432,7 @@ export const vi: Copy = {
       [
         "Pipeline GitHub Actions và GitLab CI",
         <>
-          <Yes /> (đồ thị job, log trực tiếp, thông báo hệ thống cho GitLab)
+          <Yes /> (đồ thị job, log, thông báo hệ thống cho GitLab)
         </>,
         "Một phần (qua tích hợp)",
         "Không",
