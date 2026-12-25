@@ -101,7 +101,7 @@ export const en: Copy = {
     },
     ai: {
       title: "Get an AI review by your team’s rules",
-      text: "Checks for leftover debug code, keys and passwords run on your computer. Turn AI on for a project, and Claude Code, OpenRouter or Antigravity can review the changes against the rules you give it. You see the exact text before it’s sent, and only the findings you choose are posted.",
+      text: "The first checks run on your computer and look for console.log, keys and passwords left in the code. Turn AI on for a project, and Claude Code, OpenRouter or Antigravity can review the changes against the rules you give it. You can read the exact text first, nothing is sent until you confirm, and only the findings you choose are posted.",
       alt: "AI review of a GitHub pull request with findings marked must fix, should fix and hint, two of them selected to send as comments",
     },
   },
@@ -266,7 +266,7 @@ export const en: Copy = {
         title: "Connect GitHub or GitLab",
         text: (
           <>
-            Only if you use them. Sign in with <code>gh</code> or <code>glab</code> to follow pipelines and review pull or
+            Only if you use them. Install GitHub CLI (<code>gh</code>) or GitLab CLI (<code>glab</code>) and sign in once to follow pipelines and review pull or
             merge requests.
           </>
         ),
@@ -318,7 +318,7 @@ export const en: Copy = {
       ],
       [
         "Do I need an account?",
-        "No. Forktail uses the Git and the credentials already on your computer, and it has no telemetry. Pipelines and reviews use your own GitHub or GitLab sign-in.",
+        "No. Forktail uses the Git and the credentials already on your computer, and it has no telemetry. Pipelines and reviews use your own GitHub or GitLab sign-in. AI needs your own Claude Code, Codex or Antigravity sign-in, or an OpenRouter key.",
       ],
       [
         "Which Git hosts does it work with?",
@@ -440,7 +440,7 @@ export const en: Copy = {
       [
         "GitHub Actions & GitLab CI pipelines",
         <>
-          <span className="font-semibold">Yes</span> (job graphs, live logs, GitLab OS alerts)
+          <span className="font-semibold">Yes</span> (job graphs, logs, GitLab OS alerts)
         </>,
         "Partial (via integrations)",
         "No",

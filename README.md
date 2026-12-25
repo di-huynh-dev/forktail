@@ -19,7 +19,8 @@
 
 <p align="center">
   <a href="https://di-huynh-dev.github.io/forktail/">Website</a> · <a href="#product-tour">Product tour</a> ·
-  <a href="#build-from-source">Quick start</a> ·
+  <a href="https://di-huynh-dev.github.io/forktail/#download">Download</a> ·
+  <a href="#build-from-source">Build from source</a> ·
   <a href="#local-data-and-integrations">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -29,7 +30,7 @@
   <img width="100%" src="website/assets/screenshots/workspace-light.png" alt="Forktail Workspace with nine repositories grouped under Commerce and Platform, one failed pipeline and three reviews" />
 </picture>
 
-**Which repositories need attention?** Open Workspace to see uncommitted changes, branches waiting to sync, failed pipelines and the pull or merge requests you need to review in one place. Filter the list, then open the repository, your editor or a terminal directly from its row.
+**Which repositories need attention?** Open Workspace to see uncommitted changes, branches waiting to sync, failed pipelines and the pull or merge requests waiting for review in one place. Filter the list, then open the repository, your editor or a terminal directly from its row.
 
 ## Product tour
 
@@ -39,7 +40,7 @@
 
 ### Update a group of repositories
 
-Group the storefront, payments API and inventory service together. Use **Fetch all** to refresh their remote branches. Choose **Pull** to review which repositories can fast-forward, why others will be skipped and which ones you want to update.
+Group the storefront, payments API and inventory service together. In Workspace, use **Fetch all** to refresh their remote branches. Choose **Pull…** to review which repositories can fast-forward, why others will be skipped and which ones you want to update.
 
 ### Compare environments
 
@@ -50,7 +51,7 @@ In the example below, three commits are waiting for staging in the commerce app.
   <img width="100%" src="website/assets/screenshots/environments-light.png" alt="Environments showing three commits from dev to staging for acme-commerce and one payment service change missing from dev" />
 </picture>
 
-Open **Profile** on a repository to map its remote and branches to development, staging and production. You can also save version keys and deployment preferences locally.
+Select the settings icon next to a repository's name to map its remote and branches to development, staging and production. You can also save version keys and deployment preferences locally.
 
 > Comparisons use remote-tracking branches from your last fetch. They cannot confirm what is running on a server. Squash counts are estimates, and shallow clones need full history before counts are available.
 
@@ -58,7 +59,7 @@ Open **Profile** on a repository to map its remote and branches to development, 
 
 Open GitHub pull requests and GitLab merge requests next to your code. Read the diff, reply on a line, approve and merge without opening a browser, or create a new one from a branch. Forktail asks before every merge and tells you if new commits arrived while you were reading.
 
-The **AI review** tab starts with checks that run on your computer: a leftover `console.log`, the `any` type, `@ts-ignore`, keys and passwords. If you turn AI on for a project, Claude Code, OpenRouter or Antigravity can review the changes against your team's rules. You see the exact text before it is sent, and only the findings you choose are posted as comments.
+The **AI review** tab starts with checks that run on your computer, for things such as a leftover `console.log`, the `any` type, `@ts-ignore`, keys and passwords. If you turn AI on for a project, Claude Code, OpenRouter or Antigravity can review the changes against your team's rules. Before a review is sent, a preview lists the files and lets you open the exact text. Nothing goes out until you confirm, and only the findings you choose are posted as comments.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/ai-review-dark.webp" />
@@ -138,9 +139,9 @@ npm ci
 npm run tauri dev
 ```
 
-**First run.** Open two local repositories to explore Workspace. To try the app with disposable repositories, run `npm run sandbox` in a second terminal. You can change the startup view under **Settings → Interface**.
+**First run.** Open two local repositories to explore Workspace. To try the app with disposable repositories instead, quit it and run `npm run sandbox`. You can change the startup view under **Settings → Interface**.
 
-Run `npm run tauri build` to package the desktop application. Use `npm run build` for the frontend alone. Automatic updates are disabled in source builds.
+Run `npm run tauri build` to package the desktop application. Use `npm run build` for the frontend alone. Forktail does not update itself yet. Install a new release over the old one.
 
 ## Local data and integrations
 
@@ -150,10 +151,10 @@ Forktail uses your installed Git and requires no Forktail account. Repository gr
 | --- | --- |
 | Browse local history, review diffs, stage and commit | Local Git |
 | Fetch, pull or push | Your configured Git remote |
-| Review GitHub pull requests and follow GitHub Actions | Authenticate with `gh auth login` |
-| Review GitLab merge requests and follow pipelines | Authenticate with `glab auth login` for your GitLab host |
+| Review GitHub pull requests and follow GitHub Actions | Sign in with `gh auth login`, then connect the account in **Settings → Pipelines** |
+| Review GitLab merge requests and follow pipelines | Sign in with `glab auth login` for your GitLab host, then connect it in **Settings → Pipelines** |
 | Generate commit messages or explanations | Optional AI providers may receive code and diffs. Check the provider settings before using private code. |
-| Review a pull or merge request with AI | Off for every project until you turn it on. You see the exact text and confirm before it goes to the provider you chose. Checks that need no AI run on your computer. |
+| Review a pull or merge request with AI | Off for every project until you turn it on. You can open the exact text in a preview, and nothing goes to the provider you chose until you confirm. Checks that need no AI run on your computer. |
 
 ## Contributing
 
