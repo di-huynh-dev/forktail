@@ -54,6 +54,17 @@ Open **Profile** on a repository to map its remote and branches to development, 
 
 > Comparisons use remote-tracking branches from your last fetch. They cannot confirm what is running on a server. Squash counts are estimates, and shallow clones need full history before counts are available.
 
+### Review a pull or merge request
+
+Open GitHub pull requests and GitLab merge requests next to your code. Read the diff, reply on a line, approve and merge without opening a browser, or create a new one from a branch. Forktail asks before every merge and tells you if new commits arrived while you were reading.
+
+The **AI review** tab starts with checks that run on your computer: a leftover `console.log`, the `any` type, `@ts-ignore`, keys and passwords. If you turn AI on for a project, Claude Code, OpenRouter or Antigravity can review the changes against your team's rules. You see the exact text before it is sent, and only the findings you choose are posted as comments.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/ai-review-dark.webp" />
+  <img width="100%" src="website/assets/screenshots/ai-review-light.webp" alt="AI review of a GitHub pull request with four findings, two of them selected to send as comments" />
+</picture>
+
 ### Work through a change
 
 <details>

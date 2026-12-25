@@ -1,4 +1,12 @@
 {
+  "ai-review": {
+    "width": 2080,
+    "height": 1712
+  },
+  "ai-review-vi": {
+    "width": 2080,
+    "height": 1712
+  },
   "conflict": {
     "width": 1439,
     "height": 1459

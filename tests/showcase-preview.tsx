@@ -2,6 +2,7 @@
 // of the real Forktail UI. Production builds never import this file.
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import type { Channel } from "@tauri-apps/api/core";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import App from "../src/app/App";
 import { I18nProvider } from "../src/core/i18n/i18n";
@@ -10,10 +11,13 @@ import type { PreflightReport, WorkflowDefinition } from "../src/pages/workflows
 import type { Pipeline, PipelineDetail } from "../src/core/gitlab/gitlab";
 import type { Commit, History } from "../src/core/types/git.types";
 import type { MergeRequestDetail } from "../src/pages/merge-requests/types/merge-requests.types";
+import type { MachineReport, Prepared, ReviewEvent } from "../src/pages/merge-requests/types/review.types";
 import { version } from "../package.json" with { type: "json" };
 
 const params = new URLSearchParams(location.search);
 const scene = params.get("scene") ?? "graph";
+const onGitHub = scene === "ai-review";
+const say = (en: string, vi: string) => (params.get("language") === "vi" ? vi : en);
 
 const REPO_MAIN = "/demo/acme-commerce";
 
@@ -558,7 +562,9 @@ const mergeRequest = (name: string) => {
     source_project_id: 101,
     target_project_id: 101,
     author: { name: author, username: author.split(" ")[0].toLowerCase() },
-    web_url: `https://gitlab.example/acme/${name}/-/merge_requests/${iid}`,
+    web_url: onGitHub
+      ? `https://github.com/acme/${name}/pull/${iid}`
+      : `https://gitlab.example/acme/${name}/-/merge_requests/${iid}`,
     draft: false,
     created_at: nowIso(130),
     updated_at: nowIso(18),
@@ -617,6 +623,75 @@ const reviewDetail = (name: string): MergeRequestDetail => ({
   approvals: { approved_by: [], user_can_approve: true, user_has_approved: false },
 });
 
+const requestFiles = [
+  mkFile("src/checkout/tax.ts", "modified"),
+  mkFile("src/checkout/summary.ts", "modified"),
+  mkFile("src/checkout/vatRules.ts", "added"),
+  mkFile("tests/checkout/tax.spec.ts", "modified"),
+];
+const machineReport: MachineReport = {
+  files: requestFiles.length,
+  findings: [
+    { check: "console", path: "src/checkout/summary.ts", line: 41, code: 'console.log("tax summary", summary);' },
+  ],
+  commits: [],
+  unread: [],
+};
+const ruleSet = say("Checkout rules", "Quy tắc checkout");
+const preparedReview: Prepared = {
+  id: "sample",
+  files: requestFiles.map(({ path, status }) => ({ path, status, size: 2140, masked: 0, held: null })),
+  parts: [{ files: requestFiles.map(({ path }) => path), rules: 1, size: 8560 }],
+  rules: [{ id: "checkout", name: ruleSet, used: true, error: null }],
+  problem: null,
+};
+const reviewEvents: ReviewEvent[] = [
+  { kind: "started", part: 0 },
+  {
+    kind: "findings",
+    part: 0,
+    findings: [
+      {
+        level: "must",
+        path: "src/checkout/vatRules.ts",
+        line: 8,
+        code: 'const EU_COUNTRIES = ["AT", "BE", "BG", "DE", "FR", "GB", "IT", "NL"];',
+        set: ruleSet,
+        rule: "2.1",
+        comment: say(
+          "The UK left the EU in 2020. With `GB` in this list, UK buyers are charged 0% VAT by mistake.",
+          "Anh đã rời EU từ năm 2020. Còn `GB` trong danh sách này thì khách ở Anh bị tính nhầm VAT 0%.",
+        ),
+      },
+      {
+        level: "should",
+        path: "src/checkout/tax.ts",
+        line: 29,
+        code: "return `Subtotal: ${subtotal} · Tax: ${tax} · Total: ${total}`;",
+        set: ruleSet,
+        rule: "1.4",
+        comment: say(
+          "These amounts are in cents, so €12.50 shows as 1250. Use `formatMoney`.",
+          "Các số này tính bằng cent nên €12.50 hiện thành 1250. Dùng `formatMoney`.",
+        ),
+      },
+      {
+        level: "hint",
+        path: "tests/checkout/tax.spec.ts",
+        line: 58,
+        code: 'it("charges no VAT for a valid German VAT ID", () => {',
+        set: ruleSet,
+        rule: null,
+        comment: say(
+          "Only a valid ID is tested. Add a case for an ID that has expired.",
+          "Mới kiểm tra mã hợp lệ. Thêm một trường hợp cho mã đã hết hạn.",
+        ),
+      },
+    ],
+  },
+  { kind: "done", part: 0, rejected: [] },
+];
+
 const groupBranch = (path: string) =>
   path.endsWith("payments") ? "feat/idempotency" : path.endsWith("storefront") ? "release/2.4" : "main";
 
@@ -628,18 +703,24 @@ mockIPC(
     const values = (args ?? {}) as Record<string, unknown>;
     const path = String(values.path ?? (values.target as { path?: string } | undefined)?.path ?? REPO_MAIN);
     const name = path.split("/").pop() ?? "acme-commerce";
-    if (command === "github_remotes") return [];
-    if (command === "gitlab_merge_request_inbox") {
+    if (command === "github_remotes") {
+      return onGitHub
+        ? [{ name: "origin", host: "github.com", project: "acme/" + name, instance: "https://github.com/" }]
+        : [];
+    }
+    if (command === "gitlab_merge_request_inbox" || command === "github_pull_request_inbox") {
       return name in reviewRequests ? [{ ...mergeRequest(name), unresolved: 0, pipeline: null }] : [];
     }
-    if (command === "gitlab_merge_request_detail") return reviewDetail(name);
-    if (command === "repository_merge_request_files") {
-      return [
-        mkFile("src/checkout/tax.ts", "modified"),
-        mkFile("src/checkout/summary.ts", "modified"),
-        mkFile("src/checkout/vatRules.ts", "added"),
-        mkFile("tests/checkout/tax.spec.ts", "modified"),
-      ];
+    if (command === "gitlab_merge_request_detail" || command === "github_pull_request_detail") {
+      return reviewDetail(name);
+    }
+    if (command === "repository_merge_request_files") return requestFiles;
+    if (command === "repository_merge_request_checks") return machineReport;
+    if (command === "review_prepare") return preparedReview;
+    if (command === "review_run") {
+      const { onmessage } = values.onEvent as Channel<ReviewEvent>;
+      reviewEvents.forEach((event) => onmessage(event));
+      return;
     }
     if (command === "repository_merge_request_diff") {
       return {
@@ -910,6 +991,7 @@ mockIPC(
     if (command === "workflows_clear_run") return null;
 
     if (command === "gitlab_remotes") {
+      if (onGitHub) return [];
       return [{ name: "origin", host: "gitlab.example", project: "acme/" + name, instance: "https://gitlab.example/" }];
     }
     if (command === "gitlab_project") {
@@ -994,15 +1076,25 @@ function ShowcaseHarness() {
           ?.click();
         await waitFor(".pull-ready", 8000);
         await sleep(200);
-      } else if (scene === "review") {
-        document.querySelector<HTMLButtonElement>('button[title*="erge request"]')?.click();
+      } else if (scene === "review" || scene === "ai-review") {
+        document.querySelector<HTMLButtonElement>(".merge-requests-button")?.click();
         const request = await waitFor<HTMLButtonElement>('[data-request^="/demo/acme-commerce "]', 8000);
         request?.click();
         await waitFor(".merge-request-overview");
-        Array.from(document.querySelectorAll<HTMLButtonElement>(".merge-request-header .dialog-segments button"))
-          .at(-1)
-          ?.click();
-        await waitFor("[data-notes]");
+        const views = document.querySelectorAll<HTMLButtonElement>(".merge-request-header .dialog-segments button");
+        views[scene === "review" ? 1 : 2]?.click();
+        if (scene === "review") await waitFor("[data-notes]");
+        else {
+          (await waitFor<HTMLButtonElement>(".review-ai-actions button"))?.click();
+          (await waitFor<HTMLButtonElement>('.review-preview .primary[aria-disabled="false"]'))?.click();
+          await waitFor(".review-finding:nth-child(4)");
+          document.querySelector<HTMLButtonElement>(".review-toolbar > button")?.click();
+          const now = Date.now;
+          Date.now = () => now() + 120_000;
+          views[1]?.click();
+          await waitFor("[data-notes]");
+          views[2]?.click();
+        }
         await sleep(300);
       } else if (scene === "graph") {
         // Ensure Local branches and Tags are visible cleanly

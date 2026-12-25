@@ -20,7 +20,7 @@ export const en: Copy = {
   toLight: "Switch to light mode",
   toDark: "Switch to dark mode",
   headline: "See which repos need you today.",
-  lead: "Forktail is a desktop Git client that puts local changes, unsynced branches, failed pipelines and merge requests from all your repositories in one list.",
+  lead: "Forktail is a desktop Git client that puts local changes, unsynced branches, failed pipelines and pull or merge requests from all your repositories in one list.",
   tour: {
     watch: "Watch the tour",
     video: "Forktail tour",
@@ -53,7 +53,7 @@ export const en: Copy = {
       failed: "Failed pipelines",
       review: "To review",
     },
-    columns: ["Repository", "Branch", "Changes", "Sync", "Pipeline", "Merge requests"],
+    columns: ["Repository", "Branch", "Changes", "Sync", "Pipeline", "Reviews"],
     changes: (count) => plural(count, "change"),
     noChanges: "No changes",
     toPull: (count) => `${count} to pull`,
@@ -98,6 +98,11 @@ export const en: Copy = {
       title: "Review pull and merge requests next to your code",
       text: "Read the diff, reply on a line, approve and merge on GitHub or GitLab without opening a browser. Forktail always asks before it merges, and tells you if new commits arrived while you were reading.",
       alt: "GitLab merge request open in Forktail with a discussion under a changed line and buttons to approve and merge",
+    },
+    ai: {
+      title: "Get an AI review by your team’s rules",
+      text: "Checks for leftover debug code, keys and passwords run on your computer. Turn AI on for a project, and Claude Code, OpenRouter or Antigravity can review the changes against the rules you give it. You see the exact text before it’s sent, and only the findings you choose are posted.",
+      alt: "AI review of a GitHub pull request with findings marked must fix, should fix and hint, two of them selected to send as comments",
     },
   },
   trouble: {
@@ -149,7 +154,7 @@ export const en: Copy = {
       },
       {
         title: "AI, only when you ask",
-        text: "It runs only when you press the button. It can draft commit messages, explain commits and review code against your team’s rules. Before a review you see the exact text that will be sent.",
+        text: "Press a button to draft a commit message or explain a commit. Nothing runs by itself.",
       },
     ],
   },

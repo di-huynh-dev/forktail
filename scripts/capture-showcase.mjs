@@ -25,6 +25,7 @@ const CROPS = {
   graph: { width: 1280, height: 640, select: [".history-panel"] },
   staging: { width: 1440, height: 780, select: [".diff-panel", ".changes-panel"] },
   review: { width: 1040, height: 800, select: [".merge-request-page"] },
+  "ai-review": { width: 1040, height: 900, select: [".merge-request-page"] },
   gitlab: { width: 1280, height: 760, select: [".pipeline-detail"] },
   conflict: { width: 1440, height: 860, select: [".merge-view"] },
 };

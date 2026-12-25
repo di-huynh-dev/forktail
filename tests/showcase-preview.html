@@ -49,19 +49,41 @@
             activeGroupId: "commerce-stack",
           }),
         );
+        var onGitHub = scene === "ai-review";
+        var instance = onGitHub ? "https://github.com/" : "https://gitlab.example/";
         localStorage.setItem(
-          "forktail.gitlab",
+          onGitHub ? "forktail.github" : "forktail.gitlab",
           JSON.stringify({
-            connections: [{ instance: "https://gitlab.example/", username: "elena", name: "Elena Chen" }],
-            repositories: {
-              "/demo/acme-commerce": {
-                remote: "origin",
-                bindings: { origin: "https://gitlab.example/" },
-              },
-            },
+            connections: [{ instance: instance, username: "elena", name: "Elena Chen" }],
+            repositories: { [REPO_MAIN]: { remote: "origin", bindings: { origin: instance } } },
             notifications: { mode: "both", os: true, autoWatch: true },
           }),
         );
+        if (onGitHub) {
+          localStorage.setItem(
+            "forktail.reviewProjects",
+            JSON.stringify({ [instance + "|acme/acme-commerce"]: { ai: true } }),
+          );
+          localStorage.setItem(
+            "forktail.reviewAi",
+            JSON.stringify({ own: { provider: "claude", model: "sonnet", reasoning: "low" } }),
+          );
+          localStorage.setItem(
+            "forktail.reviewRules",
+            JSON.stringify([
+              {
+                id: "checkout",
+                name: params.get("language") === "vi" ? "Quy tắc checkout" : "Checkout rules",
+                source: {
+                  kind: "text",
+                  text: "1.4 Show amounts with formatMoney.\n2.1 Tax rules follow the current EU list.",
+                },
+                scope: { kind: "all" },
+                files: "",
+              },
+            ]),
+          );
+        }
         localStorage.setItem(
           "forktail.layout:/demo/acme-commerce",
           JSON.stringify({

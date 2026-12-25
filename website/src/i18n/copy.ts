@@ -50,7 +50,7 @@ export type Copy = {
     shown: (count: number) => string;
     empty: string;
   };
-  day: { title: string } & Record<"pull" | "graph" | "commit" | "review", Pair & { alt: string }>;
+  day: { title: string } & Record<"pull" | "graph" | "commit" | "review" | "ai", Pair & { alt: string }>;
   trouble: { title: string } & Record<"pipeline" | "conflict", Pair & { alt: string }>;
   undo: Pair & { reset: string; undo: string; before: string; after: string; back: string };
   extras: { title: string; items: (Pair & { id?: string })[] };
