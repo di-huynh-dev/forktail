@@ -265,7 +265,7 @@ fn cli_executable(name: &str, extra: &[PathBuf]) -> Option<PathBuf> {
     (candidate.is_absolute() && candidate.is_file()).then_some(candidate)
 }
 
-fn search_dirs() -> Vec<PathBuf> {
+pub fn search_dirs() -> Vec<PathBuf> {
     let mut dirs = vec![
         PathBuf::from("/opt/homebrew/bin"),
         PathBuf::from("/usr/local/bin"),

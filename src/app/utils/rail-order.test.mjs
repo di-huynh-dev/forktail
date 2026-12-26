@@ -15,6 +15,7 @@ test("keeps the saved order, drops unknown and duplicate entries, and places mis
     "pull-requests",
     "pipelines",
     "workflows",
+    "security",
     "repository",
     "group",
   ]);
@@ -25,6 +26,7 @@ test("keeps the saved order, drops unknown and duplicate entries, and places mis
     "pull-requests",
     "pipelines",
     "workflows",
+    "security",
     "terminal",
   ]);
 });
@@ -38,6 +40,7 @@ test("moves an item before or after a target", () => {
     "pull-requests",
     "pipelines",
     "workflows",
+    "security",
   ]);
   assert.deepEqual(moveRailItem(railItems, "repository", "commit", true), [
     "group",
@@ -46,6 +49,7 @@ test("moves an item before or after a target", () => {
     "pull-requests",
     "pipelines",
     "workflows",
+    "security",
     "terminal",
   ]);
   assert.deepEqual(moveRailItem(railItems, "group", "group", true), [...railItems]);

@@ -197,6 +197,13 @@ Reference: `BranchDialog.tsx` (Checkout / Create / Rename / Tag / Reset).
 - **Create is tied to the two commits that were shown.** The backend reads both branches and the open requests of the pair again right before sending. A moved branch shows the changes again and keeps the written text. An answer that stays unclear is looked up and never sent twice; "Check status" is the only way on.
 - Reasons that block are rows above the form with the button that solves them. Warnings never block and name paths only, never file contents. A production target asks once more through `ComposerConfirm`, with Cancel focused.
 
+### Security view (`src/pages/security`)
+- **Never call a repository safe.** With no open issues the title says "in what was checked", and the areas that were not checked are named under it. An unchecked area shows "–", not 0.
+- **The network needs a yes for each scan.** `ScanDialog` names each tool and what it sends, Cancel is focused, and an offline scan is always offered.
+- **Order**: summary by area and severity, what to do first, the issues, then what was checked. A count or a step filters the issues below.
+- Setting an issue aside needs a reason, and accepting a risk also needs an end date. Both are kept by the engine on this device (`src-tauri/src/security.rs`).
+- The engine explains its checks in English. Known sentences have a `security.detail.*` key, and tool results stay as the tool wrote them.
+
 ### Command palette (⌘P / Ctrl+P)
 - Every user-facing action should also be a palette command, registered in `RepositoryWorkspace.tsx` (or in `App.tsx` when it concerns the whole app, like the Workspace commands in `src/app/utils/workspace-commands.ts`) with `id`, `label`, `group`, `icon`, optional `shortcut`, `disabled`, `danger`.
 - Fuzzy matching with highlighted letters (`src/core/utils/fuzzy.ts`); results ordered by usage count (`forktail.commandUsage`), then base order. With an empty query the most used commands come first, then navigation (Go to) and branch commands; file actions such as Create file are never the preselected first row.

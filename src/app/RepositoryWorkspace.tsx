@@ -71,6 +71,7 @@ import type { RepositoryJump, RepositoryView } from "@/core/types/git.types";
 import { defaultCompare } from "@/pages/compare/utils/compare";
 import type { PipelineJumpTarget } from "@/pages/pipelines/types/pipelines.types";
 import "@/pages/workflows/components/Workflows.css";
+import "@/pages/security/components/Security.css";
 import "./RepositoryWorkspace.css";
 import type { BranchKey, RemoteInfo } from "@/pages/branches/types/branches.types";
 import { useRailDrag } from "@/app/hooks/use-rail-drag";
@@ -91,6 +92,7 @@ import { WorkspaceStatusBar } from "@/app/components/WorkspaceStatusBar";
 const CompareDialog = lazy(() => import("@/pages/compare/components/CompareDialog"));
 const GitLabPipelines = lazy(() => import("@/pages/pipelines/components/GitLabPipelines"));
 const WorkflowsPanel = lazy(() => import("@/pages/workflows/components/WorkflowsPanel"));
+const SecurityPanel = lazy(() => import("@/pages/security/components/SecurityPanel"));
 const TerminalPanel = lazy(() => import("@/pages/terminal/components/TerminalPanel"));
 
 export default function RepositoryWorkspace(props: ComponentProps<typeof RepositoryWorkspaceContent>) {
@@ -188,14 +190,19 @@ function RepositoryWorkspaceContent({
     setLaunchWorkflowId,
     activeWorkflowRun,
     setActiveWorkflowRun,
+    securityOpen,
+    securityScanning,
+    setSecurityScanning,
     quickRunMenu,
     overlayOpen,
     showPipelines,
     showWorkflows,
+    showSecurity,
     openWorkflowRun,
     leavePipelines,
     closePipelines,
     closeWorkflows,
+    closeSecurity,
   } = useWorkspaceViews({ repositoryPath, active, pipelineJump, bare, refreshRevision, workspace });
   const {
     toolView,
@@ -752,6 +759,7 @@ function RepositoryWorkspaceContent({
     },
     { id: "pipelines", label: t("pipelines.title"), group: go, icon: "workflow", run: showPipelines },
     { id: "workflows", label: t("workflows.title"), group: go, icon: "zap", disabled: bare, run: showWorkflows },
+    { id: "security", label: t("security.title"), group: go, icon: "shield-check", disabled: bare, run: showSecurity },
     ...workflowList.map((wf): Command => ({
       id: `workflow:${wf.id}`,
       label: t("workflows.runNamed", { name: wf.name }),
@@ -1362,7 +1370,7 @@ function RepositoryWorkspaceContent({
       {slots.toolbar ? createPortal(toolbar, slots.toolbar) : toolbar}
       {commitOperation.progress}
       <div
-        className={`repository-content ${pipelinesOpen ? "pipelines-open " : ""}${workflowsOpen ? "workflows-open " : ""}${sidebarOpen ? "sidebar-open" : "sidebar-collapsed"}${commitPanelInMenu ? " commit-in-menu" : ""}${commitPanelInMenu && commitPanelOpen ? " commit-open" : ""}`}
+        className={`repository-content ${pipelinesOpen ? "pipelines-open " : ""}${workflowsOpen ? "workflows-open " : ""}${securityOpen ? "security-open " : ""}${sidebarOpen ? "sidebar-open" : "sidebar-collapsed"}${commitPanelInMenu ? " commit-in-menu" : ""}${commitPanelInMenu && commitPanelOpen ? " commit-open" : ""}`}
         style={{ "--repository-size": `${repositorySize}%`, "--details-size": `${detailsSize}%` } as CSSProperties}
       >
         <NavigationRail
@@ -1396,6 +1404,8 @@ function RepositoryWorkspaceContent({
           workflowsOpen={workflowsOpen}
           showWorkflows={showWorkflows}
           activeWorkflowRun={activeWorkflowRun}
+          securityOpen={securityOpen}
+          showSecurity={showSecurity}
           terminalTrigger={terminalTrigger}
           toggleTerminal={toggleTerminal}
           terminalOpen={terminalOpen}
@@ -1438,6 +1448,17 @@ function RepositoryWorkspaceContent({
               onWorkflowsChange={setWorkflowList}
               onRunStateChange={setActiveWorkflowRun}
               onClose={closeWorkflows}
+            />
+          </Suspense>
+        )}
+        {(securityOpen || securityScanning) && (
+          <Suspense fallback={<div role="status">{t("common.loading")}</div>}>
+            <SecurityPanel
+              repositoryPath={repositoryPath}
+              repositoryName={repositoryName}
+              visible={securityOpen && active}
+              onScanningChange={setSecurityScanning}
+              onClose={closeSecurity}
             />
           </Suspense>
         )}

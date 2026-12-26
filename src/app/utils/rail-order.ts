@@ -7,6 +7,7 @@ export const railItems = [
   "pull-requests",
   "pipelines",
   "workflows",
+  "security",
   "terminal",
 ] as const;
 export type RailItem = (typeof railItems)[number];

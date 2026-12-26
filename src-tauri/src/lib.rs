@@ -42,6 +42,7 @@ mod restore;
 mod remotes;
 mod review;
 mod reword;
+mod security;
 mod sequencer;
 mod squash;
 mod staging;
@@ -2257,6 +2258,7 @@ pub fn run() {
         .manage(std::sync::Arc::new(commit_message::CommitMessages::default()))
         .manage(std::sync::Arc::new(review::Reviews::default()))
         .manage(std::sync::Arc::new(commit_composer::CommitComposer::default()))
+        .manage(std::sync::Arc::new(security::Scans::default()))
         .manage(std::sync::Arc::new(
             commit_explanation::CommitExplanations::default(),
         ))
@@ -2277,6 +2279,9 @@ pub fn run() {
                 window
                     .state::<terminal::Terminals>()
                     .close_owner(window.label());
+                window
+                    .state::<std::sync::Arc<security::Scans>>()
+                    .stop_all();
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -2390,6 +2395,11 @@ pub fn run() {
             review_run,
             review_cancel,
             review_locate,
+            security::security_report,
+            security::security_preview,
+            security::security_scan,
+            security::security_cancel,
+            security::security_decide,
             repository_merge_request_diff,
             repository_compare,
             repository_compare_files,

@@ -133,11 +133,14 @@ Check the source and target branches, commits and proposed tag before running a 
 Install Git, Node.js 22.12 or newer, npm, Rust 1.90 or newer and the [Tauri 2 prerequisites for your operating system](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
+git clone https://github.com/di-huynh-dev/forktail-doctor.git
 git clone https://github.com/di-huynh-dev/forktail.git
 cd forktail
 npm ci
 npm run tauri dev
 ```
+
+The two folders have to be next to each other: the security checks come from Forktail Doctor.
 
 **First run.** Open two local repositories to explore Workspace. To try the app with disposable repositories instead, quit it and run `npm run sandbox`. You can change the startup view under **Settings → Interface**.
 
@@ -155,6 +158,7 @@ Forktail uses your installed Git and requires no Forktail account. Repository gr
 | Review GitLab merge requests and follow pipelines | Sign in with `glab auth login` for your GitLab host, then connect it in **Settings → Pipelines** |
 | Generate commit messages or explanations | Optional AI providers may receive code and diffs. Check the provider settings before using private code. |
 | Review a pull or merge request with AI | Off for every project until you turn it on. You can open the exact text in a preview, and nothing goes to the provider you chose until you confirm. Checks that need no AI run on your computer. |
+| Check a repository for known security issues | Runs the tools you installed, such as Yarn, Semgrep and Gitleaks. Results stay on your device. Before each scan that can use the network, Forktail names what is sent and lets you scan offline. Your source is not sent. |
 
 ## Contributing
 

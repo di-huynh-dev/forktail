@@ -40,6 +40,8 @@ export function NavigationRail({
   workflowsOpen,
   showWorkflows,
   activeWorkflowRun,
+  securityOpen,
+  showSecurity,
   terminalTrigger,
   toggleTerminal,
   terminalOpen,
@@ -77,6 +79,8 @@ export function NavigationRail({
   workflowsOpen: boolean;
   showWorkflows: () => void;
   activeWorkflowRun: WorkflowRunSnapshot | null;
+  securityOpen: boolean;
+  showSecurity: () => void;
   terminalTrigger: RefObject<HTMLButtonElement | null>;
   toggleTerminal: () => void;
   terminalOpen: boolean;
@@ -222,6 +226,22 @@ export function NavigationRail({
                 {activeWorkflowRun?.status === "pausedConflict" && (
                   <span className="update-indicator-dot is-ready" aria-hidden="true" />
                 )}
+              </button>
+            );
+          case "security":
+            return (
+              <button
+                key="security"
+                {...railProps("security")}
+                type="button"
+                className="icon-button"
+                aria-label={t("security.title")}
+                title={t("security.title")}
+                disabled={bare}
+                aria-pressed={securityOpen}
+                onClick={showSecurity}
+              >
+                <Icon name="shield-check" size={20} />
               </button>
             );
           case "terminal":

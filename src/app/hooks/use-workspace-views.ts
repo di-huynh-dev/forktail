@@ -34,14 +34,17 @@ export function useWorkspaceViews({
   useEffect(() => {
     if (!pipelineJump) return;
     setWorkflowsOpen(false);
+    setSecurityOpen(false);
     setPipelinesOpen(true);
   }, [pipelineJump]);
   const [workflowsOpen, setWorkflowsOpen] = useState(false);
   const [workflowList, setWorkflowList] = useState<WorkflowDefinition[]>([]);
   const [launchWorkflowId, setLaunchWorkflowId] = useState<string | null>(null);
   const [activeWorkflowRun, setActiveWorkflowRun] = useState<WorkflowRunSnapshot | null>(null);
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const [securityScanning, setSecurityScanning] = useState(false);
   const quickRunMenu = useRef<HTMLDetailsElement>(null);
-  const overlayOpen = pipelinesOpen || workflowsOpen;
+  const overlayOpen = pipelinesOpen || workflowsOpen || securityOpen;
   useEffect(() => {
     if (bare) return;
     let cancelled = false;
@@ -59,23 +62,32 @@ export function useWorkspaceViews({
   }, [repositoryPath, bare, refreshRevision]);
   function showPipelines() {
     setWorkflowsOpen(false);
+    setSecurityOpen(false);
     setPipelinesOpen((value) => !value);
   }
   function showWorkflows() {
     setPipelinesOpen(false);
+    setSecurityOpen(false);
     setWorkflowsOpen((value) => !value);
+  }
+  function showSecurity() {
+    setPipelinesOpen(false);
+    setWorkflowsOpen(false);
+    setSecurityOpen((value) => !value);
   }
   function openWorkflowRun(id: string) {
     setPipelinesOpen(false);
+    setSecurityOpen(false);
     setWorkflowsOpen(true);
     setLaunchWorkflowId(id);
   }
   // Another activity bar view goes back to the graph; a view that is already open stays open.
   function leavePipelines(event: MouseEvent<HTMLElement>) {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-view]");
-    if ((!pipelinesOpen && !workflowsOpen) || !button) return;
+    if (!overlayOpen || !button) return;
     setPipelinesOpen(false);
     setWorkflowsOpen(false);
+    setSecurityOpen(false);
     if (button.dataset.open === "true") event.stopPropagation();
   }
   const closePipelines = useCallback(() => {
@@ -90,6 +102,12 @@ export function useWorkspaceViews({
       workspace.current?.querySelector<HTMLElement>(".graph-scroll")?.focus({ preventScroll: true }),
     );
   }, []);
+  const closeSecurity = useCallback(() => {
+    setSecurityOpen(false);
+    requestAnimationFrame(() =>
+      workspace.current?.querySelector<HTMLElement>(".graph-scroll")?.focus({ preventScroll: true }),
+    );
+  }, [workspace]);
   return {
     pipelinesOpen,
     setPipelinesOpen,
@@ -104,13 +122,18 @@ export function useWorkspaceViews({
     setLaunchWorkflowId,
     activeWorkflowRun,
     setActiveWorkflowRun,
+    securityOpen,
+    securityScanning,
+    setSecurityScanning,
     quickRunMenu,
     overlayOpen,
     showPipelines,
     showWorkflows,
+    showSecurity,
     openWorkflowRun,
     leavePipelines,
     closePipelines,
     closeWorkflows,
+    closeSecurity,
   };
 }
