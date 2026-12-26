@@ -133,14 +133,11 @@ Check the source and target branches, commits and proposed tag before running a 
 Install Git, Node.js 22.12 or newer, npm, Rust 1.90 or newer and the [Tauri 2 prerequisites for your operating system](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
-git clone https://github.com/di-huynh-dev/forktail-doctor.git
 git clone https://github.com/di-huynh-dev/forktail.git
 cd forktail
 npm ci
 npm run tauri dev
 ```
-
-The two folders have to be next to each other: the security checks come from Forktail Doctor.
 
 **First run.** Open two local repositories to explore Workspace. To try the app with disposable repositories instead, quit it and run `npm run sandbox`. You can change the startup view under **Settings → Interface**.
 
