@@ -8,6 +8,7 @@
 - Every area shows whether it was checked. Forktail does not call a repository safe while an area was not checked.
 - Before a scan uses the network, Forktail names what is sent. You can also scan offline, and stop a running scan.
 - An issue that two tools report is listed and counted once, and names both tools.
+  Setting it aside or reopening it covers both reports.
 - Set an issue aside with a reason, or accept its risk for a limited time. The decision stays on your computer.
 
 ## [1.1.0] - 2026-12-24

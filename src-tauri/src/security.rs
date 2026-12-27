@@ -145,6 +145,22 @@ fn text_of(error: Error) -> String {
     }
 }
 
+fn reports_of_issue(report: &Report, finding: &str, decision: Decision) -> Vec<String> {
+    let rows = &report.findings;
+    let key = rows
+        .iter()
+        .find(|row| row.id.as_str() == finding)
+        .map(|row| &row.review_key);
+    let others = rows.iter().filter(|row| {
+        Some(&row.review_key) == key
+            && row.id.as_str() != finding
+            && row.is_open == (decision != Decision::Open)
+    });
+    std::iter::once(finding.to_owned())
+        .chain(others.map(|row| row.id.as_str().to_owned()))
+        .collect()
+}
+
 struct Desk {
     data: PathBuf,
     options: ScanOptions,
@@ -246,9 +262,12 @@ impl Desk {
         };
         let project = Doctor::project_id(path).map_err(text_of)?;
         let mut doctor = self.doctor()?;
-        doctor
-            .decide(&project, &verdict.finding, &choice)
-            .map_err(text_of)?;
+        let report = doctor.report(&project).map_err(text_of)?;
+        for finding in reports_of_issue(&report, &verdict.finding, verdict.decision) {
+            doctor
+                .decide(&project, &finding, &choice)
+                .map_err(text_of)?;
+        }
         doctor.report(&project).map_err(text_of)
     }
 }
@@ -523,6 +542,35 @@ mod tests {
         assert!(report.findings[0].is_open);
         let saved = desk.report(&app).unwrap().unwrap();
         assert!(saved.findings[0].is_open);
+    }
+
+    #[test]
+    fn a_decision_covers_every_report_of_the_same_issue() {
+        let root = test_support::Fixture::folder("security-shared");
+        let result = RESULT.replace(
+            r#"{"ruleId":"api-key""#,
+            r#"{"ruleId":"other","partialFingerprints":{"place":"b"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"b.env"},"region":{"startLine":1}}}]},{"ruleId":"third","partialFingerprints":{"place":"c"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"c.env"},"region":{"startLine":1}}}]},{"ruleId":"api-key""#,
+        );
+        let desk = desk(&root.0, PRINT_RESULT, &result);
+        let app = root.0.join("app");
+        let mut report = desk.scan(&Scans::default(), &app, false, &|_| {}).unwrap();
+        assert_eq!(report.findings.len(), 3);
+        let ids: Vec<_> = report
+            .findings
+            .iter()
+            .map(|row| row.id.as_str().to_owned())
+            .collect();
+        report.findings[1].review_key = report.findings[0].review_key.clone();
+        let of =
+            |report: &Report, at: usize, decision| reports_of_issue(report, &ids[at], decision);
+
+        assert_eq!(of(&report, 0, Decision::FalsePositive), ids[..2]);
+        assert_eq!(of(&report, 2, Decision::FalsePositive), ids[2..]);
+        report.findings[1].is_open = false;
+        assert_eq!(of(&report, 0, Decision::AcceptedRisk), ids[..1]);
+        report.findings[0].is_open = false;
+        assert_eq!(of(&report, 0, Decision::Open), ids[..2]);
+        assert_eq!(reports_of_issue(&report, "gone", Decision::Open), ["gone"]);
     }
 
     #[test]
