@@ -346,28 +346,64 @@ pub async fn security_decide(path: PathBuf, verdict: Verdict) -> Result<Report, 
     blocking(move || Desk::of_this_computer()?.decide(&path, &verdict)).await
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::app_error::param;
     use crate::test_support;
-    use std::{fs, os::unix::fs::PermissionsExt};
+    use forktail_doctor_sdk::Freshness;
+    use std::fs;
 
     const RESULT: &str = r#"{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks"}},"results":[{"ruleId":"api-key","partialFingerprints":{"place":"a"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.env"},"region":{"startLine":1}}}]}]}]}"#;
 
+    const NO_RESULT: &str =
+        r#"{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks"}},"results":[]}]}"#;
+    const PRINT_RESULT: &str = if cfg!(windows) {
+        "type \"%~dp0result.json\""
+    } else {
+        "cat \"$(dirname \"$0\")/result.json\""
+    };
+    const WAIT: &str = if cfg!(windows) {
+        "\"%SystemRoot%\\System32\\ping.exe\" -n 61 127.0.0.1 >nul"
+    } else {
+        "sleep 60"
+    };
+
+    #[cfg(windows)]
     fn tool(folder: &Path, name: &str, script: &str) -> PathBuf {
+        let path = folder.join(format!("{name}.cmd"));
+        fs::write(&path, format!("@echo off\r\n{script}\r\n")).unwrap();
+        path
+    }
+
+    #[cfg(unix)]
+    fn tool(folder: &Path, name: &str, script: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
         let path = folder.join(name);
         fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
         fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
         path
     }
 
-    fn desk(root: &Path, script: &str) -> Desk {
-        fs::create_dir_all(root.join("tools")).unwrap();
+    fn system_folders() -> Vec<PathBuf> {
+        if !cfg!(windows) {
+            return vec!["/bin".into(), "/usr/bin".into()];
+        }
+        let path = env::var_os("PATH").unwrap();
+        env::split_paths(&path)
+            .find(|folder| folder.join("git.exe").is_file())
+            .into_iter()
+            .collect()
+    }
+
+    fn desk(root: &Path, script: &str, result: &str) -> Desk {
+        let tools = root.join("tools");
+        fs::create_dir_all(&tools).unwrap();
         fs::create_dir_all(root.join("app")).unwrap();
         fs::write(root.join("app/a.env"), "KEY=synthetic\n").unwrap();
-        tool(&root.join("tools"), "gitleaks", script);
-        let folders = [root.join("tools"), "/bin".into(), "/usr/bin".into()];
+        fs::write(tools.join("result.json"), result).unwrap();
+        tool(&tools, "gitleaks", script);
+        let folders = [vec![tools], system_folders()].concat();
         Desk {
             data: root.join("data"),
             options: ScanOptions {
@@ -394,7 +430,7 @@ mod tests {
     #[test]
     fn reading_results_of_an_unchecked_repository_creates_nothing() {
         let root = test_support::Fixture::folder("security-unchecked");
-        let desk = desk(&root.0, "exit 0");
+        let desk = desk(&root.0, "exit 0", NO_RESULT);
         assert!(desk.report(&root.0.join("app")).unwrap().is_none());
         assert!(!desk.data.exists());
         desk.doctor().unwrap();
@@ -402,9 +438,33 @@ mod tests {
     }
 
     #[test]
+    fn a_check_without_findings_counts_zero_and_an_area_without_a_check_has_no_count() {
+        let root = test_support::Fixture::folder("security-zero");
+        let desk = desk(&root.0, PRINT_RESULT, NO_RESULT);
+        let app = root.0.join("app");
+        assert!(desk.report(&app).unwrap().is_none());
+        desk.scan(&Scans::default(), &app, false, &|_| {}).unwrap();
+        let shown = serde_json::to_value(desk.report(&app).unwrap().unwrap()).unwrap();
+        let zero = serde_json::json!({"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0, "unknown": 0});
+        assert_eq!(shown["summary"]["secrets"], zero);
+        let areas = shown["summary"].as_object().unwrap();
+        assert!(areas["dependencies"].is_null());
+        assert!(shown["findings"].as_array().unwrap().is_empty());
+        assert!(shown["steps"].as_array().unwrap().is_empty());
+        assert!(shown["checked_at"].is_string());
+    }
+
+    #[test]
+    fn the_age_of_advisory_data_has_the_names_the_interface_knows() {
+        let ages = [Freshness::Current, Freshness::Stale, Freshness::Unknown];
+        let expected = serde_json::json!(["current", "stale", "unknown"]);
+        assert_eq!(serde_json::to_value(ages).unwrap(), expected);
+    }
+
+    #[test]
     fn a_scan_reports_its_progress_and_keeps_decisions() {
         let root = test_support::Fixture::folder("security-scan");
-        let desk = desk(&root.0, &format!("cat <<'END'\n{RESULT}\nEND"));
+        let desk = desk(&root.0, PRINT_RESULT, RESULT);
         let app = root.0.join("app");
         let preview = desk.preview(&app).unwrap();
         assert_eq!(preview.tools, ["Gitleaks"]);
@@ -468,7 +528,7 @@ mod tests {
     #[test]
     fn a_running_scan_can_be_stopped_and_is_the_only_one_of_its_repository() {
         let root = test_support::Fixture::folder("security-stop");
-        let desk = desk(&root.0, "sleep 60");
+        let desk = desk(&root.0, WAIT, NO_RESULT);
         let app = root.0.join("app");
         let scans = Scans::default();
         let (sender, receiver) = mpsc::channel();
@@ -516,6 +576,7 @@ mod tests {
         assert_eq!(event, expected);
     }
 
+    #[cfg(unix)]
     #[test]
     fn the_login_shell_gives_its_path_despite_other_output() {
         let root = test_support::Fixture::folder("security-shell");

@@ -67,6 +67,7 @@ test("areas without any check are named", () => {
 });
 
 test("old or undated advisories do not count as a plain check", () => {
+  assert.equal(coverageLabel(row("dependencies", "checked", { data_freshness: "current" })), "checked");
   assert.equal(coverageLabel(row("dependencies", "checked", { data_freshness: "stale" })), "outdated");
   assert.equal(coverageLabel(row("dependencies", "checked", { data_freshness: "unknown" })), "age_unknown");
   assert.equal(coverageLabel(row("dependencies", "failed", { data_freshness: "stale" })), "failed");

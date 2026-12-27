@@ -70,6 +70,31 @@ test("no open issues never reads as a clean result while areas are unchecked", (
   assert.match(vi, /Chưa kiểm tra: Package, Mã nguồn, Hạ tầng, Container\./);
 });
 
+test("zero counts show as 0 and an area without a check shows no number", () => {
+  const cells = (summary) => {
+    const values = report({ summary });
+    const html = show(SecuritySummary, { report: values, onPick: noop });
+    const line = (name) => html.match(new RegExp(`${name}</th>(.*?)</tr>`))[1];
+    return { secrets: line("Secrets"), packages: line("Packages") };
+  };
+  for (const summary of [{ secrets: zero, dependencies: null }, { secrets: zero }]) {
+    const { secrets, packages } = cells(summary);
+    assert.equal(secrets.match(/>0</g).length, 6);
+    assert.equal(packages.match(/>–</g).length, 6);
+    assert.doesNotMatch(packages, />0</);
+  }
+});
+
+test("reports from older and newer engines read the same", () => {
+  const values = { summary: { secrets: { ...zero, high: 1 }, dependencies: null }, findings: [finding()] };
+  const older = report(values);
+  const event = { reported: { ...zero, high: 1 }, counted: [], changes: { absent_in_comparable: 0, resolved: 0 } };
+  const newer = { ...older, reported: { ...zero, high: 1 }, set_aside: 0, history: [event] };
+  const read = (value) => show(SecuritySummary, { report: value, onPick: noop });
+  assert.equal(read(newer), read(older));
+  assert.match(read(older), /1 open issue</);
+});
+
 test("counts lead to their issues", () => {
   const values = { summary: { secrets: { ...zero, high: 1 } }, findings: [finding()] };
   const html = show(SecuritySummary, { report: report(values), onPick: noop });

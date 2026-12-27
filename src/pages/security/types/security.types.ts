@@ -41,7 +41,7 @@ export type CoverageRow = {
   scope: string | null;
   state: CheckState;
   scope_state: CheckState | null;
-  data_freshness: "fresh" | "stale" | "unknown" | null;
+  data_freshness: "current" | "stale" | "unknown" | null;
   detail: string | null;
   at: string | null;
   is_old: boolean;
