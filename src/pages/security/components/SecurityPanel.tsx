@@ -129,7 +129,11 @@ export default function SecurityPanel({
                 {checked.has_uncommitted_changes && ` ${t("security.withChanges")}`}
               </p>
               <SecuritySummary report={checked} onPick={(category, severity) => showIssues({ category, severity })} />
-              <SecuritySteps steps={checked.steps} onPick={(step) => showIssues({ step })} />
+              <SecuritySteps
+                steps={checked.steps}
+                findings={checked.findings}
+                onPick={(step) => showIssues({ step })}
+              />
               <SecurityFindings
                 report={checked}
                 filter={filter}

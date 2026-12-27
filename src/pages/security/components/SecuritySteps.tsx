@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { useI18n } from "@/core/i18n/i18n";
-import type { SecurityStep } from "../types/security.types";
-import { stepNotes, stepTitle } from "../utils/report";
+import type { SecurityFinding, SecurityStep } from "../types/security.types";
+import { countInStep, stepNotes, stepTitle } from "../utils/report";
 import { SeverityLabel } from "./SeverityLabel";
 
 const FIRST = 5;
 
-export function SecuritySteps({ steps, onPick }: { steps: SecurityStep[]; onPick: (findings: string[]) => void }) {
+export function SecuritySteps({
+  steps,
+  findings = [],
+  onPick,
+}: {
+  steps: SecurityStep[];
+  findings?: SecurityFinding[];
+  onPick: (findings: string[]) => void;
+}) {
   const { t } = useI18n();
   const [all, setAll] = useState(false);
   if (!steps.length) return null;
@@ -34,7 +42,7 @@ export function SecuritySteps({ steps, onPick }: { steps: SecurityStep[]; onPick
               </div>
               {step.findings.length > 0 && (
                 <button type="button" onClick={() => onPick(step.findings)}>
-                  {t("security.stepIssues", { count: step.findings.length })}
+                  {t("security.stepIssues", { count: countInStep(step, findings) })}
                 </button>
               )}
             </li>

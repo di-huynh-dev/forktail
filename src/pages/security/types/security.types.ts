@@ -49,6 +49,7 @@ export type CoverageRow = {
 
 export type SecurityFinding = {
   id: string;
+  review_key: string;
   category: Category;
   tool: string;
   severity: Severity;
@@ -70,6 +71,8 @@ export type SecurityFinding = {
   change: string | null;
   first_reported: string | null;
 };
+
+export type SecurityIssue = SecurityFinding & { also_reported_by: string[] };
 
 export type SecurityReport = {
   schema_version: number;

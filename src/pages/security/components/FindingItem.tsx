@@ -1,7 +1,7 @@
 import { Icon } from "@/core/components/icon/WorkspaceControls";
 import { useI18n } from "@/core/i18n/i18n";
 import { openLink } from "@/core/links/open-link";
-import type { SecurityFinding } from "../types/security.types";
+import type { SecurityIssue } from "../types/security.types";
 import { advisoryUrl } from "../utils/report";
 import { SeverityLabel } from "./SeverityLabel";
 
@@ -11,7 +11,7 @@ export function FindingItem({
   onDecide,
   onReopen,
 }: {
-  finding: SecurityFinding;
+  finding: SecurityIssue;
   busy: boolean;
   onDecide: () => void;
   onReopen: () => void;
@@ -27,7 +27,7 @@ export function FindingItem({
     ["security.fact.place", finding.place],
     ["security.fact.advisories", finding.advisories.join(", ") || null],
     ["security.fact.rule", finding.rule],
-    ["security.fact.tool", finding.tool],
+    ["security.fact.tool", [finding.tool, ...finding.also_reported_by].join(", ")],
     ["security.fact.reference", url ? null : finding.reference],
     ["security.fact.reason", finding.reason],
     ["security.fact.expires", finding.expires_at && new Date(finding.expires_at).toLocaleDateString(locale)],

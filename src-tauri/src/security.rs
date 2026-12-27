@@ -499,7 +499,7 @@ mod tests {
         );
         has(
             &shown["findings"][0],
-            "id category tool severity rule title package installed affected fixes advisories use brought_in_by place reference is_open status reason expires_at",
+            "id review_key category tool severity rule title package installed affected fixes advisories use brought_in_by place reference is_open status reason expires_at",
         );
         has(
             &shown["steps"][0],

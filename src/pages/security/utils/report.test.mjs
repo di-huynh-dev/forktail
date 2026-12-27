@@ -4,9 +4,11 @@ import {
   addProgress,
   advisoryUrl,
   areaCoverage,
+  countInStep,
   coverageLabel,
   filterFindings,
   noFilter,
+  openCount,
   splitDetail,
   stepNotes,
   stepTitle,
@@ -89,6 +91,26 @@ test("issues are filtered and the most severe come first", () => {
   assert.deepEqual(ids({ query: " cve-1 " }), ["d"]);
   assert.deepEqual(ids({ step: ["a"] }), ["a"]);
   assert.deepEqual(ids({ step: [] }), []);
+});
+
+test("an issue that two tools report is listed and counted once", () => {
+  const findings = [
+    finding("a", { severity: "high", tool: "Doctor", review_key: "g-1", advisories: ["GHSA-1"], is_open: false }),
+    finding("b", { severity: "medium", tool: "Scanner", review_key: "g-1", advisories: ["CVE-1"] }),
+    finding("c", { tool: "Scanner", review_key: "c" }),
+  ];
+  const list = (values) =>
+    filterFindings(findings, { ...noFilter, ...values }).map(({ id, also_reported_by }) => [id, also_reported_by]);
+  assert.deepEqual(list({}), [
+    ["b", ["Doctor"]],
+    ["c", []],
+  ]);
+  assert.deepEqual(list({ show: "set_aside" }), []);
+  assert.deepEqual(list({ query: "ghsa-1" }), [["b", ["Doctor"]]]);
+  assert.deepEqual(list({ step: ["a"] }), [["b", ["Doctor"]]]);
+  assert.deepEqual(list({ severity: "high" }), []);
+  assert.equal(openCount({ findings }), 2);
+  assert.equal(countInStep({ findings: ["a", "b", "c", "gone"] }, findings), 3);
 });
 
 test("a step says what to update to, or that no version is known", () => {

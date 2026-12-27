@@ -965,7 +965,7 @@ dependencies = [
 [[package]]
 name = "doctor-core"
 version = "0.2.0"
-source = "git+https://github.com/di-huynh-dev/forktail-doctor?rev=65246ed56e6a96dedf9100cacd55cadc9de9a4f1#65246ed56e6a96dedf9100cacd55cadc9de9a4f1"
+source = "git+https://github.com/di-huynh-dev/forktail-doctor?rev=946cba7fba8feebf18a4200dd827aab2119d4ed7#946cba7fba8feebf18a4200dd827aab2119d4ed7"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -980,7 +980,7 @@ dependencies = [
 [[package]]
 name = "doctor-scan"
 version = "0.2.0"
-source = "git+https://github.com/di-huynh-dev/forktail-doctor?rev=65246ed56e6a96dedf9100cacd55cadc9de9a4f1#65246ed56e6a96dedf9100cacd55cadc9de9a4f1"
+source = "git+https://github.com/di-huynh-dev/forktail-doctor?rev=946cba7fba8feebf18a4200dd827aab2119d4ed7#946cba7fba8feebf18a4200dd827aab2119d4ed7"
 dependencies = [
  "doctor-core",
  "jiff 1.1.1",
@@ -1280,7 +1280,7 @@ dependencies = [
 [[package]]
 name = "forktail-doctor-sdk"
 version = "0.2.0"
-source = "git+https://github.com/di-huynh-dev/forktail-doctor?rev=65246ed56e6a96dedf9100cacd55cadc9de9a4f1#65246ed56e6a96dedf9100cacd55cadc9de9a4f1"
+source = "git+https://github.com/di-huynh-dev/forktail-doctor?rev=946cba7fba8feebf18a4200dd827aab2119d4ed7#946cba7fba8feebf18a4200dd827aab2119d4ed7"
 dependencies = [
  "doctor-core",
  "doctor-scan",

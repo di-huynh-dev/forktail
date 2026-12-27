@@ -3,6 +3,7 @@ import type {
   CoverageRow,
   ScanEvent,
   SecurityFinding,
+  SecurityIssue,
   SecurityReport,
   SecurityStep,
   Severity,
@@ -42,7 +43,29 @@ export const areasOf = (report: SecurityReport) => [
 export const uncheckedAreas = (report: SecurityReport) =>
   areasOf(report).filter((area) => ["not_scanned", "failed"].includes(areaCoverage(report, area)));
 
-export const openCount = (report: SecurityReport) => report.findings.filter((finding) => finding.is_open).length;
+const bySeverity = (a: SecurityFinding, b: SecurityFinding) =>
+  severities.indexOf(a.severity) - severities.indexOf(b.severity);
+
+function groupFindings(findings: SecurityFinding[]): SecurityFinding[][] {
+  const groups = new Map<string, SecurityFinding[]>();
+  for (const finding of findings) {
+    const key = finding.review_key ?? finding.id;
+    const group = groups.get(key);
+    if (group) group.push(finding);
+    else groups.set(key, [finding]);
+  }
+  return [...groups.values()].map((group) =>
+    group.sort((a, b) => Number(b.is_open) - Number(a.is_open) || bySeverity(a, b)),
+  );
+}
+
+export const openCount = (report: Pick<SecurityReport, "findings">) =>
+  groupFindings(report.findings).filter(([shown]) => shown.is_open).length;
+
+export function countInStep(step: SecurityStep, findings: SecurityFinding[]): number {
+  const keys = new Map(findings.map((finding) => [finding.id, finding.review_key]));
+  return new Set(step.findings.map((id) => keys.get(id) ?? id)).size;
+}
 
 export type IssueFilter = {
   query: string;
@@ -53,23 +76,35 @@ export type IssueFilter = {
 };
 export const noFilter: IssueFilter = { query: "", severity: "", category: "", show: "open", step: null };
 
-export function filterFindings(findings: SecurityFinding[], filter: IssueFilter): SecurityFinding[] {
+export function filterFindings(findings: SecurityFinding[], filter: IssueFilter): SecurityIssue[] {
   const query = filter.query.trim().toLowerCase();
   const step = filter.step && new Set(filter.step);
-  return findings
+  return groupFindings(findings)
     .filter(
-      (finding) =>
+      ([finding, ...others]) =>
         (filter.show === "all" || finding.is_open === (filter.show === "open")) &&
         (!filter.severity || finding.severity === filter.severity) &&
         (!filter.category || finding.category === filter.category) &&
-        (!step || step.has(finding.id)) &&
+        (!step || [finding, ...others].some(({ id }) => step.has(id))) &&
         (!query ||
-          [finding.title, finding.package, finding.rule, finding.place, finding.brought_in_by, ...finding.advisories]
+          [finding, ...others]
+            .flatMap((each) => [
+              each.title,
+              each.package,
+              each.rule,
+              each.place,
+              each.brought_in_by,
+              ...each.advisories,
+            ])
             .join("\n")
             .toLowerCase()
             .includes(query)),
     )
-    .sort((a, b) => severities.indexOf(a.severity) - severities.indexOf(b.severity));
+    .map(([finding, ...others]) => ({
+      ...finding,
+      also_reported_by: [...new Set(others.map(({ tool }) => tool))].filter((tool) => tool !== finding.tool),
+    }))
+    .sort(bySeverity);
 }
 
 export type Phrase = { key: string; values?: Record<string, string | number> };

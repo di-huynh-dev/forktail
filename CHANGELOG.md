@@ -7,6 +7,7 @@
 - **Security** view in the activity bar and the command palette. It scans a repository for known issues in npm, pnpm, Yarn and Bun packages, risky code and secrets with the tools installed on your computer, and says what to do first.
 - Every area shows whether it was checked. Forktail does not call a repository safe while an area was not checked.
 - Before a scan uses the network, Forktail names what is sent. You can also scan offline, and stop a running scan.
+- An issue that two tools report is listed and counted once, and names both tools.
 - Set an issue aside with a reason, or accept its risk for a limited time. The decision stays on your computer.
 
 ## [1.1.0] - 2026-12-24
