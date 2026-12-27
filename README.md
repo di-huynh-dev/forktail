@@ -8,7 +8,11 @@
 <p align="center"><strong>Git in flight.</strong></p>
 
 <p align="center">
-  A local-first desktop Git client for developers working across multiple repositories.
+  A local-first desktop Git client for working across repositories, reviewing changes and following CI.
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="README.vi.md">Tiếng Việt</a>
 </p>
 
 <p align="center">
@@ -155,6 +159,10 @@ Forktail uses your installed Git and requires no Forktail account. Repository gr
 | Review GitLab merge requests and follow pipelines | Sign in with `glab auth login` for your GitLab host, then connect it in **Settings → Pipelines** |
 | Generate commit messages or explanations | Optional AI providers may receive code and diffs. Check the provider settings before using private code. |
 | Review a pull or merge request with AI | Off for every project until you turn it on. You can open the exact text in a preview, and nothing goes to the provider you chose until you confirm. Checks that need no AI run on your computer. |
+
+## Security review with Forktail Doctor
+
+[Forktail Doctor](https://github.com/di-huynh-dev/forktail-doctor) is a companion CLI, SDK and dashboard for reviewing security reports, tracking coverage and verifying changes after a follow-up check. You can use Doctor independently of the desktop app.
 
 ## Contributing
 
