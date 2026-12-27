@@ -7,7 +7,7 @@ import { createTestServer } from "../../../test/vite-server.mjs";
 const server = await createTestServer();
 after(() => server.close());
 const load = (path) => server.ssrLoadModule(path);
-const { I18nProvider, catalogs } = await load("/src/core/i18n/i18n.tsx");
+const { I18nProvider, catalogs, localizeMessage } = await load("/src/core/i18n/i18n.tsx");
 const { SecuritySummary } = await load("/src/pages/security/components/SecuritySummary.tsx");
 const { SecuritySteps } = await load("/src/pages/security/components/SecuritySteps.tsx");
 const { SecurityFindings } = await load("/src/pages/security/components/SecurityFindings.tsx");
@@ -163,4 +163,28 @@ test("every state the engine can report has a text", () => {
   for (const [group, keys] of Object.entries(names))
     for (const key of keys)
       for (const catalog of Object.values(catalogs)) assert.ok(catalog[`security.${group}.${key}`]);
+});
+
+test("what the engine says about lockfiles follows the interface language", () => {
+  const details = [
+    "npm does not include fixed versions in this format",
+    "npm counted 3 of 5 packages",
+    "Some packages do not come from the public npm registry, or their source is not stated. Their names were not sent",
+    "The installed version is unknown for 2 advisories, because no version in the lockfile clearly matches",
+    "The lockfile does not cover every package.json that lists dependencies. Not covered: apps/web, tools",
+    "package.json lists dependencies, but there is no lockfile",
+    "bun.lockb is not covered yet",
+    "The files for the check could not be written",
+    "package-lock.json was not used: the lockfile is not a readable package-lock.json. Run npm install and try again",
+    "package-lock.json was not used: only npm lockfiles of version 1, 2 and 3 are supported",
+    "pnpm-lock.yaml was not used: the lockfile is not a readable pnpm-lock.yaml. Run pnpm install and try again",
+    "pnpm-lock.yaml was not used: only pnpm lockfiles of version 6 and 9 are supported. Run pnpm install with pnpm 8 or later",
+    "yarn.lock was not used: the lockfile is not a readable yarn.lock from Yarn 1. Run yarn install and try again",
+  ];
+  for (const sentence of details.flatMap((detail) => detail.split(". "))) {
+    assert.equal(localizeMessage("en", sentence), sentence);
+    assert.notEqual(localizeMessage("vi", sentence), sentence);
+    assert.doesNotMatch(localizeMessage("vi", sentence), /: (the|only) |security\./);
+  }
+  assert.equal(localizeMessage("vi", "Not covered: apps/web, tools"), "Chưa kiểm tra: apps/web, tools");
 });

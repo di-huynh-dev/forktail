@@ -155,7 +155,7 @@ Forktail uses your installed Git and requires no Forktail account. Repository gr
 | Review GitLab merge requests and follow pipelines | Sign in with `glab auth login` for your GitLab host, then connect it in **Settings → Pipelines** |
 | Generate commit messages or explanations | Optional AI providers may receive code and diffs. Check the provider settings before using private code. |
 | Review a pull or merge request with AI | Off for every project until you turn it on. You can open the exact text in a preview, and nothing goes to the provider you chose until you confirm. Checks that need no AI run on your computer. |
-| Check a repository for known security issues | Runs the tools you installed, such as Yarn, Semgrep and Gitleaks. Results stay on your device. Before each scan that can use the network, Forktail names what is sent and lets you scan offline. Your source is not sent. |
+| Check a repository for known security issues | Runs the tools you installed, such as npm, Yarn, Semgrep and Gitleaks. Results stay on your device. Before each scan that can use the network, Forktail names what is sent and lets you scan offline. Your source is not sent. |
 
 ## Contributing
 
