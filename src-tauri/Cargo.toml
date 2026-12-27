@@ -39,7 +39,7 @@ url = "2"
 httpdate = "1"
 sha2 = "0.10"
 ureq = { version = "3", features = ["platform-verifier"] }
-forktail-doctor-sdk = { git = "https://github.com/di-huynh-dev/forktail-doctor", rev = "6712b88c5a200bd48c332dc240c2cad772ca07e1", features = ["scan"] }
+forktail-doctor-sdk = { git = "https://github.com/di-huynh-dev/forktail-doctor", rev = "65246ed56e6a96dedf9100cacd55cadc9de9a4f1", features = ["scan"] }
 
 # The OpenRouter key lives in the OS keychain. keyring 3 enables no store by default, so each
 # platform needs its own feature or the crate silently falls back to an in-memory mock.
