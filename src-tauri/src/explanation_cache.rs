@@ -48,7 +48,10 @@ pub fn key(provider: &str, model: &str, reasoning: &str, prompt: &str) -> String
         // A separator keeps "ab" + "c" apart from "a" + "bc".
         hash.update([0]);
     }
-    format!("{:x}", hash.finalize())
+    hash.finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// A missing, unreadable or outdated file is a miss: the caller then asks the provider.
@@ -201,6 +204,14 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(self.0.parent().unwrap());
         }
+    }
+
+    #[test]
+    fn a_key_stays_the_same_between_versions() {
+        assert_eq!(
+            key("openrouter", "model", "high", "prompt"),
+            "58c35452ea665ec6bc8b4c877a4dbebe68b42a48e4fb0a5da53079437329a33f"
+        );
     }
 
     #[test]
